@@ -10,6 +10,11 @@ A pattern parameter can also follow the pixel: ``halftone: luma`` sets each
 pixel's coverage from its lightness, quantised to ``levels`` steps, which
 turns soft edges such as a neon glow into a dot gradient.
 
+The layers an ink names are those of a process
+(:class:`~gf180_chip_art.process.Process`), which the spec names by its
+``process`` key: a description file's path or a shipped name, gf180mcuD when
+it names none. The loaded spec carries the process.
+
 Example::
 
     name: owl
@@ -17,6 +22,7 @@ Example::
     width_um: 240
     pixel_um: 0.8
     crop: auto
+    process: gf180mcuD
     inks:
       - name: outline
         match: ["#3ad8ff"]
@@ -38,8 +44,9 @@ import numpy as np
 import yaml
 from PIL import Image
 
-from . import optics, pdk
+from . import optics
 from .patterns import Grating, Halftone, Pattern, Posts, Recipe, Solid
+from .process import DEFAULT_PROCESS, Process
 
 
 def _hex(c: str) -> np.ndarray:
@@ -47,9 +54,10 @@ def _hex(c: str) -> np.ndarray:
     return np.array([int(c[i:i + 2], 16) for i in (0, 2, 4)], dtype=float) / 255.0
 
 
-def parse_pattern(spec, layer_name: str = "", design: "optics.View | None" = None,
+def parse_pattern(spec, proc: Process, layer_name: str = "", design: "optics.View | None" = None,
                   notes: list | None = None) -> tuple[Pattern | None, dict]:
-    """-> (fixed pattern, or None if it follows the pixel; per-pixel options).
+    """-> (fixed pattern, or None if it follows the pixel; per-pixel options)
+    for the layer ``layer_name`` of ``proc``.
 
     A grating may give ``colour`` instead of ``pitch``: the pitch is then
     solved for the spec's design view (see :func:`optics.tune_grating`)."""
@@ -67,7 +75,7 @@ def parse_pattern(spec, layer_name: str = "", design: "optics.View | None" = Non
             c = spec["cell"]
             if design is None:
                 raise ValueError("a colour-tuned halftone cell needs an oblique design view")
-            t = optics.tune_grating(_hex(c["colour"]), layer_name, 90, design, 0.5,
+            t = optics.tune_grating(_hex(c["colour"]), proc.layer(layer_name), 90, design, 0.5,
                                     int(c.get("order", 0)))
             cell = float(t.pitch_um)
             if notes is not None:
@@ -85,7 +93,7 @@ def parse_pattern(spec, layer_name: str = "", design: "optics.View | None" = Non
         if "colour" in g:
             if design is None:
                 raise ValueError("a colour-tuned grating needs an oblique design view")
-            t = optics.tune_grating(_hex(g["colour"]), layer_name, angle, design, duty,
+            t = optics.tune_grating(_hex(g["colour"]), proc.layer(layer_name), angle, design, duty,
                                     int(g.get("order", 0)))
             if notes is not None:
                 notes.append({"layer": layer_name, "colour": g["colour"], "angle": angle,
@@ -114,6 +122,7 @@ class ArtSpec:
     image: Path
     width_um: float
     pixel_um: float
+    process: Process  # the layers the inks name are its layers
     crop: str = "auto"
     threshold: float = 0.06  # luma above which a pixel counts as artwork, for crop
     margin_um: float = 2.0
@@ -129,25 +138,36 @@ class ArtSpec:
     tuning: list = field(default_factory=list)
 
     @staticmethod
-    def load_all(path: Path) -> list["ArtSpec"]:
+    def load_all(path: Path, process: str | Path | None = None) -> list["ArtSpec"]:
         """Every build a spec file asks for: the spec itself, or one per entry
         of its ``variants`` map (name -> overrides such as ``size_um`` and
-        ``pixel_um``). Each variant's cell is ``<cell>_<name>``."""
-        raw = yaml.safe_load(Path(path).read_text())
+        ``pixel_um``). Each variant's cell is ``<cell>_<name>``.
+
+        All are for one process: ``process`` when given, else the spec's
+        ``process`` key, a shipped name or a description file beside the
+        spec, else :data:`~gf180_chip_art.process.DEFAULT_PROCESS`."""
+        path = Path(path)
+        raw = yaml.safe_load(path.read_text())
         variants = raw.pop("variants", None)
+        if process is None:
+            process = raw.get("process", DEFAULT_PROCESS)
+            beside = path.parent / str(process)
+            if beside.is_file():
+                process = beside
+        proc = Process.load(process)
         if not variants:
-            return [ArtSpec._from(raw, path)]
+            return [ArtSpec._from(raw, path, proc)]
         base_cell = raw.get("cell", f"gf180_chip_art__{raw['name']}")
         out = []
         for vname, over in variants.items():
             r = dict(raw)
             r.update(over or {})
             r["cell"] = f"{base_cell}_{vname}"
-            out.append(ArtSpec._from(r, path))
+            out.append(ArtSpec._from(r, path, proc))
         return out
 
     @staticmethod
-    def _from(raw: dict, path: Path) -> "ArtSpec":
+    def _from(raw: dict, path: Path, proc: Process) -> "ArtSpec":
         base = Path(path).parent
         views = [optics.View(**v) for v in raw.get("views", [{"mode": "brightfield"}])]
         design = next((v for v in views if v.mode == "oblique" and not v.ring), None)
@@ -159,8 +179,8 @@ class ArtSpec:
                 raise ValueError(f"ink {i['name']!r}: the auto ink mode was removed; "
                                  "give the ink layers instead")
             for lname, pspec in (i.get("layers") or {}).items():
-                pdk.layer(lname)
-                pat, var = parse_pattern(pspec, lname, design, tuning)
+                proc.layer(lname)
+                pat, var = parse_pattern(pspec, proc, lname, design, tuning)
                 if pat is not None:
                     ink.fixed[lname] = pat
                 else:
@@ -168,7 +188,7 @@ class ArtSpec:
             inks.append(ink)
         return ArtSpec(
             name=raw["name"], image=base / raw["image"], width_um=float(raw.get("width_um", 0)),
-            pixel_um=float(raw["pixel_um"]), crop=raw.get("crop", "auto"),
+            pixel_um=float(raw["pixel_um"]), process=proc, crop=raw.get("crop", "auto"),
             threshold=float(raw.get("threshold", 0.06)),
             margin_um=float(raw.get("margin_um", 2.0)), inks=inks, views=views,
             passivation=tuple(raw.get("passivation", (500.0, 600.0))),
@@ -193,7 +213,7 @@ def load_pixels(spec: ArtSpec) -> np.ndarray:
             pad = 2
             a = a[max(ys.min() - pad, 0):ys.max() + pad + 1, max(xs.min() - pad, 0):xs.max() + pad + 1]
     h, w = a.shape[:2]
-    pix = pdk.snap(spec.pixel_um) * pdk.DBU_UM
+    pix = spec.process.snap(spec.pixel_um) * spec.process.dbu_um
     target_size = spec.source_size_um or spec.size_um
     if target_size:
         # Largest art that fits the fixed macro inside its margin.

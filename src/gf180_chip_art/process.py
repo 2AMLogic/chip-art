@@ -1,0 +1,223 @@
+"""A process as data: what the generator needs to know about one
+manufacturing process, passed through the pipeline as a :class:`Process`.
+
+A process holds the database unit and manufacturing grid, the edge angles a
+polygon may have, the slotting and wide-metal rules, the boundary and
+fill-exclusion layers written around a macro, the metals with their rules,
+heights and material, and the planarised surface the optical model stacks its
+assumed passivation on. No pipeline module keeps a process fact of its own:
+every one of them is read from the object the caller passes in.
+
+A description is a YAML file; ``processes/gf180mcuD.yaml`` is the first
+instance. :meth:`Process.load` takes a process by name, one shipped in the
+package, or by the path of a description outside it, so a process this
+repository cannot publish can supply its own data. Every value is required: a
+description that lacks one fails to load, naming it, and no default is
+substituted.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field, replace
+from importlib.resources import files
+from pathlib import Path
+
+import yaml
+
+PACKAGE = "gf180_chip_art"
+DESCRIPTIONS = "processes"  # the package directory the shipped descriptions live in
+DEFAULT_PROCESS = "gf180mcuD"  # the process the committed artwork is for
+
+PROCESS_KEYS = ("name", "dbu_um", "grid_um", "legal_angles", "max_unslotted_um", "wide_um",
+                "pr_boundary", "fill_exclusion", "surface_z_um", "substrate", "layers")
+LAYER_KEYS = ("gds", "min_width", "min_space", "wide_space", "min_area", "z_top", "thickness",
+              "material")
+
+
+@dataclass(frozen=True)
+class Layer:
+    """One metal of a process: its GDSII layer, the rules the legaliser keeps,
+    and what it is made of and where its top surface sits (um), for the optics
+    model. ``Process.layer`` hands a layer out bound to its process, so every
+    grid and rule question is answered through ``lay.process``; the records a
+    process holds are unbound."""
+
+    name: str
+    gds: tuple[int, int]
+    min_width: float  # um
+    min_space: float  # um
+    wide_space: float  # um, spacing to a wide (over wide_um x wide_um) feature
+    min_area: float  # um^2
+    z_top: float  # z of the layer's top surface, um
+    thickness: float  # um
+    material: str  # what it looks like from above: the reflector at its top surface
+    process: "Process | None" = field(default=None, compare=False, hash=False, repr=False)
+
+
+@dataclass(frozen=True)
+class Process:
+    name: str
+    dbu_um: float  # the design database unit the rules are written against
+    grid_um: float  # every vertex lands on this grid
+    legal_angles: tuple[int, ...]  # edge directions a polygon may have, degrees in [0, 180)
+    max_unslotted_um: float  # no metal may contain a square of this side without slots
+    wide_um: float  # a feature is wide when its length and width exceed this
+    pr_boundary: tuple[int, int]  # the boundary layer written around a macro
+    fill_exclusion: tuple[int, int]  # the layer that keeps the flow's dummy fill out of a macro
+    surface_z_um: float  # the planarised dielectric surface under the passivation
+    substrate: str  # what is under the field oxide (an optics material)
+    layers: dict[str, Layer]  # bottom to top; the last is the top metal
+    grid_dbu: int = field(init=False)  # the grid in database units
+
+    def __post_init__(self):
+        if not self.layers:
+            raise ValueError(f"{self.name}: a process has at least one layer")
+        for name, lay in self.layers.items():
+            if lay.name != name:
+                raise ValueError(f"{self.name}: the layer keyed {name!r} is named {lay.name!r} inside")
+        object.__setattr__(self, "layers", dict(self.layers))
+        ratio = self.grid_um / self.dbu_um
+        if not math.isfinite(ratio) or ratio < 1 or abs(ratio - round(ratio)) > 1e-9 * ratio:
+            raise ValueError(f"{self.name}: grid_um {self.grid_um} is not a whole multiple of "
+                             f"dbu_um {self.dbu_um}")
+        object.__setattr__(self, "grid_dbu", int(round(ratio)))
+        object.__setattr__(self, "legal_angles", tuple(self.legal_angles))
+        object.__setattr__(self, "pr_boundary", tuple(self.pr_boundary))
+        object.__setattr__(self, "fill_exclusion", tuple(self.fill_exclusion))
+        if not self.legal_angles:
+            raise ValueError(f"{self.name}: legal_angles is empty")
+        for angle in self.legal_angles:
+            if not 0 <= angle < 180:
+                raise ValueError(f"{self.name}: legal angle {angle} is not in [0, 180)")
+        for name, lay in self.layers.items():
+            if name != self.top and lay.z_top >= self.surface_z_um:
+                raise ValueError(f"{self.name}: layer {name} is at or above surface_z_um "
+                                 f"{self.surface_z_um}, so it is not buried under the surface")
+
+    @property
+    def top(self) -> str:
+        """The top metal: the layer the passivation covers directly."""
+        return next(reversed(self.layers))
+
+    @property
+    def top_down(self) -> tuple[str, ...]:
+        """Layer names from the top metal down."""
+        return tuple(reversed(self.layers))
+
+    def layer(self, name: str) -> Layer:
+        """The layer ``name``, bound to this process."""
+        try:
+            return replace(self.layers[name], process=self)
+        except KeyError:
+            raise KeyError(f"{self.name} has no layer {name!r}; layers: {', '.join(self.layers)}") from None
+
+    def snap(self, um: float) -> int:
+        """um -> dbu, rounded to the manufacturing grid."""
+        return int(round(um / self.grid_um)) * self.grid_dbu
+
+    def snap_up(self, um: float) -> int:
+        """um -> dbu, rounded *up* to the grid (for minimum dimensions)."""
+        return int(math.ceil(um / self.grid_um - 1e-9)) * self.grid_dbu
+
+    @staticmethod
+    def load(ref: str | Path) -> "Process":
+        """The process ``ref`` names: the path of a description file, or the
+        name of one shipped in the package."""
+        path = Path(ref)
+        if path.is_file():
+            return Process.load_file(path)
+        if isinstance(ref, Path):
+            raise ValueError(f"no process description at {ref}")
+        description = files(PACKAGE).joinpath(DESCRIPTIONS, f"{ref}.yaml")
+        if description.is_file():
+            return Process.from_dict(yaml.safe_load(description.read_text(encoding="utf-8")),
+                                     f"{DESCRIPTIONS}/{ref}.yaml")
+        raise ValueError(f"no process {ref!r}: not a description file, and not one of the shipped "
+                         f"descriptions ({', '.join(shipped())})")
+
+    @staticmethod
+    def load_file(path: str | Path) -> "Process":
+        """The process a description file describes."""
+        return Process.from_dict(yaml.safe_load(Path(path).read_text(encoding="utf-8")), str(path))
+
+    @staticmethod
+    def from_dict(raw, source: str) -> "Process":
+        """The process a loaded description ``raw`` describes; ``source``
+        names the description in every error."""
+        _check_keys(raw, PROCESS_KEYS, source)
+        if not isinstance(raw["layers"], dict) or not raw["layers"]:
+            raise ValueError(f"{source}: 'layers' must be a mapping of at least one layer, bottom to top")
+        return Process(
+            _text(source, "name", raw["name"]),
+            _number(source, "dbu_um", raw["dbu_um"]), _number(source, "grid_um", raw["grid_um"]),
+            _angles(source, raw["legal_angles"]),
+            _number(source, "max_unslotted_um", raw["max_unslotted_um"]),
+            _number(source, "wide_um", raw["wide_um"]),
+            _pair(source, "pr_boundary", raw["pr_boundary"]),
+            _pair(source, "fill_exclusion", raw["fill_exclusion"]),
+            _number(source, "surface_z_um", raw["surface_z_um"], positive=False),
+            _text(source, "substrate", raw["substrate"]),
+            {name: _layer(name, rec) for name, rec in raw["layers"].items()})
+
+
+# -- reading a description ------------------------------------------------------
+def _check_keys(mapping, required: tuple[str, ...], where: str) -> None:
+    if not isinstance(mapping, dict):
+        raise ValueError(f"{where} must be a mapping, not {type(mapping).__name__}")
+    missing = [key for key in required if mapping.get(key) is None]
+    if missing:
+        raise ValueError(f"{where} is missing {', '.join(repr(key) for key in missing)}")
+    unknown = [key for key in mapping if key not in required]
+    if unknown:
+        raise ValueError(f"{where} has unknown {', '.join(repr(key) for key in unknown)}; "
+                         f"a description holds {', '.join(required)}")
+
+
+def _number(where: str, key: str, value, positive: bool = True) -> float:
+    if (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
+            or (positive and value <= 0)):
+        kind = "a positive number" if positive else "a number"
+        raise ValueError(f"{where}: {key!r} must be {kind}, not {value!r}")
+    return float(value)
+
+
+def _pair(where: str, key: str, value) -> tuple[int, int]:
+    if (not isinstance(value, (list, tuple)) or len(value) != 2
+            or not all(isinstance(v, int) and not isinstance(v, bool) for v in value)):
+        raise ValueError(f"{where}: {key!r} must be two integers [layer, datatype], not {value!r}")
+    return (value[0], value[1])
+
+
+def _text(where: str, key: str, value) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{where}: {key!r} must be a non-empty string, not {value!r}")
+    return value
+
+
+def _angles(where: str, value) -> tuple[int, ...]:
+    if not isinstance(value, (list, tuple)) or not value:
+        raise ValueError(f"{where}: 'legal_angles' must be a list of angles in [0, 180), not {value!r}")
+    for angle in value:
+        if isinstance(angle, bool) or not isinstance(angle, int) or not 0 <= angle < 180:
+            raise ValueError(f"{where}: 'legal_angles' holds {angle!r}, not an angle in [0, 180)")
+    if len(set(value)) != len(value):
+        raise ValueError(f"{where}: 'legal_angles' repeats an angle: {value!r}")
+    return tuple(value)
+
+
+def _layer(name: str, rec) -> Layer:
+    where = f"layer {name!r}"
+    _check_keys(rec, LAYER_KEYS, where)
+    return Layer(
+        name, _pair(where, "gds", rec["gds"]),
+        _number(where, "min_width", rec["min_width"]), _number(where, "min_space", rec["min_space"]),
+        _number(where, "wide_space", rec["wide_space"]), _number(where, "min_area", rec["min_area"]),
+        _number(where, "z_top", rec["z_top"], positive=False),
+        _number(where, "thickness", rec["thickness"]), _text(where, "material", rec["material"]))
+
+
+def shipped() -> list[str]:
+    """The names of the descriptions shipped in the package."""
+    return sorted(p.name[:-len(".yaml")] for p in files(PACKAGE).joinpath(DESCRIPTIONS).iterdir()
+                  if p.name.endswith(".yaml"))

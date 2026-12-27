@@ -1,0 +1,49 @@
+# gf180mcuD: gf180mcu with 5 metal layers (5LM) and 1.1 um top metal (11K),
+# the variant the wafer.space shuttle uses.
+#
+# Every rule value is read from the PDK's KLayout DRC deck
+# (libs.tech/klayout/tech/drc) or its 2.5D view (libs.tech/klayout/tech/d25),
+# not remembered. tests/test_pdk_facts.py re-reads the rule values from an
+# installed PDK, so a drifted value fails a test instead of a precheck.
+#
+# Every key is required and none has a default (src/gf180_chip_art/process.py).
+name: gf180mcuD
+
+# Stream and grid
+dbu_um: 0.001    # the design database unit the DRC rules are written against
+grid_um: 0.005   # geom.rb OFFGRID: every vertex on a 5 nm grid
+
+# Edge directions a polygon may have, in degrees (geom.rb ACUTE: only 0, 45,
+# 90 and -45 degree edges are legal).
+legal_angles: [0, 45, 90, 135]
+
+# mslot.rb MSLOT.1: no metal may contain a 30 x 30 um square without slots.
+max_unslotted_um: 30.0
+# metal.rb M#.2b / metaltop.rb MT.2b: "wide" is length and width > 10 um.
+wide_um: 10.0
+
+# Boundary layers written around every artwork cell, as the template's logo
+# does: PR boundary (0/0) and PMNDMY (152/5), which keeps the flow's dummy
+# metal fill out of the artwork.
+pr_boundary: [0, 0]
+fill_exclusion: [152, 5]
+
+# The optical stack. z = 0 is the bottom of Metal1 (gf180mcu.lyd25): metals
+# are 0.55 um, vias 0.60 um; Via4 is 0.90 um (MIM option B); Metal5 is
+# 1.1925 um thick. surface_z_um is the planarised dielectric surface, the
+# bottom of the top metal: everything the top metal does not cover sits under
+# it. The passivation above it is not published for this process and is an
+# assumption the artwork spec makes (optics.Stack.passivation).
+surface_z_um: 5.76
+substrate: Si
+
+# The metals, bottom to top. The last is the top metal, the one the
+# passivation covers directly. wide_space is the spacing to a wide (over
+# 10 x 10 um) feature; z_top is the height of the layer's top surface.
+layers:
+  Metal1: {gds: [34, 0], min_width: 0.23, min_space: 0.23, wide_space: 0.30, min_area: 0.1444, z_top: 1.41, thickness: 0.55, material: Al}
+  Metal2: {gds: [36, 0], min_width: 0.28, min_space: 0.28, wide_space: 0.30, min_area: 0.1444, z_top: 2.56, thickness: 0.55, material: Al}
+  Metal3: {gds: [42, 0], min_width: 0.28, min_space: 0.28, wide_space: 0.30, min_area: 0.1444, z_top: 3.71, thickness: 0.55, material: Al}
+  Metal4: {gds: [46, 0], min_width: 0.28, min_space: 0.28, wide_space: 0.30, min_area: 0.1444, z_top: 4.86, thickness: 0.55, material: Al}
+  # Top metal of a 5LM stack: metaltop.rb 11K section (MT.1/2a/2b/4).
+  Metal5: {gds: [81, 0], min_width: 0.44, min_space: 0.46, wide_space: 0.60, min_area: 0.5625, z_top: 6.9525, thickness: 1.1925, material: Al}

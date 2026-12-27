@@ -16,10 +16,11 @@ Two mechanisms, two lighting modes:
 
 What is measured and what is assumed:
 
-* Layer heights come from the PDK's 2.5D view (``pdk.py``).
+* Layer heights, materials and the planarised surface come from the process
+  (:class:`~gf180_chip_art.process.Process`); the stack is built for one.
 * Optical constants are textbook (Sellmeier fused silica; Philipp nitride;
   Rakic aluminium and Green silicon, tabulated below).
-* The **passivation above the top metal is not published** for this process.
+* The **passivation above the top metal is not published** for gf180mcuD.
   ``Stack.passivation`` is an assumption and is the main reason predicted
   bright-field colours can be wrong. The calibration swatch (``art/swatch``)
   exists to replace these guesses with photographs of real dies.
@@ -35,8 +36,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import pdk
 from .patterns import Grating, Halftone, Posts
+from .process import Layer, Process
 
 WL = np.arange(380.0, 781.0, 5.0)  # nm
 
@@ -156,24 +157,29 @@ def reflectance(films, substrate, wl=WL):
 # -- the stack ----------------------------------------------------------------
 @dataclass
 class Stack:
-    """Dielectric above the metals. ``passivation`` is (oxide_nm, nitride_nm)
-    over the top metal and is an ASSUMPTION until calibrated."""
+    """Dielectric above the metals of ``process``. ``passivation`` is
+    (oxide_nm, nitride_nm) over the planarised surface and is an ASSUMPTION
+    until calibrated."""
 
+    process: Process
     passivation: tuple[float, float] = (500.0, 600.0)
     spread: float = 0.03  # relative 1-sigma film-thickness variation
     samples: int = 9
     _cache: dict = field(default_factory=dict, repr=False)
 
     def surface_films(self, top: str | None):
-        """Films above the reflector ``top`` (a layer name, or None = field)."""
+        """Films above the reflector ``top`` (a layer name, or None = field):
+        the assumed passivation, then oxide down to the planarised surface
+        of the process over everything but the top metal."""
         ox, nit = self.passivation
-        if top == "Metal5":
-            return [(n_si3n4, nit), (n_sio2, ox)], "Al"
+        proc = self.process
+        if top == proc.top:
+            return [(n_si3n4, nit), (n_sio2, ox)], proc.layer(top).material
         if top is None:
-            depth = pdk.M5_BOTTOM_UM * 1000.0
-            return [(n_si3n4, nit), (n_sio2, ox + depth)], "Si"
-        z = pdk.layer(top).z_top
-        return [(n_si3n4, nit), (n_sio2, ox + (pdk.M5_BOTTOM_UM - z) * 1000.0)], "Al"
+            depth = proc.surface_z_um * 1000.0
+            return [(n_si3n4, nit), (n_sio2, ox + depth)], proc.substrate
+        lay = proc.layer(top)
+        return [(n_si3n4, nit), (n_sio2, ox + (proc.surface_z_um - lay.z_top) * 1000.0)], lay.material
 
     def spectrum(self, top: str | None):
         if top in self._cache:
@@ -189,9 +195,6 @@ class Stack:
         spec = acc / wts.sum()
         self._cache[top] = spec
         return spec
-
-
-ORDER = ["Metal5", "Metal4", "Metal3", "Metal2", "Metal1"]
 
 
 @dataclass
@@ -217,16 +220,18 @@ class View:
         return f"oblique {self.elevation:g} deg, {where}, NA {self.na:g}"
 
 
-def _visible_fractions(recipe):
+def _visible_fractions(recipe, proc: Process):
     """Area fraction whose topmost reflector is each layer (None = field),
-    treating layer coverages as independent."""
+    treating layer coverages as independent; the process's layers from the
+    top metal down."""
     layers = recipe.layers()
     remaining = 1.0
     out = []
-    for name in ORDER:
+    for name in proc.top_down:
         if name not in layers:
             continue
-        c = layers[name].coverage(pdk.layer(name))
+        lay = proc.layer(name)
+        c = layers[name].coverage(lay)
         out.append((name, remaining * c, layers[name]))
         remaining *= 1.0 - c
     out.append((None, remaining, None))
@@ -235,7 +240,8 @@ def _visible_fractions(recipe):
 
 def recipe_spectrum(recipe, view: View, stack: Stack):
     """Spectrum (reflectance into the camera) for a recipe."""
-    fractions = _visible_fractions(recipe)
+    proc = stack.process
+    fractions = _visible_fractions(recipe, proc)
     total = np.zeros_like(WL)
     for top, frac, pat in fractions:
         if frac <= 0:
@@ -243,26 +249,26 @@ def recipe_spectrum(recipe, view: View, stack: Stack):
         if view.mode == "brightfield":
             spec = stack.spectrum(top)
             if isinstance(pat, Grating):
-                p, _ = pat.actual(pdk.layer(top))
+                p, _ = pat.actual(proc.layer(top))
                 # Wavelengths below the pitch lose light to the first order.
                 spec = spec * np.where(WL < p * 1000.0, 0.6, 1.0)
             total += frac * spec
         else:
-            total += frac * _oblique(top, pat, view)
+            total += frac * _oblique(top, pat, view, proc)
     return total
 
 
-def _oblique(top, pat, view):
+def _oblique(top, pat, view, proc: Process):
     if pat is None or top is None:
         return np.zeros_like(WL)  # specular goes past the camera
-    lay = pdk.layer(top)
+    lay = proc.layer(top)
     if isinstance(pat, Grating):
         p, w = pat.actual(lay)
         psis = [math.radians(pat.angle % 180 + 90)]
         duty = w / p
     elif isinstance(pat, (Posts, Halftone)):
         mode, cell, size = (pat._ht(lay) if isinstance(pat, Posts) else pat)._geometry(lay)
-        p = cell * pdk.DBU_UM
+        p = cell * proc.dbu_um
         psis = [0.0, math.pi / 2]
         duty = size / cell
     else:
@@ -272,7 +278,8 @@ def _oblique(top, pat, view):
     s = math.sin(math.radians(view.elevation))
     phis = np.radians(np.arange(0, 360, 5)) if view.ring else [math.radians(view.azimuth)]
     out = np.zeros_like(WL)
-    al = np.abs((MATERIALS["Al"](WL) - 1) / (MATERIALS["Al"](WL) + 1)) ** 2
+    metal = MATERIALS[lay.material](WL)
+    al = np.abs((metal - 1) / (metal + 1)) ** 2
     for psi in psis:
         for phi in phis:
             for m in (1, 2, 3):
@@ -324,14 +331,13 @@ class Tuned:
     other_visible_orders: tuple[int, ...]
 
 
-def tune_grating(rgb, layer_name: str, angle: int, view: View, duty: float = 0.4,
+def tune_grating(rgb, lay: Layer, angle: int, view: View, duty: float = 0.4,
                  order: int = 0) -> Tuned:
-    """Pitch that diffracts ``rgb``'s hue straight up under ``view``.
+    """Pitch at which ``lay`` diffracts ``rgb``'s hue straight up under ``view``.
 
     Picks the lowest order m whose pitch the layer can draw, or ``order``. Orders that
     would also land in the visible band are reported, because they tint the
     colour."""
-    lay = pdk.layer(layer_name)
     lam = dominant_wavelength(rgb)
     psi = math.radians(angle % 180 + 90)
     geo = math.sin(math.radians(view.elevation)) * abs(math.cos(math.radians(view.azimuth) - psi))
@@ -352,4 +358,4 @@ def tune_grating(rgb, layer_name: str, angle: int, view: View, duty: float = 0.4
         others = tuple(k for k in range(1, 6) if k != m
                        and 380.0 <= p * 1000.0 * geo / k <= 780.0)
         return Tuned(round(p, 3), m, lam, others)
-    raise ValueError(f"no order of {layer_name} reaches {lam:.0f} nm")
+    raise ValueError(f"no order of {lay.name} reaches {lam:.0f} nm")

@@ -10,13 +10,16 @@ The order of operations is what makes mixing strategies pixel by pixel safe:
    allow, because each pattern stays inside its own pulled-back region.
 3. Render each pattern into its region (patterns are globally anchored, so
    pixels of the same pattern join up).
-4. Slot any metal that would contain a 30 x 30 um square (MSLOT.1).
+4. Slot any metal that would contain a square no metal may hold unslotted
+   (30 x 30 um, MSLOT.1, on gf180mcuD).
 5. Check width, space, wide-metal space, minimum area, grid and angle with
    the same primitives the PDK deck uses, and remove whatever still
    violates. Removal is reported, never silent.
 
-The final word is still the PDK's own deck (``klt drc`` or the KLayout
-runset), which CI runs on every generated cell.
+Every rule, the grid and the legal edge angles are the process's
+(:class:`~gf180_chip_art.process.Process`): each layer arrives bound to it,
+and :func:`legalize` takes it. The final word is still the PDK's own deck
+(``klt drc`` or the KLayout runset), which CI runs on every generated cell.
 """
 
 from __future__ import annotations
@@ -27,8 +30,8 @@ from dataclasses import dataclass, field
 
 import klayout.db as db
 
-from . import pdk
 from .patterns import Pattern, Solid
+from .process import Process
 
 
 @dataclass
@@ -68,67 +71,77 @@ def _runs(mask):
         yield r, list(zip(starts.tolist(), ends.tolist()))
 
 
-def slot(region: db.Region, lay: pdk.Layer, period_um: float = 20.0) -> tuple[db.Region, int]:
-    """Cut slots into any part of ``region`` containing a 30 x 30 um square.
+def slot(region: db.Region, lay, period_um: float = 20.0) -> tuple[db.Region, int]:
+    """Cut slots into any part of ``region`` containing a square of the
+    process's ``max_unslotted_um`` side.
 
     Slots are thin cuts (the wide-metal spacing wide) on a ``period_um``
     grid, so no square of metal larger than the period survives."""
-    half = pdk.snap(pdk.MAX_UNSLOTTED_UM / 2)
+    proc = lay.process
+    half = proc.snap(proc.max_unslotted_um / 2)
     large = region.sized(0, -half, 2).sized(-half, 0, 2).sized(0, half, 2).sized(half, 0, 2)
     if large.is_empty():
         return region, 0
-    p = pdk.snap(period_um)
-    t = pdk.snap_up(lay.wide_space)
+    p = proc.snap(period_um)
+    t = proc.snap_up(lay.wide_space)
     box = large.bbox()
     cuts = db.Region()
     for x in range((box.left // p) * p, box.right + p, p):
         cuts.insert(db.Box(x, box.bottom, x + t, box.top))
     for y in range((box.bottom // p) * p, box.top + p, p):
         cuts.insert(db.Box(box.left, y, box.right, y + t))
-    cuts = cuts & large.sized(pdk.snap(1.0))
+    cuts = cuts & large.sized(proc.snap(1.0))
     n = cuts.count()
     return region - cuts, n
 
 
-def violations(shapes: db.Region, lay: pdk.Layer) -> db.Region:
+def violations(shapes: db.Region, lay) -> db.Region:
     """Polygons of ``shapes`` that a deck-equivalent check flags."""
+    proc = lay.process
     euclid = db.Metrics.Euclidian
-    w = pdk.snap_up(lay.min_width)
-    s = pdk.snap_up(lay.min_space)
+    w = proc.snap_up(lay.min_width)
+    s = proc.snap_up(lay.min_space)
     bad = db.Region()
     bad += shapes.width_check(w, False, euclid).polygons(1)
     bad += shapes.space_check(s, False, euclid).polygons(1)
-    wide = shapes.not_interacting(shapes.edges().with_length(None, pdk.snap(pdk.WIDE_UM) + 5, False))
+    # Wide is length and width over wide_um: a shape with no edge a grid
+    # step longer than that is not wide.
+    wide = shapes.not_interacting(shapes.edges().with_length(None, proc.snap(proc.wide_um) + proc.grid_dbu, False))
     if not wide.is_empty():
         others = shapes - wide
-        bad += others.separation_check(wide, pdk.snap_up(lay.wide_space), False, euclid).polygons(1)
-    min_area = int(math.ceil(lay.min_area / pdk.DBU_UM**2))
+        bad += others.separation_check(wide, proc.snap_up(lay.wide_space), False, euclid).polygons(1)
+    min_area = int(math.ceil(lay.min_area / proc.dbu_um**2))
     bad += shapes.with_area(None, min_area, False)
-    # Off-grid vertices and illegal angles.
-    odd = shapes.edges().with_angle(0, True).with_angle(45, True) \
-        .with_angle(90, True).with_angle(-45, True)
+    # Illegal angles: every edge not at one of the process's legal angles.
+    # KLayout's edge filter takes an angle in [-90, 90] and matches both ways
+    # along it, so a 135 degree edge is asked for as -45.
+    odd = shapes.edges()
+    for angle in proc.legal_angles:
+        odd = odd.with_angle(angle if angle <= 90 else angle - 180, True)
     bad += odd.extended(1, 1, 1, 1, False)
     return shapes.interacting(bad)
 
 
-def offgrid(shapes: db.Region) -> int:
+def offgrid(shapes: db.Region, proc: Process) -> int:
     n = 0
     for poly in shapes.each():
         for p in poly.each_point_hull():
-            if p.x % pdk.GRID_DBU or p.y % pdk.GRID_DBU:
+            if p.x % proc.grid_dbu or p.y % proc.grid_dbu:
                 n += 1
     return n
 
 
-def legalize(pixel_recipes, pixel_um: float) -> tuple[dict[str, db.Region], list[LayerReport]]:
-    """``pixel_recipes`` is a 2-D array of Recipe objects (or None).
+def legalize(pixel_recipes, pixel_um: float, proc: Process) -> tuple[dict[str, db.Region], list[LayerReport]]:
+    """``pixel_recipes`` is a 2-D array of Recipe objects (or None) on the
+    layers of ``proc``.
 
     Returns the shapes per layer and a report per layer."""
     import numpy as np
 
-    pixel_dbu = pdk.snap(pixel_um)
+    pixel_dbu = proc.snap(pixel_um)
     if pixel_dbu <= 0:
-        raise ValueError("pixel size rounds to zero on the 5 nm grid")
+        raise ValueError(f"pixel size rounds to zero on the {proc.grid_um * 1000:g} nm grid "
+                         f"of {proc.name}")
     h, w = pixel_recipes.shape
 
     # layer -> pattern -> boolean mask
@@ -146,13 +159,13 @@ def legalize(pixel_recipes, pixel_um: float) -> tuple[dict[str, db.Region], list
     out: dict[str, db.Region] = {}
     reports: list[LayerReport] = []
     for layer_name in sorted(masks):
-        lay = pdk.layer(layer_name)
-        if pixel_dbu < pdk.snap_up(max(lay.min_width, lay.min_space)):
+        lay = proc.layer(layer_name)
+        if pixel_dbu < proc.snap_up(max(lay.min_width, lay.min_space)):
             raise ValueError(
                 f"{layer_name}: pixel {pixel_um} um is smaller than the layer's minimum "
                 f"width/space; use pixels of at least {max(lay.min_width, lay.min_space)} um")
         rep = LayerReport(layer_name)
-        gutter_px = max(1, math.ceil(lay.wide_space / (pixel_dbu * pdk.DBU_UM) - 1e-9))
+        gutter_px = max(1, math.ceil(lay.wide_space / (pixel_dbu * proc.dbu_um) - 1e-9))
         layer_masks = masks[layer_name]
         for pat, m in layer_masks.items():
             rep.patterns[pat.describe(lay)] = int(m.sum())
@@ -164,7 +177,7 @@ def legalize(pixel_recipes, pixel_um: float) -> tuple[dict[str, db.Region], list
             clip = pixels_to_region(_runs(m), pixel_dbu, h)
             shapes += pat.render(clip, lay)
         shapes.merge()
-        min_area = int(math.ceil(lay.min_area / pdk.DBU_UM**2))
+        min_area = int(math.ceil(lay.min_area / proc.dbu_um**2))
         shapes = shapes.with_area(min_area, None, False)
         shapes, rep.slots = slot(shapes, lay)
         for _ in range(3):
@@ -172,12 +185,12 @@ def legalize(pixel_recipes, pixel_um: float) -> tuple[dict[str, db.Region], list
             if bad.is_empty():
                 break
             rep.removed += bad.count()
-            rep.removed_area += bad.area() * pdk.DBU_UM**2
+            rep.removed_area += bad.area() * proc.dbu_um**2
             shapes = shapes - bad
-        if offgrid(shapes):
+        if offgrid(shapes, proc):
             raise RuntimeError(f"{layer_name}: off-grid vertices survived legalisation")
-        area = int(union.sum()) * (pixel_dbu * pdk.DBU_UM) ** 2
-        rep.coverage = shapes.area() * pdk.DBU_UM**2 / area if area else 0.0
+        area = int(union.sum()) * (pixel_dbu * proc.dbu_um) ** 2
+        rep.coverage = shapes.area() * proc.dbu_um**2 / area if area else 0.0
         out[layer_name] = shapes
         reports.append(rep)
     return out, reports
@@ -258,4 +271,4 @@ def clean_masks(layer_masks, lay, gutter_px: int):
     return out
 
 
-__all__ = ["legalize", "violations", "slot", "LayerReport", "Solid"]
+__all__ = ["legalize", "violations", "offgrid", "slot", "LayerReport", "Solid"]

@@ -220,6 +220,25 @@ GDS, LEF, Verilog and Liberty as a LibreLane macro, as the wafer.space
 template does for its logo. The macro carries PMNDMY (152/5) over its
 whole area, so the flow's dummy fill stays out of it.
 
+### Processes
+
+The generator keeps no process fact in its code. A process is a YAML
+description of what it needs to know: the database unit and grid, the edge
+angles a polygon may have, the slotting and wide-metal rules, the boundary
+and fill-exclusion layers, the metals with their rules, heights and material,
+and the planarised surface the optics model stacks its assumed passivation
+on. [`processes/gf180mcuD.yaml`](src/gf180_chip_art/processes/gf180mcuD.yaml)
+is the first one; its values are the facts `tests/test_pdk_facts.py` re-reads
+from the PDK. Every key is required and none has a default: a description
+that lacks one fails to load, naming it.
+
+Every command takes `--process NAME_OR_FILE`, and an artwork spec may name
+its own with `process:`. Both take a shipped name or the path of a
+description file, so a process this repository cannot publish can supply its
+own from outside it. The committed macros are all gf180mcuD, and CI runs the
+gf180mcuD deck on them: artwork for another process needs that process's DRC
+coverage in CI first.
+
 ## Built agent-native
 
 Every specification, decision record, testbench, and line of documentation in
@@ -259,7 +278,7 @@ in this repo, and a new push to the PR starts the reviews over.
 ## Repo layout
 
 ```
-src/gf180_chip_art/  the generator: pdk facts, patterns, legaliser, optics, builder, CLI
+src/gf180_chip_art/  the generator: process descriptions, patterns, legaliser, optics, builder, CLI
 art/                 artwork specs and committed macros (art/owl, art/wafer_space, art/wafer_space_v2 and art/deepai are marks: see each NOTICE)
 scripts/             PDK DRC runner, area measurement and offline record check used by CI
 tools/               (pointer only: the generator is in src/)

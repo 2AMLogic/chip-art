@@ -35,91 +35,91 @@
     {
       "col": 5,
       "index": 5,
-      "name": "M5 25% over field",
+      "name": "Metal5 25% over field",
       "row": 0
     },
     {
       "col": 6,
       "index": 6,
-      "name": "M5 50% over field",
+      "name": "Metal5 50% over field",
       "row": 0
     },
     {
       "col": 7,
       "index": 7,
-      "name": "M5 75% over field",
+      "name": "Metal5 75% over field",
       "row": 0
     },
     {
       "col": 8,
       "index": 8,
-      "name": "M5 25% over Metal1",
+      "name": "Metal5 25% over Metal1",
       "row": 0
     },
     {
       "col": 9,
       "index": 9,
-      "name": "M5 50% over Metal1",
+      "name": "Metal5 50% over Metal1",
       "row": 0
     },
     {
       "col": 10,
       "index": 10,
-      "name": "M5 75% over Metal1",
+      "name": "Metal5 75% over Metal1",
       "row": 0
     },
     {
       "col": 11,
       "index": 11,
-      "name": "M5 25% over Metal2",
+      "name": "Metal5 25% over Metal2",
       "row": 0
     },
     {
       "col": 0,
       "index": 12,
-      "name": "M5 50% over Metal2",
+      "name": "Metal5 50% over Metal2",
       "row": 1
     },
     {
       "col": 1,
       "index": 13,
-      "name": "M5 75% over Metal2",
+      "name": "Metal5 75% over Metal2",
       "row": 1
     },
     {
       "col": 2,
       "index": 14,
-      "name": "M5 25% over Metal3",
+      "name": "Metal5 25% over Metal3",
       "row": 1
     },
     {
       "col": 3,
       "index": 15,
-      "name": "M5 50% over Metal3",
+      "name": "Metal5 50% over Metal3",
       "row": 1
     },
     {
       "col": 4,
       "index": 16,
-      "name": "M5 75% over Metal3",
+      "name": "Metal5 75% over Metal3",
       "row": 1
     },
     {
       "col": 5,
       "index": 17,
-      "name": "M5 25% over Metal4",
+      "name": "Metal5 25% over Metal4",
       "row": 1
     },
     {
       "col": 6,
       "index": 18,
-      "name": "M5 50% over Metal4",
+      "name": "Metal5 50% over Metal4",
       "row": 1
     },
     {
       "col": 7,
       "index": 19,
-      "name": "M5 75% over Metal4",
+      "name": "Metal5 75% over Metal4",
       "row": 1
     },
     {
@@ -695,19 +695,19 @@
     {
       "col": 7,
       "index": 115,
-      "name": "M1 grating 0.7 um over field / M3 tone",
+      "name": "Metal1 grating 0.7 um over field / Metal3 tone",
       "row": 9
     },
     {
       "col": 8,
       "index": 116,
-      "name": "M1 grating 1.0 um over field / M3 tone",
+      "name": "Metal1 grating 1.0 um over field / Metal3 tone",
       "row": 9
     },
     {
       "col": 9,
       "index": 117,
-      "name": "M1 grating 1.3 um over field / M3 tone",
+      "name": "Metal1 grating 1.3 um over field / Metal3 tone",
       "row": 9
     }
   ],

@@ -167,7 +167,7 @@
     {
       "col_from_right": 9,
       "index": 5,
-      "name": "M5 25% over field",
+      "name": "Metal5 25% over field",
       "row_from_top": 0,
       "x_um": [
         72.0,
@@ -181,7 +181,7 @@
     {
       "col_from_right": 8,
       "index": 6,
-      "name": "M5 50% over field",
+      "name": "Metal5 50% over field",
       "row_from_top": 0,
       "x_um": [
         82.4,
@@ -195,7 +195,7 @@
     {
       "col_from_right": 7,
       "index": 7,
-      "name": "M5 75% over field",
+      "name": "Metal5 75% over field",
       "row_from_top": 0,
       "x_um": [
         92.8,
@@ -209,7 +209,7 @@
     {
       "col_from_right": 6,
       "index": 8,
-      "name": "M5 25% over Metal1",
+      "name": "Metal5 25% over Metal1",
       "row_from_top": 0,
       "x_um": [
         103.2,
@@ -223,7 +223,7 @@
     {
       "col_from_right": 5,
       "index": 9,
-      "name": "M5 50% over Metal1",
+      "name": "Metal5 50% over Metal1",
       "row_from_top": 0,
       "x_um": [
         113.6,
@@ -237,7 +237,7 @@
     {
       "col_from_right": 4,
       "index": 10,
-      "name": "M5 75% over Metal1",
+      "name": "Metal5 75% over Metal1",
       "row_from_top": 0,
       "x_um": [
         124.0,
@@ -251,7 +251,7 @@
     {
       "col_from_right": 3,
       "index": 11,
-      "name": "M5 25% over Metal2",
+      "name": "Metal5 25% over Metal2",
       "row_from_top": 0,
       "x_um": [
         134.4,
@@ -265,7 +265,7 @@
     {
       "col_from_right": 2,
       "index": 12,
-      "name": "M5 50% over Metal2",
+      "name": "Metal5 50% over Metal2",
       "row_from_top": 0,
       "x_um": [
         144.8,
@@ -279,7 +279,7 @@
     {
       "col_from_right": 1,
       "index": 13,
-      "name": "M5 75% over Metal2",
+      "name": "Metal5 75% over Metal2",
       "row_from_top": 0,
       "x_um": [
         155.2,
@@ -293,7 +293,7 @@
     {
       "col_from_right": 0,
       "index": 14,
-      "name": "M5 25% over Metal3",
+      "name": "Metal5 25% over Metal3",
       "row_from_top": 0,
       "x_um": [
         165.6,
@@ -307,7 +307,7 @@
     {
       "col_from_right": 13,
       "index": 15,
-      "name": "M5 50% over Metal3",
+      "name": "Metal5 50% over Metal3",
       "row_from_top": 1,
       "x_um": [
         30.4,
@@ -321,7 +321,7 @@
     {
       "col_from_right": 12,
       "index": 16,
-      "name": "M5 75% over Metal3",
+      "name": "Metal5 75% over Metal3",
       "row_from_top": 1,
       "x_um": [
         40.8,
@@ -335,7 +335,7 @@
     {
       "col_from_right": 11,
       "index": 17,
-      "name": "M5 25% over Metal4",
+      "name": "Metal5 25% over Metal4",
       "row_from_top": 1,
       "x_um": [
         51.2,
@@ -349,7 +349,7 @@
     {
       "col_from_right": 10,
       "index": 18,
-      "name": "M5 50% over Metal4",
+      "name": "Metal5 50% over Metal4",
       "row_from_top": 1,
       "x_um": [
         61.6,
@@ -363,7 +363,7 @@
     {
       "col_from_right": 9,
       "index": 19,
-      "name": "M5 75% over Metal4",
+      "name": "Metal5 75% over Metal4",
       "row_from_top": 1,
       "x_um": [
         72.0,
@@ -1707,7 +1707,7 @@
     {
       "col_from_right": 1,
       "index": 115,
-      "name": "M1 grating 0.7 um over field / M3 tone",
+      "name": "Metal1 grating 0.7 um over field / Metal3 tone",
       "row_from_top": 12,
       "x_um": [
         155.2,
@@ -1721,7 +1721,7 @@
     {
       "col_from_right": 0,
       "index": 116,
-      "name": "M1 grating 1.0 um over field / M3 tone",
+      "name": "Metal1 grating 1.0 um over field / Metal3 tone",
       "row_from_top": 12,
       "x_um": [
         165.6,
@@ -1735,7 +1735,7 @@
     {
       "col_from_right": 1,
       "index": 117,
-      "name": "M1 grating 1.3 um over field / M3 tone",
+      "name": "Metal1 grating 1.3 um over field / Metal3 tone",
       "row_from_top": 13,
       "x_um": [
         155.2,

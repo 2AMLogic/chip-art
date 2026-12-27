@@ -3,8 +3,11 @@ Liberty, predicted-appearance previews and a JSON report.
 
 The macro has the same shape as the wafer.space template's own logo
 (``ip/gf180mcu_ws_ip__logo``), so it drops into a LibreLane ``MACROS`` entry
-the same way: a PR boundary on 0/0, PMNDMY on 152/5 to keep dummy fill out,
-and an OBS on every metal so the router stays clear.
+the same way: a PR boundary, a fill-exclusion layer to keep dummy fill out
+(0/0 and 152/5 on gf180mcuD), and an OBS on every metal so the router stays
+clear. Which layers those are, the grid and the database unit are the
+process's (:class:`~gf180_chip_art.process.Process`), passed in with the
+artwork.
 """
 
 from __future__ import annotations
@@ -16,9 +19,24 @@ import klayout.db as db
 import numpy as np
 from PIL import Image
 
-from . import optics, pdk
+from . import optics
 from .legalize import legalize
 from .patterns import Recipe
+from .process import Process
+
+# A GDSII record's length is a two-byte count of its own bytes, header
+# included, and a reader that keeps that count signed takes no record above
+# 0x7FFF bytes. An XY record is a four-byte header and eight bytes a
+# coordinate, and KLayout repeats a polygon's first point to close it, so
+# 4094 is the most hull vertices a polygon can have and still be one record:
+# 4095 points, 32764 bytes. KLayout's own reader takes a longer record's
+# length as unsigned, which is how deepai_200 came to carry a polygon of
+# 4240 vertices while passing every check here; a reader that keeps the
+# length signed cannot read that record. So a committed macro may not carry
+# a record above the bound: write_macro splits polygons at it, and
+# tests/test_committed_macros.py reads every committed GDS's records raw.
+GDS2_MAX_RECORD_BYTES = 0x7FFF
+GDS2_MAX_VERTEX_COUNT = (GDS2_MAX_RECORD_BYTES - 4) // 8 - 1
 
 
 def corner_bevel_boxes(size_um: tuple[float, float], bevel: dict) -> list[tuple[float, float, float, float]]:
@@ -59,46 +77,49 @@ def corner_bevel_boxes(size_um: tuple[float, float], bevel: dict) -> list[tuple[
 
 
 def write_macro(cell: str, shapes: dict[str, db.Region], size_px: tuple[int, int],
-                pixel_um: float, margin_um: float, outdir: Path,
+                pixel_um: float, margin_um: float, outdir: Path, proc: Process,
                 size_um: tuple[float, float] | None = None,
                 keepout_boxes_um: list[tuple[float, float, float, float]] | None = None) -> dict:
+    """Write the GDS, LEF, blackbox Verilog and empty Liberty of ``shapes``
+    (per layer of ``proc``) as the macro ``cell``."""
     outdir.mkdir(parents=True, exist_ok=True)
-    px = pdk.snap(pixel_um)
-    margin = pdk.snap(margin_um)
+    px = proc.snap(pixel_um)
+    margin = proc.snap(margin_um)
     art_w, art_h = size_px[1] * px, size_px[0] * px
     if size_um:
-        w, h = pdk.snap(size_um[0]), pdk.snap(size_um[1])
+        w, h = proc.snap(size_um[0]), proc.snap(size_um[1])
         if art_w + 2 * margin > w or art_h + 2 * margin > h:
-            raise ValueError(f"art {art_w / 1000} x {art_h / 1000} um does not fit {size_um}")
-        g = pdk.GRID_DBU
+            raise ValueError(f"art {art_w * proc.dbu_um} x {art_h * proc.dbu_um} um does not fit {size_um}")
+        g = proc.grid_dbu
         dx, dy = (w - art_w) // 2 // g * g, (h - art_h) // 2 // g * g
     else:
         w, h = art_w + 2 * margin, art_h + 2 * margin
         dx = dy = margin
     ly = db.Layout()
-    ly.dbu = pdk.DBU_UM
+    ly.dbu = proc.dbu_um
     top = ly.create_cell(cell)
     shift = db.Trans(dx, dy)
     for name, reg in shapes.items():
-        li = ly.layer(*pdk.layer(name).gds)
+        li = ly.layer(*proc.layer(name).gds)
         top.shapes(li).insert(reg.transformed(shift))
     bound = db.Box(0, 0, w, h)
-    top.shapes(ly.layer(*pdk.PR_BOUNDARY)).insert(bound)
+    top.shapes(ly.layer(*proc.pr_boundary)).insert(bound)
+    fill = ly.layer(*proc.fill_exclusion)
     if keepout_boxes_um is None:
-        top.shapes(ly.layer(*pdk.PMNDMY)).insert(bound)
+        top.shapes(fill).insert(bound)
     else:
         pmndmy_reg = db.Region()
         for bx0, by0, bx1, by1 in keepout_boxes_um:
-            pmndmy_reg.insert(db.Box(pdk.snap(bx0), pdk.snap(by0), pdk.snap(bx1), pdk.snap(by1)))
+            pmndmy_reg.insert(db.Box(proc.snap(bx0), proc.snap(by0), proc.snap(bx1), proc.snap(by1)))
         pmndmy_reg.merge()
-        top.shapes(ly.layer(*pdk.PMNDMY)).insert(pmndmy_reg)
+        top.shapes(fill).insert(pmndmy_reg)
     gds_path = outdir / f"{cell}.gds"
     opts = db.SaveLayoutOptions()
     opts.gds2_write_timestamps = False  # reproducible bytes
-    opts.gds2_max_vertex_count = pdk.GDS2_MAX_VERTEX_COUNT  # every XY record fits a signed length
+    opts.gds2_max_vertex_count = GDS2_MAX_VERTEX_COUNT  # every XY record fits a signed length
     ly.write(str(gds_path), opts)
 
-    wu, hu = w * pdk.DBU_UM, h * pdk.DBU_UM
+    wu, hu = w * proc.dbu_um, h * proc.dbu_um
     if keepout_boxes_um is None:
         rects_str = f"        RECT 0.000 0.000 {wu:.3f} {hu:.3f} ;\n"
     else:
@@ -106,7 +127,7 @@ def write_macro(cell: str, shapes: dict[str, db.Region], size_px: tuple[int, int
             f"        RECT {bx0:.3f} {by0:.3f} {bx1:.3f} {by1:.3f} ;\n"
             for bx0, by0, bx1, by1 in keepout_boxes_um
         )
-    obs = "".join(f"      LAYER {m} ;\n{rects_str}" for m in pdk.METALS)
+    obs = "".join(f"      LAYER {m} ;\n{rects_str}" for m in proc.layers)
     (outdir / f"{cell}.lef").write_text(
         "VERSION 5.7 ;\n  NOWIREEXTENSIONATPIN ON ;\n  DIVIDERCHAR \"/\" ;\n"
         "  BUSBITCHARS \"[]\" ;\n"
@@ -153,11 +174,14 @@ _EMPTY = Recipe.of({})
 
 
 def build(recipes: np.ndarray, cell: str, pixel_um: float, margin_um: float,
-          views: list[optics.View], stack: optics.Stack, outdir: Path,
+          views: list[optics.View], stack: optics.Stack, outdir: Path, proc: Process,
           extra: dict | None = None, size_um: tuple[float, float] | None = None,
           keepout_boxes_um: list[tuple[float, float, float, float]] | None = None) -> dict:
-    shapes, reports = legalize(recipes, pixel_um)
-    info = write_macro(cell, shapes, recipes.shape, pixel_um, margin_um, outdir, size_um, keepout_boxes_um)
+    """Legalise ``recipes`` on the layers of ``proc``, write the macro
+    ``cell`` under ``outdir`` with a preview per view, and return the report
+    written beside them as ``<cell>.json``."""
+    shapes, reports = legalize(recipes, pixel_um, proc)
+    info = write_macro(cell, shapes, recipes.shape, pixel_um, margin_um, outdir, proc, size_um, keepout_boxes_um)
     scale = max(1, 600 // max(recipes.shape))
     previews = []
     for i, v in enumerate(views):
@@ -166,7 +190,7 @@ def build(recipes: np.ndarray, cell: str, pixel_um: float, margin_um: float,
         img.save(outdir / name)
         previews.append({"file": name, "view": v.label(), "exposure_gain": round(gain, 2)})
     info.update({
-        "pixel_um": pdk.snap(pixel_um) * pdk.DBU_UM,
+        "pixel_um": proc.snap(pixel_um) * proc.dbu_um,
         "pixels": list(recipes.shape),
         "passivation_assumed_nm": list(stack.passivation),
         "layers": [{
