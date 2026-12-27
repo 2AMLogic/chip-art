@@ -1,6 +1,6 @@
 # Roadmap
 
-gf180-chip-art turns an image into a DRC-clean hard macro of floating metal
+chip-art turns an image into a DRC-clean hard macro of floating metal
 on gf180mcuD, choosing for every pixel among thin-film interference,
 halftones and diffraction gratings ([README](README.md)). It is driving
 toward two things: a ratified target specification whose seven rows

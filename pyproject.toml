@@ -1,5 +1,5 @@
 [project]
-name = "gf180-chip-art"
+name = "chip-art"
 version = "0.1.0"
 description = "Multi-layer, DRC-clean chip artwork for gf180mcu: interference tones, halftones and diffraction gratings, mixed per pixel"
 license = "Apache-2.0"

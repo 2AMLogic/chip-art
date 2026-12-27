@@ -1,4 +1,9 @@
-# gf180-chip-art — agent instructions
+# chip-art — agent instructions
+
+Renamed from `gf180-chip-art` on 2026-12-27, to serve every open PDK (#67). The
+Python package `gf180_chip_art` and the committed `gf180_chip_art__*` cell names
+keep the old name: dies already use those cells, and their DRC records are bound
+to the exact files.
 
 Open-source canary block: multi-layer chip artwork on the gf180mcu PDK,
 designed and verified by AI agents. The block is a **generator**
