@@ -6,11 +6,13 @@ import math
 import numpy as np
 import pytest
 
-from gf180_chip_art import pdk
 from gf180_chip_art.build import corner_bevel_boxes
 from gf180_chip_art.legalize import legalize, offgrid, violations
 from gf180_chip_art.patterns import Grating, Halftone, Posts, Recipe, Solid
+from gf180_chip_art.process import Process
 from gf180_chip_art.swatch import catalogue, corner_swatch_grid, swatch_grid
+
+GF180 = Process.load("gf180mcuD")
 
 PATTERNS = [
     ("Metal1", Solid()),
@@ -45,40 +47,40 @@ def _random_art(seed, h=90, w=110, blob=7):
 
 @pytest.mark.parametrize("seed", range(4))
 def test_random_mixtures_need_no_removal(seed):
-    shapes, reports = legalize(_random_art(seed), 0.6)
+    shapes, reports = legalize(_random_art(seed), 0.6, GF180)
     for rep in reports:
         assert rep.removed == 0, (rep.layer, rep.removed, rep.removed_area)
     for name, reg in shapes.items():
-        assert violations(reg, pdk.layer(name)).is_empty()
-        assert offgrid(reg) == 0
+        assert violations(reg, GF180.layer(name)).is_empty()
+        assert offgrid(reg, GF180) == 0
 
 
 def test_swatch_needs_no_removal():
-    grid, key = swatch_grid(tile_px=24, gap_px=6)
-    assert len(key) == len(catalogue())
-    _, reports = legalize(grid, 0.8)
+    grid, key = swatch_grid(GF180, tile_px=24, gap_px=6)
+    assert len(key) == len(catalogue(GF180))
+    _, reports = legalize(grid, 0.8, GF180)
     assert all(r.removed == 0 for r in reports)
 
 
 def test_corner_swatch_fits_triangle_and_needs_no_removal():
-    grid, key, keepout_boxes = corner_swatch_grid()
-    assert len(key) == len(catalogue())
+    grid, key, keepout_boxes = corner_swatch_grid(GF180)
+    assert len(key) == len(catalogue(GF180))
     for entry in key:
         assert entry["x_um"][0] + entry["y_um"][0] >= 176.0
     for bx0, by0, bx1, by1 in keepout_boxes:
         assert bx0 < bx1 and by0 < by1
         assert bx0 + by0 >= 176.0
-    _, reports = legalize(grid, 0.8)
+    _, reports = legalize(grid, 0.8, GF180)
     assert all(r.removed == 0 for r in reports)
 
 
 def test_slotting_breaks_large_plates():
     grid = np.empty((100, 100), dtype=object)
     grid[:, :] = Recipe.of({"Metal4": Solid()})
-    shapes, reports = legalize(grid, 0.5)
+    shapes, reports = legalize(grid, 0.5, GF180)
     assert reports[0].slots > 0
     reg = shapes["Metal4"]
-    half = pdk.snap(15)
+    half = GF180.snap(15)
     large = reg.sized(0, -half, 2).sized(-half, 0, 2)
     assert large.is_empty()
 
@@ -87,12 +89,12 @@ def test_pixel_smaller_than_rules_is_refused():
     grid = np.empty((10, 10), dtype=object)
     grid[:, :] = Recipe.of({"Metal5": Solid()})
     with pytest.raises(ValueError):
-        legalize(grid, 0.3)
+        legalize(grid, 0.3, GF180)
 
 
 @pytest.mark.parametrize("layer,pat", PATTERNS)
 def test_realised_geometry_respects_rules(layer, pat):
-    lay = pdk.layer(layer)
+    lay = GF180.layer(layer)
     if isinstance(pat, Grating):
         p, w = pat.actual(lay)
         assert w >= lay.min_width - 1e-9

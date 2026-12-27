@@ -1,6 +1,6 @@
 """The macros committed under art/*/build/, held to what spec/target-spec.md
 says scores rows T2, T4 and T5, to the README's macro table, to their current
-PDK DRC records and to the GDSII record bound in pdk.py, and the post-layout
+PDK DRC records and to the GDSII record bound in build.py, and the post-layout
 area record, layout/area.json, held to the GDS files, the DRC records and the
 README's Area line. Each check reads the committed files themselves, in CI's
 ``pytest -q``, and each has a negative control on a synthetic macro in
@@ -20,8 +20,10 @@ import klayout.db as db
 import pytest
 import yaml
 
-from gf180_chip_art import pdk
-from gf180_chip_art.build import write_macro
+from gf180_chip_art.build import GDS2_MAX_RECORD_BYTES, GDS2_MAX_VERTEX_COUNT, write_macro
+from gf180_chip_art.process import Process
+
+GF180 = Process.load("gf180mcuD")
 
 REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "scripts"
@@ -188,7 +190,7 @@ def _shape_problems(shape: db.Shape, trans: db.ICplxTrans) -> set[str]:
     points = list(poly.each_point_hull())
     for i in range(poly.holes()):
         points += list(poly.each_point_hole(i))
-    off_grid = any(p.x % pdk.GRID_DBU or p.y % pdk.GRID_DBU for p in points)
+    off_grid = any(p.x % GF180.grid_dbu or p.y % GF180.grid_dbu for p in points)
     return {"a vertex off the 5 nm grid"} if off_grid else set()
 
 
@@ -209,9 +211,9 @@ def _drawn(ly: db.Layout) -> dict[tuple[int, int], set[str]]:
 def _removal_problems(cell: str, report: dict, drawn: dict[tuple[int, int], set[str]]) -> list[str]:
     """Row T2 on a build report: every metal the GDS draws has an entry, and
     the legaliser removed nothing on any entry."""
-    reported = {pdk.layer(entry["layer"]).gds for entry in report["layers"]}
+    reported = {GF180.layer(entry["layer"]).gds for entry in report["layers"]}
     problems = [f"{cell}: draws {lay.name}, which its build JSON does not report"
-                for lay in pdk.METALS.values() if lay.gds in drawn and lay.gds not in reported]
+                for lay in GF180.layers.values() if lay.gds in drawn and lay.gds not in reported]
     return problems + [f"{cell}: {entry['layer']} reports {field} = {entry.get(field)!r}"
                        for entry in report["layers"] for field, zero in REMOVED.items()
                        if entry.get(field) != zero]
@@ -225,16 +227,16 @@ def _gds_problems(cell: str, ly: db.Layout, staircase: bool) -> list[str]:
     if tops != [cell]:
         return [f"{cell}: top cells are {tops}"]
     problems = []
-    if ly.dbu != pdk.DBU_UM:
-        problems.append(f"{cell}: database unit is {ly.dbu}, not {pdk.DBU_UM}")
+    if ly.dbu != GF180.dbu_um:
+        problems.append(f"{cell}: database unit is {ly.dbu}, not {GF180.dbu_um}")
     drawn = _drawn(ly)
     for (layer, datatype), wrongs in sorted(drawn.items()):
         where = f"{layer}/{datatype}"
         if (layer, datatype) not in T4_LAYERS:
             problems.append(f"{cell}: draws on {where}, which row T4 does not allow")
         problems += [f"{cell}: carries {wrong} on {where}" for wrong in sorted(wrongs)]
-    boundary, pmndmy = _region(ly, pdk.PR_BOUNDARY), _region(ly, pdk.PMNDMY)
-    for layer in (pdk.PR_BOUNDARY, pdk.PMNDMY):
+    boundary, pmndmy = _region(ly, GF180.pr_boundary), _region(ly, GF180.fill_exclusion)
+    for layer in (GF180.pr_boundary, GF180.fill_exclusion):
         if layer not in drawn:
             problems.append(f"{cell}: carries nothing on {layer[0]}/{layer[1]}")
     if boundary.count() != 1 or not next(boundary.each()).is_box():
@@ -264,16 +266,16 @@ def _records(gds: Path) -> list[tuple[int, int]]:
 
 
 def _record_problems(cell: str, gds: Path) -> list[str]:
-    """No record of a GDS is longer than the ``pdk.GDS2_MAX_RECORD_BYTES`` a
+    """No record of a GDS is longer than the ``GDS2_MAX_RECORD_BYTES`` a
     signed 16-bit record length can hold. KLayout reads a longer one by taking
     the length as unsigned, so nothing that reads a macro with it would
     object; a reader that keeps it signed rejects the macro instead."""
     problems = []
     for kind, length in _records(gds):
-        if length > pdk.GDS2_MAX_RECORD_BYTES:
+        if length > GDS2_MAX_RECORD_BYTES:
             points = f" ({(length - 4) // 8} points)" if kind == _XY_RECORD else ""
             problems.append(f"{cell}: record type 0x{kind:02x} is {length} bytes{points}, over the "
-                            f"{pdk.GDS2_MAX_RECORD_BYTES} a signed 16-bit record length can hold")
+                            f"{GDS2_MAX_RECORD_BYTES} a signed 16-bit record length can hold")
     return problems
 
 
@@ -289,10 +291,10 @@ def _lef_problems(cell: str, lef: dict, ly: db.Layout) -> list[str]:
         problems.append(f"{cell}: LEF declares pins {lef['pin']}")
     problems += [f"{cell}: LEF OBS holds a {word} statement, which this check does not read"
                  for word in sorted(set(lef["unsupported"]))]
-    pmndmy = _region(ly, pdk.PMNDMY)
+    pmndmy = _region(ly, GF180.fill_exclusion)
     dbu_nm = Decimal(str(ly.dbu)) * 1000
     for layer, rects in lef["obs"].items():
-        if layer not in pdk.METALS:
+        if layer not in GF180.layers:
             problems.append(f"{cell}: LEF obstructs {layer}, not one of the five metals")
         units = [[n * 1000 / dbu_nm for n in rect] for rect in rects]
         if any(u != u.to_integral_value() for rect in units for u in rect):
@@ -301,7 +303,7 @@ def _lef_problems(cell: str, lef: dict, ly: db.Layout) -> list[str]:
         obstruction = db.Region([db.Box(*(int(u) for u in rect)) for rect in units])
         if not (obstruction ^ pmndmy).is_empty():
             problems.append(f"{cell}: LEF obstruction on {layer} differs from PMNDMY")
-    for metal in pdk.METALS:
+    for metal in GF180.layers:
         if not lef["obs"].get(metal):
             problems.append(f"{cell}: LEF has no obstruction on {metal}")
     return problems
@@ -348,7 +350,7 @@ def _sizes(views: dict[str, Path]) -> dict[str, tuple[int, int] | None]:
     """The macro's size in exact nm as the build JSON, the GDS PR boundary and the
     LEF SIZE line each state it."""
     ly = _read(views["gds"])
-    boundary = _region(ly, pdk.PR_BOUNDARY).bbox()
+    boundary = _region(ly, GF180.pr_boundary).bbox()
     dbu_nm = Decimal(str(ly.dbu)) * 1000
     sizes = _lef(views["lef"])["size"]
     return {
@@ -486,8 +488,8 @@ def test_every_record_of_a_committed_gds_fits_a_signed_record_length(gds):
     assert _record_problems(gds.stem, gds) == []
 
 
-def test_t4_layer_ids_are_what_pdk_holds():
-    assert T4_LAYERS == {pdk.PR_BOUNDARY, pdk.PMNDMY, *(m.gds for m in pdk.METALS.values())}
+def test_t4_layer_ids_are_what_the_process_holds():
+    assert T4_LAYERS == {GF180.pr_boundary, GF180.fill_exclusion, *(m.gds for m in GF180.layers.values())}
 
 
 def test_rows_t2_t4_and_t5_cite_this_suite(gfm):
@@ -500,7 +502,8 @@ def test_rows_t2_t4_and_t5_cite_this_suite(gfm):
 def _synthetic(out: Path, **write) -> dict[str, Path]:
     """A macro as ``write_macro`` and ``build`` write it: a Metal1 square in a
     4 x 3 um cell, a build JSON beside it, unless ``write`` says otherwise."""
-    info = write_macro(CELL, {"Metal1": db.Region([db.Box(0, 0, 1000, 1000)])}, (2, 2), 0.5, 1.0, out, **write)
+    info = write_macro(CELL, {"Metal1": db.Region([db.Box(0, 0, 1000, 1000)])}, (2, 2), 0.5, 1.0, out,
+                       GF180, **write)
     (out / f"{CELL}.json").write_text(
         json.dumps({**info, "layers": [{**REMOVED, "layer": "Metal1"}]}), encoding="utf-8")
     return _views(out / f"{CELL}.gds")
@@ -566,7 +569,7 @@ def _offgrid(ly, top):
 
 
 def _outside(ly, top):
-    top.shapes(ly.layer(*pdk.PMNDMY)).insert(db.Box(0, 0, 5000, 100))
+    top.shapes(ly.layer(*GF180.fill_exclusion)).insert(db.Box(0, 0, 5000, 100))
 
 
 def _placed(*instances):
@@ -597,7 +600,7 @@ def _turned(index):
 
 
 def _second_boundary_box(ly, top):
-    top.shapes(ly.layer(*pdk.PR_BOUNDARY)).insert(db.Box(-100, 0, 0, 100))
+    top.shapes(ly.layer(*GF180.pr_boundary)).insert(db.Box(-100, 0, 0, 100))
 
 
 @pytest.mark.parametrize("draw, problem", [
@@ -641,7 +644,7 @@ def test_a_pr_boundary_that_is_not_one_box_fails(probe):
 
 
 def test_a_gds_without_pmndmy_fails(probe):
-    _redraw(probe["gds"], lambda ly, top: top.shapes(ly.layer(*pdk.PMNDMY)).clear())
+    _redraw(probe["gds"], lambda ly, top: top.shapes(ly.layer(*GF180.fill_exclusion)).clear())
     assert _gds_problems(CELL, _read(probe["gds"]), staircase=False) == [
         f"{CELL}: carries nothing on 152/5", f"{CELL}: PMNDMY does not cover the whole boundary"]
 
@@ -943,7 +946,7 @@ def _star(vertices: int) -> db.Polygon:
 def _star_macro(out: Path, star: db.Polygon) -> tuple[Path, db.Layout]:
     """A macro as ``write_macro`` writes it with ``star`` on Metal1, inside a
     20 x 20 um cell: its GDS, and that GDS as KLayout reads it."""
-    write_macro(CELL, {"Metal1": db.Region(star)}, (40, 40), 0.5, 1.0, out)
+    write_macro(CELL, {"Metal1": db.Region(star)}, (40, 40), 0.5, 1.0, out, GF180)
     gds = out / f"{CELL}.gds"
     return gds, _read(gds)
 
@@ -955,29 +958,29 @@ def _xy_lengths(gds: Path) -> list[int]:
 def test_the_vertex_bound_is_the_largest_whose_record_fits_a_signed_length():
     """KLayout ends a polygon's XY record by repeating its first point, so one
     vertex more than the bound would make that record too long."""
-    record = 4 + 8 * (pdk.GDS2_MAX_VERTEX_COUNT + 1)
-    assert record <= pdk.GDS2_MAX_RECORD_BYTES < record + 8
+    record = 4 + 8 * (GDS2_MAX_VERTEX_COUNT + 1)
+    assert record <= GDS2_MAX_RECORD_BYTES < record + 8
 
 
 def test_a_polygon_at_the_vertex_bound_is_written_whole(tmp_path):
     """A polygon with exactly the bound's vertices is the largest one
     ``write_macro`` writes in one piece."""
-    star = _star(pdk.GDS2_MAX_VERTEX_COUNT)
+    star = _star(GDS2_MAX_VERTEX_COUNT)
     gds, ly = _star_macro(tmp_path / "art" / "probe" / "build", star)
     assert _record_problems(CELL, gds) == []
-    assert _region(ly, pdk.layer("Metal1").gds).count() == 1
-    assert max(_xy_lengths(gds)) == 4 + 8 * (pdk.GDS2_MAX_VERTEX_COUNT + 1)
+    assert _region(ly, GF180.layer("Metal1").gds).count() == 1
+    assert max(_xy_lengths(gds)) == 4 + 8 * (GDS2_MAX_VERTEX_COUNT + 1)
 
 
 def test_a_polygon_over_the_vertex_bound_is_split_without_losing_any_of_it(tmp_path):
     """``write_macro`` writes a polygon with two vertices too many as pieces,
     each inside the bound, whose union is the polygon."""
-    star = _star(pdk.GDS2_MAX_VERTEX_COUNT + 2)
+    star = _star(GDS2_MAX_VERTEX_COUNT + 2)
     gds, ly = _star_macro(tmp_path / "art" / "probe" / "build", star)
     assert _record_problems(CELL, gds) == []
-    drawn = _region(ly, pdk.layer("Metal1").gds)
+    drawn = _region(ly, GF180.layer("Metal1").gds)
     assert drawn.count() > 1
-    margin = pdk.snap(1.0)
+    margin = GF180.snap(1.0)
     assert (drawn ^ db.Region(star).transformed(db.Trans(margin, margin))).is_empty()
 
 
@@ -986,13 +989,13 @@ def test_a_gds_whose_polygon_overruns_the_vertex_bound_fails(tmp_path):
     before it set the bound: the polygon is one record no signed length can hold."""
     gds = tmp_path / f"{CELL}.gds"
     ly = db.Layout()
-    ly.dbu = pdk.DBU_UM
-    ly.create_cell(CELL).shapes(ly.layer(*pdk.layer("Metal1").gds)).insert(_star(pdk.GDS2_MAX_VERTEX_COUNT + 2))
+    ly.dbu = GF180.dbu_um
+    ly.create_cell(CELL).shapes(ly.layer(*GF180.layer("Metal1").gds)).insert(_star(GDS2_MAX_VERTEX_COUNT + 2))
     ly.write(str(gds))
-    points = pdk.GDS2_MAX_VERTEX_COUNT + 3
+    points = GDS2_MAX_VERTEX_COUNT + 3
     assert _record_problems(CELL, gds) == [
         f"{CELL}: record type 0x{_XY_RECORD:02x} is {4 + 8 * points} bytes ({points} points), over the "
-        f"{pdk.GDS2_MAX_RECORD_BYTES} a signed 16-bit record length can hold"]
+        f"{GDS2_MAX_RECORD_BYTES} a signed 16-bit record length can hold"]
 
 
 AREA = "layout/area.json"
@@ -1271,8 +1274,8 @@ def test_a_staircase_reports_its_keep_out_area_inside_the_reserved_area(steps, r
 
 def test_an_area_is_converted_exactly_from_its_database_units(probe, records, area, tmp_path):
     def draw(ly, top):
-        top.shapes(ly.layer(*pdk.PMNDMY)).clear()
-        top.shapes(ly.layer(*pdk.PMNDMY)).insert(db.Box(0, 0, 1000, 1505))
+        top.shapes(ly.layer(*GF180.fill_exclusion)).clear()
+        top.shapes(ly.layer(*GF180.fill_exclusion)).insert(db.Box(0, 0, 1000, 1505))
 
     gds = probe["gds"]
     _redraw(gds, draw)
@@ -1286,7 +1289,7 @@ def test_a_gds_that_is_not_one_cell_with_something_in_it_is_not_measured(probe, 
     empty = tmp_path / "art" / "empty" / "build" / f"{PREFIX}empty.gds"
     empty.parent.mkdir(parents=True)
     ly = db.Layout()
-    ly.dbu = pdk.DBU_UM
+    ly.dbu = GF180.dbu_um
     ly.create_cell(empty.stem)
     ly.write(str(empty))
     pins = _pins(tmp_path)

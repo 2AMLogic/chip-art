@@ -3,10 +3,13 @@ import math
 import numpy as np
 import pytest
 
-from gf180_chip_art import optics, pdk
+from gf180_chip_art import optics
 from gf180_chip_art.patterns import Grating, Recipe, Solid
+from gf180_chip_art.process import Process
 
+GF180 = Process.load("gf180mcuD")
 OBLIQUE = optics.View(mode="oblique", elevation=60, azimuth=0)
+STACK = optics.Stack(GF180)
 
 
 @pytest.mark.parametrize("hexcol,lo,hi", [("#2ee8f3", 480, 505), ("#efa242", 570, 595),
@@ -18,23 +21,23 @@ def test_dominant_wavelength(hexcol, lo, hi):
 
 def test_tuned_pitch_obeys_grating_equation():
     rgb = np.array([0.18, 0.91, 0.95])
-    t = optics.tune_grating(rgb, "Metal1", 90, OBLIQUE)
+    t = optics.tune_grating(rgb, GF180.layer("Metal1"), 90, OBLIQUE)
     lam = t.pitch_um * 1000 * math.sin(math.radians(60)) / t.order
     assert abs(lam - t.wavelength_nm) < 2
     # Top metal cannot reach it in first order, so it must go to a higher one.
-    t5 = optics.tune_grating(rgb, "Metal5", 90, OBLIQUE)
+    t5 = optics.tune_grating(rgb, GF180.layer(GF180.top), 90, OBLIQUE)
     assert t5.order >= 2
-    assert t5.pitch_um >= pdk.layer("Metal5").min_width + pdk.layer("Metal5").min_space
+    assert t5.pitch_um >= GF180.layer("Metal5").min_width + GF180.layer("Metal5").min_space
 
 
 def test_grating_parallel_to_light_is_refused():
     with pytest.raises(ValueError):
-        optics.tune_grating(np.array([0.2, 0.9, 0.9]), "Metal1", 0, OBLIQUE)
+        optics.tune_grating(np.array([0.2, 0.9, 0.9]), GF180.layer("Metal1"), 0, OBLIQUE)
 
 
 def test_oblique_light_darkens_flat_metal_and_lights_gratings():
-    flat = optics.recipe_spectrum(Recipe.of({"Metal5": Solid()}), OBLIQUE, optics.Stack())
-    grat = optics.recipe_spectrum(Recipe.of({"Metal1": Grating(0.566, 90)}), OBLIQUE, optics.Stack())
+    flat = optics.recipe_spectrum(Recipe.of({"Metal5": Solid()}), OBLIQUE, STACK)
+    grat = optics.recipe_spectrum(Recipe.of({"Metal1": Grating(0.566, 90)}), OBLIQUE, STACK)
     assert flat.max() == 0
     peak = optics.WL[grat.argmax()]
     assert abs(peak - 566 * math.sin(math.radians(60))) < 10
@@ -42,7 +45,7 @@ def test_oblique_light_darkens_flat_metal_and_lights_gratings():
 
 def test_reflectance_physical():
     for top in [None, "Metal1", "Metal3", "Metal5"]:
-        r = optics.Stack().spectrum(top)
+        r = STACK.spectrum(top)
         assert (r >= 0).all() and (r <= 1).all()
 
 
@@ -67,7 +70,7 @@ def _airy(films, ns, wl):
 
 @pytest.mark.parametrize("top", [None, "Metal1", "Metal2", "Metal3", "Metal4", "Metal5"])
 def test_reflectance_matches_airy_recursion(top):
-    films, substrate = optics.Stack().surface_films(top)
+    films, substrate = STACK.surface_films(top)
     tabulated = optics.MATERIALS[substrate](optics.WL)
     # Take n and |k| only, so the sign under test does not leak into the check.
     n, k = tabulated.real, np.abs(tabulated.imag)

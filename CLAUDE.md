@@ -13,8 +13,9 @@ wafer.space template's own logo, so a die integrates it as a pinned macro.
 
 - **PDK**: gf180mcuD (5 metal layers, 11 kA top metal), the variant the
   wafer.space shuttle uses. Rule values the generator relies on live in
-  `src/gf180_chip_art/pdk.py`, each traced to the PDK deck file it comes from;
-  `tests/test_pdk_facts.py` re-reads them from an installed PDK.
+  the process description `src/gf180_chip_art/processes/gf180mcuD.yaml`,
+  each traced to the PDK deck file it comes from; `tests/test_pdk_facts.py`
+  re-reads them from an installed PDK.
 - **DRC is the product.** A generated cell that is not clean under the PDK's
   own KLayout runset (`scripts/pdk_drc.py`, run by CI on every committed
   macro) is a bug in the generator, never something to waive. "Clean"
