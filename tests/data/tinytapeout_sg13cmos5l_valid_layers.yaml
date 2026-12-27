@@ -1,0 +1,92 @@
+# Tiny Tapeout's layer allowlist for IHP SG13CMOS5L, recorded with its
+# upstream provenance. The precheck rejects any GDS layer/datatype not on this
+# list (precheck.layer_check, which resolves the names through the PDK's
+# sg13cmos5l.lyp exactly as `resolved_through` says). Recorded, not extended:
+# TopMetal1.drawing (126/0) and NoMetFiller (160/0) are not on it.
+#
+# tests/test_committed_macros.py holds art/owl/build/sg13cmos5l_owl.gds to
+# the pairs below; tests/test_ihp_pdk_facts.py checks the names against the
+# pinned .lyp.
+repo: TinyTapeout/tt-support-tools
+ref: ihp-sg13cmos5l
+commit: d66cf179e7bc4d296362ab7e2e3b344dc3c4f665
+path: precheck/tech_data.py
+symbol: valid_layers_ihp_sg13cmos5l
+blob_sha: f42a2d3270b12ecc455ca0fab31189fd05d3239d
+retrieved: '2026-12-27'
+resolved_through: {repo: IHP-GmbH/IHP-Open-PDK, commit: e73adb4045731ddec21634146d536380057f6a26, path: ihp-sg13cmos5l/libs.tech/klayout/tech/sg13cmos5l.lyp}
+layers:
+  Activ.drawing: [1, 0]
+  Activ.label: [1, 1]
+  Activ.pin: [1, 2]
+  Activ.nofill: [1, 23]
+  GatPoly.drawing: [5, 0]
+  GatPoly.label: [5, 1]
+  GatPoly.pin: [5, 2]
+  GatPoly.nofill: [5, 23]
+  Cont.drawing: [6, 0]
+  nSD.drawing: [7, 0]
+  nSD.block: [7, 21]
+  Metal1.drawing: [8, 0]
+  Metal1.label: [8, 1]
+  Metal1.pin: [8, 2]
+  Metal1.nofill: [8, 23]
+  Metal1.slit: [8, 24]
+  Metal1.text: [8, 25]
+  Metal1.res: [8, 29]
+  Metal2.drawing: [10, 0]
+  Metal2.label: [10, 1]
+  Metal2.pin: [10, 2]
+  Metal2.nofill: [10, 23]
+  Metal2.slit: [10, 24]
+  Metal2.text: [10, 25]
+  Metal2.res: [10, 29]
+  pSD.drawing: [14, 0]
+  DigiBnd.drawing: [16, 0]
+  Via1.drawing: [19, 0]
+  RES.drawing: [24, 0]
+  RES.label: [24, 1]
+  SRAM.drawing: [25, 0]
+  SalBlock.drawing: [28, 0]
+  Via2.drawing: [29, 0]
+  Via2.net: [29, 3]
+  Via2.boundary: [29, 4]
+  Metal3.drawing: [30, 0]
+  Metal3.label: [30, 1]
+  Metal3.pin: [30, 2]
+  Metal3.nofill: [30, 23]
+  Metal3.slit: [30, 24]
+  Metal3.text: [30, 25]
+  Metal3.res: [30, 29]
+  NWell.drawing: [31, 0]
+  NWell.label: [31, 1]
+  NWell.pin: [31, 2]
+  Substrate.drawing: [40, 0]
+  Substrate.text: [40, 25]
+  ThickGateOx.drawing: [44, 0]
+  PWell.block: [46, 21]
+  Via3.drawing: [49, 0]
+  Metal4.drawing: [50, 0]
+  Metal4.label: [50, 1]
+  Metal4.pin: [50, 2]
+  Metal4.nofill: [50, 23]
+  Metal4.slit: [50, 24]
+  Metal4.text: [50, 25]
+  Metal4.res: [50, 29]
+  HeatRes.drawing: [52, 0]
+  TEXT.drawing: [63, 0]
+  Recog.drawing: [99, 0]
+  Recog.pin: [99, 2]
+  Recog.esd: [99, 30]
+  Recog.diode: [99, 31]
+  Recog.tsv: [99, 32]
+  Recog.pdiode: [99, 38]
+  Recog.mom: [99, 39]
+  EXTBlock.drawing: [111, 0]
+  TopMetal1.nofill: [126, 23]
+  PolyRes.drawing: [128, 0]
+  PolyRes.label: [128, 1]
+  PolyRes.pin: [128, 2]
+  prBoundary.drawing: [189, 0]
+  prBoundary.label: [189, 1]
+  prBoundary.boundary: [189, 4]

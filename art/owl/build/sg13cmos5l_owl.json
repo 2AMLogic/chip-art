@@ -1,0 +1,168 @@
+{
+  "cell": "sg13cmos5l_owl",
+  "forbidden_layers": [
+    "Metal1",
+    "Metal4",
+    "TopMetal1",
+    "fill_exclusion"
+  ],
+  "gds": "sg13cmos5l_owl.gds",
+  "grating_tuning": [
+    {
+      "angle": 90,
+      "colour": "#2ee8f3",
+      "layer": "Metal2",
+      "order": 2,
+      "other_visible_orders": [],
+      "pitch_um": 1.129,
+      "wavelength_nm": 489.0
+    },
+    {
+      "angle": 90,
+      "colour": "#efa242",
+      "layer": "Metal2",
+      "order": 2,
+      "other_visible_orders": [
+        3
+      ],
+      "pitch_um": 1.349,
+      "wavelength_nm": 584.0
+    },
+    {
+      "angle": 90,
+      "colour": "#ff4a30",
+      "layer": "Metal2",
+      "order": 2,
+      "other_visible_orders": [
+        3
+      ],
+      "pitch_um": 1.397,
+      "wavelength_nm": 605.0
+    },
+    {
+      "colour": "#2ee8f3",
+      "halftone_cell_um": 1.694,
+      "layer": "Metal3",
+      "order": 3,
+      "other_visible_orders": [
+        2
+      ],
+      "wavelength_nm": 489.0
+    },
+    {
+      "colour": "#efa242",
+      "halftone_cell_um": 2.023,
+      "layer": "Metal3",
+      "order": 3,
+      "other_visible_orders": [
+        4
+      ],
+      "wavelength_nm": 584.0
+    }
+  ],
+  "ink_pixels": {
+    "background": 27448,
+    "cyan": 2515,
+    "cyan-glow": 8263,
+    "eyes": 321,
+    "orange": 1708,
+    "orange-glow": 3589
+  },
+  "layers": [
+    {
+      "area_removed_by_legaliser_um2": 0.0,
+      "coverage_of_used_area": 0.3563,
+      "layer": "Metal2",
+      "patterns": {
+        "grating 1.130 um pitch, 0.450 um lines, 90 deg": 2515,
+        "grating 1.350 um pitch, 0.540 um lines, 90 deg": 1708,
+        "grating 1.395 um pitch, 0.560 um lines, 90 deg": 321
+      },
+      "polygons_removed_by_legaliser": 0,
+      "slot_cuts": 0
+    },
+    {
+      "area_removed_by_legaliser_um2": 0.0,
+      "coverage_of_used_area": 0.4413,
+      "layer": "Metal3",
+      "patterns": {
+        "halftone 20% (dots 0.760 um on 1.695 um)": 2837,
+        "halftone 20% (dots 0.905 um on 2.025 um)": 854,
+        "halftone 40% (dots 1.070 um on 1.695 um)": 2230,
+        "halftone 40% (dots 1.280 um on 2.025 um)": 1211,
+        "halftone 60% (holes 1.070 um on 1.695 um)": 2051,
+        "halftone 60% (holes 1.280 um on 2.025 um)": 1160,
+        "halftone 80% (holes 0.760 um on 1.695 um)": 984,
+        "halftone 80% (holes 0.905 um on 2.025 um)": 353,
+        "halftone 87% (holes 0.600 um on 1.695 um)": 161,
+        "halftone 91% (holes 0.600 um on 2.025 um)": 10
+      },
+      "polygons_removed_by_legaliser": 0,
+      "slot_cuts": 0
+    }
+  ],
+  "passivation_assumed_nm": [
+    1500.0,
+    400.0
+  ],
+  "pixel_um": 0.6,
+  "pixels": [
+    194,
+    226
+  ],
+  "previews": [
+    {
+      "covering_metal": [],
+      "exposure_gain": 1.0,
+      "file": "sg13cmos5l_owl.preview-0.png",
+      "prediction": true,
+      "view": "bright field"
+    },
+    {
+      "covering_metal": [
+        "Metal4: grating 50.000 um pitch, 2.100 um lines, 90 deg"
+      ],
+      "exposure_gain": 1.0,
+      "file": "sg13cmos5l_owl.preview-0.covered.png",
+      "prediction": true,
+      "view": "bright field"
+    },
+    {
+      "covering_metal": [],
+      "exposure_gain": 225.31,
+      "file": "sg13cmos5l_owl.preview-1.png",
+      "prediction": true,
+      "view": "oblique 60 deg, azimuth 0 deg, NA 0.05"
+    },
+    {
+      "covering_metal": [
+        "Metal4: grating 50.000 um pitch, 2.100 um lines, 90 deg"
+      ],
+      "exposure_gain": 225.31,
+      "file": "sg13cmos5l_owl.preview-1.covered.png",
+      "prediction": true,
+      "view": "oblique 60 deg, azimuth 0 deg, NA 0.05"
+    },
+    {
+      "covering_metal": [],
+      "exposure_gain": 225.31,
+      "file": "sg13cmos5l_owl.preview-2.png",
+      "prediction": true,
+      "view": "oblique 60 deg, azimuth 90 deg, NA 0.05"
+    },
+    {
+      "covering_metal": [
+        "Metal4: grating 50.000 um pitch, 2.100 um lines, 90 deg"
+      ],
+      "exposure_gain": 225.31,
+      "file": "sg13cmos5l_owl.preview-2.covered.png",
+      "prediction": true,
+      "view": "oblique 60 deg, azimuth 90 deg, NA 0.05"
+    }
+  ],
+  "process": "sg13cmos5l",
+  "size_um": [
+    140.0,
+    140.0
+  ]
+}

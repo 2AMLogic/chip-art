@@ -1,5 +1,6 @@
 {
   "cell": "sg13cmos5l_steps",
+  "forbidden_layers": [],
   "gds": "sg13cmos5l_steps.gds",
   "grating_tuning": [],
   "ink_pixels": {
@@ -73,8 +74,10 @@
   ],
   "previews": [
     {
+      "covering_metal": [],
       "exposure_gain": 1.0,
       "file": "sg13cmos5l_steps.preview-0.png",
+      "prediction": true,
       "view": "bright field"
     }
   ],

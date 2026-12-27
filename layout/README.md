@@ -60,6 +60,11 @@ process, with density boundary sanity checks enabled. The main report and the
 three additional `.lyrdb` files sit beside the GDS. [DR-0002](../spec/decision-records/DR-0002-ihp-processes.md)
 lists the eligible global density rules for each empty control.
 
+`art/owl/build/sg13cmos5l_owl.gds` is an IHP macro built for Tiny Tapeout's
+layer allowlist ([DR-0003](../spec/decision-records/DR-0003-forbidden-layers.md)).
+Its spec forbids NoMetFiller, so its control carries the PR boundary alone and
+its `nometfiller` area in the area record is 0: the macro has no fill keep-out.
+
 After a toolchain change, recheck every GDS that uses it. Commit the
 appended lines so earlier runs remain readable. The checker uses the last
 entry matching each path, hash and pair of CI pins. A failed run for those

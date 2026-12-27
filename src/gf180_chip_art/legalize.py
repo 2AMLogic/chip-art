@@ -20,6 +20,9 @@ Every rule, the grid and the legal edge angles are the process's
 (:class:`~gf180_chip_art.process.Process`): each layer arrives bound to it,
 and :func:`legalize` takes it. The final word is still the PDK's own deck
 (``klt drc`` or the KLayout runset), which CI runs on every generated cell.
+
+A build may forbid layers (``forbid``, resolved by ``Process.forbidden``): a
+recipe that needs one fails here, naming the layer, and nothing is dropped.
 """
 
 from __future__ import annotations
@@ -137,13 +140,15 @@ def offgrid(shapes: db.Region, proc: Process) -> int:
     return n
 
 
-def legalize(pixel_recipes, pixel_um: float, proc: Process) -> tuple[dict[str, db.Region], list[LayerReport]]:
+def legalize(pixel_recipes, pixel_um: float, proc: Process, forbid=()) -> tuple[dict[str, db.Region], list[LayerReport]]:
     """``pixel_recipes`` is a 2-D array of Recipe objects (or None) on the
-    layers of ``proc``.
+    layers of ``proc``. A recipe that needs a layer in ``forbid`` fails, naming
+    the layer: nothing is dropped silently.
 
     Returns the shapes per layer and a report per layer."""
     import numpy as np
 
+    forbidden = proc.forbidden(forbid)
     pixel_dbu = proc.snap(pixel_um)
     if pixel_dbu <= 0:
         raise ValueError(f"pixel size rounds to zero on the {proc.grid_um * 1000:g} nm grid "
@@ -161,6 +166,9 @@ def legalize(pixel_recipes, pixel_um: float, proc: Process) -> tuple[dict[str, d
         for layer_name, pat in rec.items:
             m = masks[layer_name].setdefault(pat, np.zeros((h, w), dtype=bool))
             m[list(rows), list(cols)] = True
+    needed = sorted(set(masks) & forbidden)
+    if needed:
+        raise ValueError(f"{', '.join(needed)}: forbidden in this build, but a recipe needs it")
 
     out: dict[str, db.Region] = {}
     reports: list[LayerReport] = []

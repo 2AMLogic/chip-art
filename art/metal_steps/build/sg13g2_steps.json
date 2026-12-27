@@ -1,5 +1,6 @@
 {
   "cell": "sg13g2_steps",
+  "forbidden_layers": [],
   "gds": "sg13g2_steps.gds",
   "grating_tuning": [],
   "ink_pixels": {
@@ -95,8 +96,10 @@
   ],
   "previews": [
     {
+      "covering_metal": [],
       "exposure_gain": 1.0,
       "file": "sg13g2_steps.preview-0.png",
+      "prediction": true,
       "view": "bright field"
     }
   ],

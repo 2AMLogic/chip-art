@@ -69,7 +69,8 @@ def main(argv=None) -> int:
                          a.out or a.spec.parent / "build", proc,
                          extra=extra,
                          size_um=spec.size_um,
-                         keepout_boxes_um=keepout)
+                         keepout_boxes_um=keepout,
+                         forbid=spec.forbid, cover=spec.cover)
             print(json.dumps({k: info[k] for k in ("cell", "size_um", "gds")}))
             for lay in info["layers"]:
                 print(f"  {lay['layer']}: {lay['coverage_of_used_area']:.0%} metal, "

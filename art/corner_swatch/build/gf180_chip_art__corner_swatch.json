@@ -1,5 +1,6 @@
 {
   "cell": "gf180_chip_art__corner_swatch",
+  "forbidden_layers": [],
   "gds": "gf180_chip_art__corner_swatch.gds",
   "keepout_boxes_um": [
     [
@@ -1908,21 +1909,28 @@
   ],
   "previews": [
     {
+      "covering_metal": [],
       "exposure_gain": 1.0,
       "file": "gf180_chip_art__corner_swatch.preview-0.png",
+      "prediction": true,
       "view": "bright field"
     },
     {
+      "covering_metal": [],
       "exposure_gain": 30.2,
       "file": "gf180_chip_art__corner_swatch.preview-1.png",
+      "prediction": true,
       "view": "oblique 60 deg, azimuth 0 deg, NA 0.05"
     },
     {
+      "covering_metal": [],
       "exposure_gain": 23.47,
       "file": "gf180_chip_art__corner_swatch.preview-2.png",
+      "prediction": true,
       "view": "oblique 60 deg, azimuth 45 deg, NA 0.05"
     }
   ],
+  "process": "gf180mcuD",
   "size_um": [
     176.0,
     176.0

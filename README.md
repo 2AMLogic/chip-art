@@ -15,7 +15,7 @@ from). Strategies mix freely, pixel by pixel and layer by layer.
 ## Status
 
 ```
-Area (measured, post-layout): 0.00225–0.09 mm² (PR-boundary area, min–max over 17 macros; layout/area.json)
+Area (measured, post-layout): 0.00225–0.09 mm² (PR-boundary area, min–max over 18 macros; layout/area.json)
 Design stage: layout-DRC-LVS-clean
 ```
 
@@ -52,8 +52,8 @@ Design stage: layout-DRC-LVS-clean
      No LVS comparison was performed. A macro with a net is not covered: it
      takes this rung only with an LVS match against its own schematic. -->
 
-The table lists all 17 macros. For the 15 gf180mcuD cells, prepend
-`gf180_chip_art__` to the name shown. The last two rows give the full IHP
+The table lists all 18 macros. For the 15 gf180mcuD cells, prepend
+`gf180_chip_art__` to the name shown. The remaining rows give the full IHP
 cell names. Each GDS filename matches its top cell.
 
 | Artwork | Macro name after the prefix | Size in µm, in the same order |
@@ -66,6 +66,7 @@ cell names. Each GDS filename matches its top cell.
 | Corner swatch | `corner_swatch` | 176 × 176 |
 | Metal steps (SG13G2) | `sg13g2_steps` | 105 × 40 |
 | Metal steps (SG13CMOS5L) | `sg13cmos5l_steps` | 75 × 30 |
+| Owl on Tiny Tapeout's SG13CMOS5L layers | `sg13cmos5l_owl` | 140 × 140 |
 
 Every macro reserves its whole outline. The PR-boundary area ranges from
 0.00225 mm² for `sg13cmos5l_steps` to 0.09 mm² for `owl_300`. The
@@ -75,7 +76,8 @@ DRC record for the GDS's SHA-256. On `owl_166`, `deepai_166`,
 (152/5), which keeps the flow's dummy fill out, is a staircase that leaves
 a corner open and so covers less than the boundary. That smaller figure is
 the keep-out area, not the footprint: the die still reserves the whole
-outline.
+outline. `sg13cmos5l_owl` carries no fill exclusion at all, so its figure
+for that layer is zero: see [the owl](#the-owl).
 
 All 15 gf180mcuD macros passed the PDK's own KLayout runset for variant D with zero
 artwork-caused violations and zero unexpected findings on the empty control.
@@ -89,7 +91,7 @@ The control has the same outline as the artwork. For gf180mcuD’s nine whole-di
 and coverage rules (DCF.1a, DCF.1b, M1.4 to M5.4, MT.3, PL.8), only
 counts above the control's count against the artwork. All other artwork
 findings count in full, and any other rule firing on the control fails the
-check. The two IHP layouts pass their own main, antenna, density and maximal
+check. The three IHP layouts pass their own main, antenna, density and maximal
 decks. Each IHP control trips only the global minimum-density rules for
 that stack, listed in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md).
 The cells are floating metal with no nets, so LVS has nothing to
@@ -172,6 +174,40 @@ corner on every drawn layer, which is why the template's own logo is
 143.25 µm. The **166 × 122 µm** variant has a bevelled corner.
 **200 and 300 µm** are for the core, if area remains.
 
+### The owl on Tiny Tapeout's SG13CMOS5L layers
+
+[`art/owl/sg13cmos5l.yaml`](art/owl/sg13cmos5l.yaml) builds the same mark
+for IHP SG13CMOS5L as `sg13cmos5l_owl`, 140 × 140 µm, on only the layers
+Tiny Tapeout's CMOS5L precheck accepts: Metal2 strokes, now second-order
+gratings at 40 % duty because the stack's 0.6 µm spacing leaves no
+first-order room for cyan or orange; a Metal3 glow in the third order; and
+the PR boundary. The spec forbids the rest: `TopMetal1.drawing` (126/0) and
+`NoMetFiller` (160/0) are not on the
+[allowlist](tests/data/tinytapeout_sg13cmos5l_valid_layers.yaml), and Metal1
+and Metal4 are left to the integrating design, its cell rails and power
+straps, so the LEF obstructs Metal2 and Metal3 only. A test holds every
+layer/datatype in the GDS to that allowlist.
+
+**The macro carries no fill keep-out.** NoMetFiller is not on the
+allowlist, so the GDS has no marker to keep the die's dummy fill off the art:
+fill may be placed over it, between its shapes. The build is clean under the
+SG13CMOS5L deck with zero legaliser removals, but it does not protect the
+owl from what the die puts on top.
+
+| bright field | oblique 60°, light along +x | oblique 60°, light along +y |
+|---|---|---|
+| ![](art/owl/build/sg13cmos5l_owl.preview-0.png) | ![](art/owl/build/sg13cmos5l_owl.preview-1.png) | ![](art/owl/build/sg13cmos5l_owl.preview-2.png) |
+| ![](art/owl/build/sg13cmos5l_owl.preview-0.covered.png) | ![](art/owl/build/sg13cmos5l_owl.preview-1.covered.png) | ![](art/owl/build/sg13cmos5l_owl.preview-2.covered.png) |
+
+The second row is the same owl **with covering metal**: the spec's `cover`
+assumes the Tiny Tapeout template's vertical Metal4 power straps (2.1 µm
+wide every 50 µm, `FP_PDN_VWIDTH` and `FP_PDN_VPITCH`) laid over the art.
+They show as pale flat metal in bright field and go dark under oblique
+light, hiding the strokes they cross. Every one of these pictures is the
+optics model's **prediction**; the straps are an assumption about the die,
+recorded in the build JSON beside each covered preview, not something the
+build draws and not a measurement.
+
 ## The wafer.space logo
 
 `art/wafer_space` reworks the template's black-and-white die logo.
@@ -224,7 +260,22 @@ A spec is a short YAML file: see the docstring of `compose.py` and
 [`art/owl/owl.yaml`](art/owl/owl.yaml). To put a macro on a die, add its
 GDS, LEF, Verilog and Liberty as a LibreLane macro, as the wafer.space
 template does for its logo. The GDS marks the metal-fill exclusion with
-PMNDMY (152/5) on gf180mcuD and NoMetFiller (160/0) on IHP.
+PMNDMY (152/5) on gf180mcuD and NoMetFiller (160/0) on IHP, unless the
+build forbids it.
+
+A spec may `forbid` layers: metals of its process, or `fill_exclusion` for
+the fill-exclusion marker. A forbidden metal gets no shapes and no LEF
+obstruction, and an ink that needs one fails, naming it. Forbidding
+`fill_exclusion` leaves the marker out of the GDS, so nothing keeps the
+die's dummy fill off the macro. `art/owl/sg13cmos5l.yaml` forbids
+`TopMetal1`, `Metal1`, `Metal4` and `fill_exclusion` to stay on Tiny
+Tapeout's allowlist and leave the design's own metal alone.
+
+A spec may also `cover`: covering metal the previews assume over the whole
+artwork, layer to pattern, such as power straps. It changes no macro file;
+each view gets a second preview, `*.covered.png`, a prediction like the
+first. Every preview the build writes is a prediction, and its JSON entry
+says so.
 
 ### Processes
 
@@ -272,7 +323,9 @@ using gf180mcu, not just this repo.
 ## Target specification (DRAFT — engineering to ratify)
 
 These seven rows apply to gf180mcuD. IHP process qualification is recorded
-in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md).
+in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md), and forbidden
+layers, the Tiny Tapeout owl and covering metal in the preview in
+[DR-0003](spec/decision-records/DR-0003-forbidden-layers.md).
 
 | Parameter | Target | Stretch |
 |---|---|---|
@@ -287,8 +340,8 @@ in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md).
 This table is a summary. [`spec/target-spec.md`](spec/target-spec.md) carries
 the same rows with a test condition and an evidence source for each, and
 [`spec/decision-records/DR-0001-target-spec.md`](spec/decision-records/DR-0001-target-spec.md)
-records the decisions behind them. Both are `Status: proposed`, drafted in
-issue #20, and `tests/test_target_spec.py` fails if the two tables diverge.
+records the decisions behind them. All three records are `Status: proposed`
+(two drafted in issue #20), and `tests/test_target_spec.py` fails if the two tables diverge.
 
 The pull request that carries `spec/` takes this target spec through review.
 A separate EE reviewer and a separate market reviewer, neither the author of
@@ -304,7 +357,7 @@ src/gf180_chip_art/  the generator: process descriptions, patterns, legaliser, o
 art/                 artwork specs and committed macros (art/owl, art/wafer_space, art/wafer_space_v2 and art/deepai are marks: see each NOTICE)
 scripts/             PDK DRC runner, area measurement and offline record check used by CI
 tools/               (pointer only: the generator is in src/)
-tests/               legality stress tests, optics, PDK fact checks, spec table guard
+tests/               legality stress tests, optics, PDK fact checks, spec table guard, the Tiny Tapeout allowlist record
 layout/              PDK DRC ledger and measured area record
 spec/                target spec and decision records (proposed until ratified)
 WORK_LOG.md          merged PRs and closed issues, maintained by the Guide role

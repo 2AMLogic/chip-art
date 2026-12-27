@@ -8,6 +8,13 @@ the same way: a PR boundary, a fill-exclusion layer to keep dummy fill out
 clear. Which layers those are, the grid and the database unit are the
 process's (:class:`~gf180_chip_art.process.Process`), passed in with the
 artwork.
+
+A build may forbid layers (``forbid``, :meth:`~gf180_chip_art.process.Process.forbidden`):
+a shuttle's allowlist or the integrating design may keep some for itself. A
+forbidden metal gets no shapes and no LEF obstruction; a forbidden
+``fill_exclusion`` leaves the marker out, so the die's fill may cover the art.
+A preview may assume covering metal (``cover``): resolved over the recipe
+grid, it hides the art where it falls, and nothing in the macro changes with it.
 """
 
 from __future__ import annotations
@@ -22,8 +29,8 @@ from PIL import Image
 
 from . import optics
 from .legalize import legalize
-from .patterns import Recipe
-from .process import Process
+from .patterns import Pattern, Recipe, Solid
+from .process import FILL_EXCLUSION, Process
 
 # A GDSII record's length is a two-byte count of its own bytes, header
 # included, and a reader that keeps that count signed takes no record above
@@ -77,9 +84,20 @@ def corner_bevel_boxes(size_um: tuple[float, float], bevel: dict) -> list[tuple[
 def write_macro(cell: str, shapes: dict[str, db.Region], size_px: tuple[int, int],
                 pixel_um: float, margin_um: float, outdir: Path, proc: Process,
                 size_um: tuple[float, float] | None = None,
-                keepout_boxes_um: list[tuple[float, float, float, float]] | None = None) -> dict:
+                keepout_boxes_um: list[tuple[float, float, float, float]] | None = None,
+                forbid=()) -> dict:
     """Write the GDS, LEF, blackbox Verilog and empty Liberty of ``shapes``
-    (per layer of ``proc``) as the macro ``cell``."""
+    (per layer of ``proc``) as the macro ``cell``.
+
+    ``forbid`` names layers this build may not use (:meth:`Process.forbidden`):
+    a forbidden metal gets no obstruction in the LEF and a shape on one is an
+    error, not a silent drop; a forbidden ``fill_exclusion`` leaves the
+    process's fill-exclusion marker out of the GDS, so nothing keeps the die's
+    dummy fill off the macro."""
+    forbidden = proc.forbidden(forbid)
+    drawn = sorted(set(shapes) & forbidden)
+    if drawn:
+        raise ValueError(f"{', '.join(drawn)}: forbidden in this build, but drawn")
     px = proc.snap(pixel_um)
     margin = proc.snap(margin_um)
     art_w, art_h = size_px[1] * px, size_px[0] * px
@@ -111,11 +129,12 @@ def write_macro(cell: str, shapes: dict[str, db.Region], size_px: tuple[int, int
         li = ly.layer(*proc.layer(name).gds)
         top.shapes(li).insert(reg.transformed(shift))
     top.shapes(ly.layer(*proc.pr_boundary)).insert(bound)
-    fill = ly.layer(*proc.fill_exclusion)
-    if keepout_boxes_um is None:
-        top.shapes(fill).insert(bound)
-    else:
-        top.shapes(fill).insert(db.Region(keepout).merged())
+    if FILL_EXCLUSION not in forbidden:
+        fill = ly.layer(*proc.fill_exclusion)
+        if keepout_boxes_um is None:
+            top.shapes(fill).insert(bound)
+        else:
+            top.shapes(fill).insert(db.Region(keepout).merged())
     gds_path = outdir / f"{cell}.gds"
     opts = db.SaveLayoutOptions()
     opts.gds2_write_timestamps = False  # reproducible bytes
@@ -132,7 +151,7 @@ def write_macro(cell: str, shapes: dict[str, db.Region], size_px: tuple[int, int
         f"        RECT {x0:.{places}f} {y0:.{places}f} {x1:.{places}f} {y1:.{places}f} ;\n"
         for x0, y0, x1, y1 in rects_um
     )
-    obs = "".join(f"      LAYER {m} ;\n{rects_str}" for m in proc.layers)
+    obs = "".join(f"      LAYER {m} ;\n{rects_str}" for m in proc.layers if m not in forbidden)
     (outdir / f"{cell}.lef").write_text(
         "VERSION 5.7 ;\n  NOWIREEXTENSIONATPIN ON ;\n  DIVIDERCHAR \"/\" ;\n"
         "  BUSBITCHARS \"[]\" ;\n"
@@ -141,18 +160,50 @@ def write_macro(cell: str, shapes: dict[str, db.Region], size_px: tuple[int, int
     (outdir / f"{cell}.v").write_text(f"(* blackbox *)\nmodule {cell};\nendmodule\n")
     (outdir / f"{cell}.lib").write_text(
         f"library ({cell}) {{\n  cell ({cell}) {{\n  }}\n}}\n")
-    info = {"cell": cell, "size_um": [float(wu), float(hu)], "gds": gds_path.name}
+    info = {"cell": cell, "size_um": [float(wu), float(hu)], "gds": gds_path.name,
+            "forbidden_layers": sorted(forbidden)}
     if keepout_boxes_um is not None:
         info["keepout_boxes_um"] = [[float(n) for n in rect] for rect in rects_um]
     return info
 
 
+def covering(shape: tuple[int, int], pixel_um: float, proc: Process, cover: dict[str, Pattern]) -> dict[str, np.ndarray]:
+    """Per recipe pixel, the fraction of its area that the covering metal
+    ``cover`` lays over the artwork, layer by layer.
+
+    Each cover pattern is rendered over the whole art area, row 0 at the top
+    as the recipe grid is, and every piece is cut by each pixel box it
+    touches: a strap wider than a pixel comes out as the pixels it covers,
+    and a screen finer than one as its area coverage."""
+    h, w = shape
+    p = proc.snap(pixel_um)
+    art = db.Region(db.Box(0, 0, w * p, h * p))
+    out = {}
+    for name, pat in cover.items():
+        frac = np.zeros((h, w))
+        for poly in pat.render(art, proc.layer(name)).each():
+            b = poly.bbox()
+            region = db.Region(poly)
+            rows = range(max(0, (h * p - b.top) // p), min(h - 1, (h * p - b.bottom - 1) // p) + 1)
+            cols = range(max(0, b.left // p), min(w - 1, (b.right - 1) // p) + 1)
+            for r in rows:
+                for c in cols:
+                    piece = region & db.Region(db.Box(c * p, (h - 1 - r) * p, (c + 1) * p, (h - r) * p))
+                    frac[r, c] += piece.area() / p ** 2
+        out[name] = frac
+    return out
+
+
 def preview(recipes: np.ndarray, view: optics.View, stack: optics.Stack,
-            scale: int = 1) -> tuple[Image.Image, float]:
+            scale: int = 1, cover: dict[str, np.ndarray] | None = None) -> tuple[Image.Image, float]:
     """Predicted appearance. Bright field is shown at absolute exposure (a
     perfect mirror is white); oblique views are auto-exposed so the brightest
     1% of the artwork is near white, and the gain used is returned so the
-    report can say how faint the effect really is."""
+    report can say how faint the effect really is.
+
+    ``cover`` (from :func:`covering`) is assumed covering metal: over the
+    fraction of a pixel it covers, that pixel shows the covering layer as
+    flat metal, and the rest of the pixel the recipe."""
     cache = {}
     h, w = recipes.shape
     xyz = np.zeros((h, w, 3))
@@ -161,17 +212,22 @@ def preview(recipes: np.ndarray, view: optics.View, stack: optics.Stack,
         if rec not in cache:
             cache[rec] = optics.spectrum_to_xyz(optics.recipe_spectrum(rec, view, stack))
         xyz[idx] = cache[rec]
+    for name in stack.process.layers:  # bottom to top, so the topmost cover wins
+        if name in (cover or {}):
+            flat = optics.spectrum_to_xyz(optics.recipe_spectrum(Recipe.of({name: Solid()}), view, stack))
+            c = cover[name][..., None]
+            xyz = c * flat + (1.0 - c) * xyz
     gain = view.exposure
     if view.mode != "brightfield":
         y99 = float(np.percentile(xyz[..., 1], 99.5))
         gain = view.exposure * (0.8 / y99 if y99 > 1e-6 else 1.0)
     out = np.zeros((h, w, 3))
     rgb_cache = {}
-    for idx, rec in np.ndenumerate(recipes):
-        rec = _EMPTY if rec is None else rec
-        if rec not in rgb_cache:
-            rgb_cache[rec] = optics.xyz_to_srgb(cache[rec], exposure=gain)
-        out[idx] = rgb_cache[rec]
+    for idx in np.ndindex(h, w):
+        key = xyz[idx].tobytes()
+        if key not in rgb_cache:
+            rgb_cache[key] = optics.xyz_to_srgb(xyz[idx], exposure=gain)
+        out[idx] = rgb_cache[key]
     img = Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
     if scale > 1:
         img = img.resize((w * scale, h * scale), Image.NEAREST)
@@ -184,22 +240,41 @@ _EMPTY = Recipe.of({})
 def build(recipes: np.ndarray, cell: str, pixel_um: float, margin_um: float,
           views: list[optics.View], stack: optics.Stack, outdir: Path, proc: Process,
           extra: dict | None = None, size_um: tuple[float, float] | None = None,
-          keepout_boxes_um: list[tuple[float, float, float, float]] | None = None) -> dict:
+          keepout_boxes_um: list[tuple[float, float, float, float]] | None = None,
+          forbid=(), cover: dict[str, Pattern] | None = None) -> dict:
     """Legalise ``recipes`` on the layers of ``proc``, write the macro
     ``cell`` under ``outdir`` with a preview per view, and return the report
-    written beside them as ``<cell>.json``."""
+    written beside them as ``<cell>.json``.
+
+    ``forbid`` is the build's forbidden layers (:meth:`Process.forbidden`).
+    ``cover`` is covering metal the previews assume over the art, layer to
+    pattern; with it every view gets a second preview,
+    ``<cell>.preview-<i>.covered.png``, a prediction like the first. The GDS,
+    LEF, Verilog and Liberty do not change with it."""
     if stack.process != proc or stack.process.top_down != proc.top_down:
         raise ValueError("the optical stack must describe the same process as the macro geometry")
-    shapes, reports = legalize(recipes, pixel_um, proc)
+    forbidden = proc.forbidden(forbid)
+    described = [f"{name}: {pat.describe(proc.layer(name))}" for name, pat in sorted((cover or {}).items())]
+    masks = covering(recipes.shape, pixel_um, proc, cover) if cover else {}
+    shapes, reports = legalize(recipes, pixel_um, proc, forbidden)
     info = dict(extra or {})
-    info.update(write_macro(cell, shapes, recipes.shape, pixel_um, margin_um, outdir, proc, size_um, keepout_boxes_um))
+    info.update(write_macro(cell, shapes, recipes.shape, pixel_um, margin_um, outdir, proc, size_um,
+                            keepout_boxes_um, forbidden))
     scale = max(1, 600 // max(recipes.shape))
     previews = []
     for i, v in enumerate(views):
         name = f"{cell}.preview-{i}.png"
         img, gain = preview(recipes, v, stack, scale)
         img.save(outdir / name)
-        previews.append({"file": name, "view": v.label(), "exposure_gain": round(gain, 2)})
+        previews.append({"file": name, "view": v.label(), "exposure_gain": round(gain, 2),
+                         "covering_metal": [], "prediction": True})
+        if not masks:
+            continue
+        name = f"{cell}.preview-{i}.covered.png"
+        img, gain = preview(recipes, v, stack, scale, masks)
+        img.save(outdir / name)
+        previews.append({"file": name, "view": v.label(), "exposure_gain": round(gain, 2),
+                         "covering_metal": described, "prediction": True})
     info.update({
         "process": proc.name,
         "pixel_um": proc.snap(pixel_um) * proc.dbu_um,

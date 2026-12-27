@@ -1,0 +1,4 @@
+library (sg13cmos5l_owl) {
+  cell (sg13cmos5l_owl) {
+  }
+}

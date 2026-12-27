@@ -1,0 +1,71 @@
+# The 2AM Logic owl on IHP SG13CMOS5L, drawn only on layers Tiny Tapeout's
+# CMOS5L precheck accepts. Same mark and the same two images as owl.yaml
+# (bright field: pale metal on the grey field; light from 60 degrees along
+# +x: the owl lights up in neon), retuned for this stack:
+#
+# * every ordinary metal here needs 0.6 um between shapes, so no first-order
+#   line reaches cyan or orange at 60 degrees. Each stroke is a Metal2
+#   grating in the second order at 40 % duty (at 50 % the even orders vanish);
+# * the glow is a Metal3 dot lattice in the third order, so it stays dimmer
+#   than the stroke it surrounds.
+#
+# What the build forbids, and why:
+# * TopMetal1.drawing (126/0) and NoMetFiller (160/0) are not on the Tiny
+#   Tapeout allowlist (`valid_layers_ihp_sg13cmos5l` in tt-support-tools
+#   precheck/tech_data.py, d66cf179), so the build draws neither. Without
+#   NoMetFiller the GDS carries no fill keep-out: the die's dummy fill may
+#   be placed over the art.
+# * Metal1 and Metal4 are on the allowlist but belong to the integrating
+#   design (standard-cell rails, PDN straps), so the macro draws nothing on
+#   them and obstructs only Metal2 and Metal3.
+#
+# The covered previews assume the template's vertical Metal4 power straps
+# (FP_PDN_VWIDTH 2.1 um on FP_PDN_VPITCH 50 um). That is a prediction of
+# what the die may put over the art, not something this build draws.
+#
+# The owl image and the layout generated from it are a Two AM Logic mark,
+# not covered by this repository's Apache licence: see NOTICE in this folder.
+name: owl
+cell: sg13cmos5l_owl
+process: sg13cmos5l
+image: source/owl.png
+# 140 um fits a die corner and a 1x1 Tiny Tapeout tile alike.
+size_um: [140, 140]
+# The smallest pixel the stack's 0.6 um minimum spacing allows.
+pixel_um: 0.6
+crop: auto
+threshold: 0.12
+margin_um: 2.0
+forbid: [TopMetal1, Metal1, Metal4, fill_exclusion]
+cover:
+  Metal4: {grating: {pitch: 50, angle: 90, duty: 0.042}}
+
+views:
+  - {mode: brightfield}
+  - {mode: oblique, elevation: 60, azimuth: 0}
+  - {mode: oblique, elevation: 60, azimuth: 90}
+
+inks:
+  - name: cyan
+    match: ["#2ee8f3", "#5af0ff", "#288ca2"]
+    layers:
+      Metal2: {grating: {colour: "#2ee8f3", angle: 90, duty: 0.4}}
+  - name: orange
+    match: ["#efa242", "#ffc060", "#d07a2a"]
+    layers:
+      Metal2: {grating: {colour: "#efa242", angle: 90, duty: 0.4}}
+  - name: eyes
+    match: ["#ff5a3c", "#ff3a28", "#e04030"]
+    layers:
+      Metal2: {grating: {colour: "#ff4a30", angle: 90, duty: 0.4}}
+  - name: cyan-glow
+    match: ["#275e6c", "#203a45"]
+    layers:
+      Metal3: {halftone: luma, levels: 5, range: [0.10, 0.45], cell: {colour: "#2ee8f3", order: 3}}
+  - name: orange-glow
+    match: ["#843e1c", "#5a3018"]
+    layers:
+      Metal3: {halftone: luma, levels: 5, range: [0.10, 0.45], cell: {colour: "#efa242", order: 3}}
+  - name: background
+    match: ["#1a1c23", "#25272c", "#101216"]
+    layers: {}

@@ -24,6 +24,11 @@ What is measured and what is assumed:
   ``Stack.passivation`` is an assumption and is the main reason predicted
   bright-field colours can be wrong. The calibration swatch (``art/swatch``)
   exists to replace these guesses with photographs of real dies.
+* **Covering metal is assumed, never drawn.** A preview may show fill or power
+  straps the integrating die lays over the artwork (``cover`` in a spec): the
+  build draws none of it, and its geometry is the spec author's guess. Where
+  it covers a pixel, that pixel shows the covering layer as flat metal and
+  the rest of the pixel the recipe (``build.preview``).
 
 Nothing here should be read as a promise of colour on silicon until the
 swatch has been photographed.

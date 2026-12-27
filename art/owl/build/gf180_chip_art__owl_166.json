@@ -1,5 +1,6 @@
 {
   "cell": "gf180_chip_art__owl_166",
+  "forbidden_layers": [],
   "gds": "gf180_chip_art__owl_166.gds",
   "grating_tuning": [
     {
@@ -138,21 +139,28 @@
   ],
   "previews": [
     {
+      "covering_metal": [],
       "exposure_gain": 1.0,
       "file": "gf180_chip_art__owl_166.preview-0.png",
+      "prediction": true,
       "view": "bright field"
     },
     {
+      "covering_metal": [],
       "exposure_gain": 31.08,
       "file": "gf180_chip_art__owl_166.preview-1.png",
+      "prediction": true,
       "view": "oblique 60 deg, azimuth 0 deg, NA 0.05"
     },
     {
+      "covering_metal": [],
       "exposure_gain": 173.17,
       "file": "gf180_chip_art__owl_166.preview-2.png",
+      "prediction": true,
       "view": "oblique 60 deg, azimuth 90 deg, NA 0.05"
     }
   ],
+  "process": "gf180mcuD",
   "size_um": [
     166.0,
     122.0
