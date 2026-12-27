@@ -10,6 +10,24 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-27
+
+- **PR #73**: feat: qualify chip artwork on SG13G2 and SG13CMOS5L
+- **PR #72**: process: make the process a data object, loadable by name or path (gf180mcuD first)
+- **PR #71**: docs: rename the project to chip-art
+- **Issue #68** (closed): Add SG13G2 and SG13CMOS5L process descriptions, DRC-clean macros and the spec decision record
+- **Issue #67** (closed): Make the process a data object, loadable by name or path (gf180mcuD first)
+
+### 2026-12-26
+
+- **PR #66**: scripts: share GDS discovery and hashing between the DRC checker and the area measurement
+- **PR #64**: compose: remove the untested auto ink mode, refuse specs that still use it
+- **PR #63**: layout: delete the unread klt pin file, keep its verified commit as a README sentence
+- **Issue #65** (closed): Share GDS discovery and hashing between offline DRC checks and area measurement
+- **Issue #55** (closed): Remove the unused per-pixel 'auto' ink mode
+- **Issue #62** (closed): Delete layout/toolchain.json and keep its verified klt commit as a README sentence
+- **Issue #59** (closed): Remove the unread klt pin file layout/toolchain.json, which describes a check nothing performs
+
 ### 2026-12-25
 
 - **PR #60**: fix(optics): correct the substrate absorption sign in the bright-field reflectance model
