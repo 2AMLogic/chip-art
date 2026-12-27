@@ -1,5 +1,6 @@
 {
   "cell": "gf180_chip_art__wafer_space_171",
+  "forbidden_layers": [],
   "gds": "gf180_chip_art__wafer_space_171.gds",
   "grating_tuning": [
     {
@@ -301,21 +302,28 @@
   ],
   "previews": [
     {
+      "covering_metal": [],
       "exposure_gain": 1.0,
       "file": "gf180_chip_art__wafer_space_171.preview-0.png",
+      "prediction": true,
       "view": "bright field"
     },
     {
+      "covering_metal": [],
       "exposure_gain": 28.09,
       "file": "gf180_chip_art__wafer_space_171.preview-1.png",
+      "prediction": true,
       "view": "oblique 60 deg, azimuth 0 deg, NA 0.05"
     },
     {
+      "covering_metal": [],
       "exposure_gain": 45.59,
       "file": "gf180_chip_art__wafer_space_171.preview-2.png",
+      "prediction": true,
       "view": "oblique 60 deg, azimuth 90 deg, NA 0.05"
     }
   ],
+  "process": "gf180mcuD",
   "size_um": [
     171.0,
     142.0

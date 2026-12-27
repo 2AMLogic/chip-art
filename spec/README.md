@@ -8,6 +8,9 @@ The target specification and its decision records. Their current status is `prop
   records the decisions already taken in the tree that the target rows rest on.
 - [DR-0002](decision-records/DR-0002-ihp-processes.md) records the process
   data and verification decisions for SG13G2 and SG13CMOS5L in issue #68.
+- [DR-0003](decision-records/DR-0003-forbidden-layers.md) records forbidden
+  layers, the owl built for Tiny Tapeout's SG13CMOS5L allowlist without a
+  fill keep-out, and covering metal in the preview (issue #69).
 
 The original target specification and DR-0001 were drafted in issue #20. The README's
 table summarises `target-spec.md`, and `tests/test_target_spec.py` fails when the two diverge.

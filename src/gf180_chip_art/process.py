@@ -6,7 +6,9 @@ polygon may have, the slotting and wide-metal rules, the boundary and
 fill-exclusion layers written around a macro, the metals with their rules,
 heights and material, and the planarised surface the optical model stacks its
 assumed passivation on. No pipeline module keeps a process fact of its own:
-every one of them is read from the object the caller passes in.
+every one of them is read from the object the caller passes in. A build may
+forbid some of a process's layers (``Process.forbidden``): a shuttle's
+allowlist or the integrating design may keep them for itself.
 
 A description is a YAML file; ``processes/gf180mcuD.yaml`` is the first
 instance. :meth:`Process.load` takes a process by name, one shipped in the
@@ -31,6 +33,7 @@ PACKAGE = "gf180_chip_art"
 DESCRIPTIONS = "processes"  # the package directory the shipped descriptions live in
 DEFAULT_PROCESS = "gf180mcuD"
 ASSUMED_PASSIVATION_NM = (500.0, 600.0)  # historical preview assumption
+FILL_EXCLUSION = "fill_exclusion"  # how a build names the process's fill-exclusion marker when it forbids it
 
 PROCESS_KEYS = ("name", "dbu_um", "grid_um", "legal_angles", "max_unslotted_um", "wide_um",
                 "pr_boundary", "fill_exclusion", "surface_z_um", "substrate", "layers")
@@ -127,6 +130,21 @@ class Process:
             return replace(self.layers[name], process=self)
         except KeyError:
             raise KeyError(f"{self.name} has no layer {name!r}; layers: {', '.join(self.layers)}") from None
+
+    def forbidden(self, names) -> frozenset[str]:
+        """The layers a build may not use, as its ``forbid`` list names them:
+        metals of this process and :data:`FILL_EXCLUSION` for its fill-exclusion
+        marker. The PR boundary is the macro's outline and is never forbidden."""
+        out = set()
+        for name in names:
+            if name == FILL_EXCLUSION or name in self.layers:
+                out.add(name)
+            elif name == "pr_boundary":
+                raise ValueError(f"{self.name}: the PR boundary is the macro's outline and cannot be forbidden")
+            else:
+                raise ValueError(f"{self.name} cannot forbid {name!r}: not one of its layers "
+                                 f"({', '.join(self.layers)}) or {FILL_EXCLUSION!r}")
+        return frozenset(out)
 
     def snap(self, um: float) -> int:
         """um -> dbu, rounded to the manufacturing grid."""

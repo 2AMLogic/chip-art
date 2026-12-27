@@ -8,6 +8,7 @@ import json
 import os
 import re
 import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -16,16 +17,23 @@ import yaml
 from gf180_chip_art.process import Process
 
 REPO = Path(__file__).resolve().parents[1]
+TT_ALLOWLIST = REPO / "tests/data/tinytapeout_sg13cmos5l_valid_layers.yaml"
 
 
-@pytest.fixture(params=["sg13g2", "sg13cmos5l"])
-def stack(request):
+def _pinned_root() -> Path:
+    """IHP_PDK_ROOT, checked out at the workflow's pin."""
     root = os.environ.get("IHP_PDK_ROOT")
     if root is None:
         pytest.skip("set IHP_PDK_ROOT to the pinned IHP-Open-PDK checkout")
     root = Path(root)
     pin = yaml.safe_load((REPO / ".github/workflows/ci.yml").read_text())["env"]["IHP_PDK_COMMIT"]
     assert subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip() == pin
+    return root
+
+
+@pytest.fixture(params=["sg13g2", "sg13cmos5l"])
+def stack(request):
+    root = _pinned_root()
     name = request.param
     return Process.load(name), root / f"ihp-{name}"
 
@@ -87,3 +95,21 @@ def test_ihp_optical_stack_and_step_macro(stack):
     report = json.loads((REPO / f"art/metal_steps/build/{proc.name}_steps.json").read_text())
     passivation = [1000 * float(v) for v in re.findall(r"^t_passi[12] = ([.\d]+)", xs, re.M)]
     assert list(proc.passivation_nm) == report["passivation_assumed_nm"] == passivation
+
+
+def test_the_tiny_tapeout_allowlist_resolves_through_the_pinned_layer_properties():
+    """Every name on the recorded allowlist is the (layer, datatype) the pinned
+    PDK's layer properties give it, which is how the precheck resolves them."""
+    root = _pinned_root()
+    record = yaml.safe_load(TT_ALLOWLIST.read_text(encoding="utf-8"))
+    through = record["resolved_through"]
+    pin = yaml.safe_load((REPO / ".github/workflows/ci.yml").read_text())["env"]["IHP_PDK_COMMIT"]
+    assert (through["repo"], through["commit"]) == ("IHP-GmbH/IHP-Open-PDK", pin)
+    props = ET.parse(root / through["path"]).getroot().findall("properties")
+    sources = {p.findtext("name"): p.findtext("source") for p in props}
+    assert {name: [int(n) for n in sources[name].split("/")] for name in record["layers"]} == record["layers"]
+    allowed = {tuple(pair) for pair in record["layers"].values()}
+    proc = Process.load("sg13cmos5l")
+    drawn = {lay.gds for name, lay in proc.layers.items() if name in ("Metal1", "Metal2", "Metal3", "Metal4")}
+    assert drawn | {proc.pr_boundary} <= allowed
+    assert not allowed & {proc.layer("TopMetal1").gds, proc.fill_exclusion}

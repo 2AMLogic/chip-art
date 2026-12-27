@@ -18,11 +18,14 @@ from pathlib import Path
 
 import klayout.db as db
 import pytest
+import yaml
 
 from gf180_chip_art.build import GDS2_MAX_RECORD_BYTES, GDS2_MAX_VERTEX_COUNT, write_macro
-from gf180_chip_art.process import Process
+from gf180_chip_art.compose import ArtSpec
+from gf180_chip_art.process import FILL_EXCLUSION, Process
 
 GF180 = Process.load("gf180mcuD")
+CMOS5L = Process.load("sg13cmos5l")
 
 REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "scripts"
@@ -32,9 +35,18 @@ T4_LAYERS = frozenset({(0, 0), (152, 5), (34, 0), (36, 0), (42, 0), (46, 0), (81
 REMOVED = {"polygons_removed_by_legaliser": 0, "area_removed_by_legaliser_um2": 0.0}
 OWL_SIZES = {"owl_140": (140, 140), "owl_200": (200, 200), "owl_300": (300, 300)}
 STAIRCASE = {"owl_166", "wafer_space_171", "wafer_space_v2_171", "deepai_166", "corner_swatch"}
+TT_OWL = REPO / "art/owl/build/sg13cmos5l_owl.gds"  # the owl on Tiny Tapeout's CMOS5L allowlist
+TT_ALLOWLIST = REPO / "tests/data/tinytapeout_sg13cmos5l_valid_layers.yaml"
 _XY_RECORD = 0x10
 COMMITTED = sorted(REPO.glob("art/*/build/*.gds"))
 CELL = PREFIX + "probe"
+
+
+def _forbidden_by_cell() -> dict[str, frozenset[str]]:
+    """What each spec under art/ forbids, by the cell it builds: a committed
+    macro is held to its own spec's forbidden layers."""
+    return {spec.cell: frozenset(spec.forbid) for path in sorted(REPO.glob("art/*/*.yaml"))
+            for spec in ArtSpec.load_all(path)}
 
 
 def _short(gds: Path) -> str:
@@ -218,10 +230,13 @@ def _removal_problems(cell: str, report: dict, drawn: dict[tuple[int, int], set[
                        if entry.get(field) != zero]
 
 
-def _gds_problems(cell: str, ly: db.Layout, staircase: bool, proc: Process = GF180) -> list[str]:
+def _gds_problems(cell: str, ly: db.Layout, staircase: bool, proc: Process = GF180,
+                  forbid: frozenset[str] = frozenset()) -> list[str]:
     """Row T4 on a GDS: drawn only on the allowed layers, by polygons on the
-    5 nm grid, framed by one PR boundary box, and fill exclusion either over the whole
-    boundary or, for a keep-out staircase, over part of it."""
+    5 nm grid, framed by one PR boundary box, and fill exclusion either over
+    the whole boundary or, for a keep-out staircase, over part of it. A layer
+    the build forbids is not allowed, and a forbidden ``fill_exclusion`` is
+    not asked for."""
     tops = _tops(ly)
     if tops != [cell]:
         return [f"{cell}: top cells are {tops}"]
@@ -229,18 +244,27 @@ def _gds_problems(cell: str, ly: db.Layout, staircase: bool, proc: Process = GF1
     if ly.dbu != proc.dbu_um:
         problems.append(f"{cell}: database unit is {ly.dbu}, not {proc.dbu_um}")
     drawn = _drawn(ly, proc)
-    allowed = {proc.pr_boundary, proc.fill_exclusion, *(lay.gds for lay in proc.layers.values())}
+    metals = {lay.gds: name for name, lay in proc.layers.items() if name not in forbid}
+    markers = {proc.pr_boundary: "pr_boundary"} if FILL_EXCLUSION in forbid else {
+        proc.pr_boundary: "pr_boundary", proc.fill_exclusion: FILL_EXCLUSION}
+    forbidden = {lay.gds: name for name, lay in proc.layers.items() if name in forbid}
+    if FILL_EXCLUSION in forbid:
+        forbidden[proc.fill_exclusion] = FILL_EXCLUSION
     for (layer, datatype), wrongs in sorted(drawn.items()):
         where = f"{layer}/{datatype}"
-        if (layer, datatype) not in allowed:
+        if (layer, datatype) in forbidden:
+            problems.append(f"{cell}: draws on {where} ({forbidden[(layer, datatype)]}), which this build forbids")
+        elif (layer, datatype) not in set(markers) | set(metals):
             problems.append(f"{cell}: draws on {where}, outside the allowed layer set")
         problems += [f"{cell}: carries {wrong} on {where}" for wrong in sorted(wrongs)]
     boundary, keepout = _region(ly, proc.pr_boundary), _region(ly, proc.fill_exclusion)
-    for layer in (proc.pr_boundary, proc.fill_exclusion):
+    for layer, name in markers.items():
         if layer not in drawn:
             problems.append(f"{cell}: carries nothing on {layer[0]}/{layer[1]}")
     if boundary.count() != 1 or not next(boundary.each()).is_box():
         problems.append(f"{cell}: PR boundary is not one box")
+    if FILL_EXCLUSION in forbid:
+        return problems
     if not (keepout - boundary).is_empty():
         problems.append(f"{cell}: fill exclusion leaves the PR boundary")
     if staircase and (boundary - keepout).is_empty():
@@ -279,9 +303,11 @@ def _record_problems(cell: str, gds: Path) -> list[str]:
     return problems
 
 
-def _lef_problems(cell: str, lef: dict, ly: db.Layout, proc: Process = GF180) -> list[str]:
-    """Row T4 on the LEF: a BLOCK with no pin that obstructs every metal exactly
-    where the GDS has fill exclusion."""
+def _lef_problems(cell: str, lef: dict, ly: db.Layout, proc: Process = GF180,
+                  forbid: frozenset[str] = frozenset()) -> list[str]:
+    """Row T4 on the LEF: a BLOCK with no pin that obstructs every metal the
+    build may draw, and no other, each exactly where the GDS has fill
+    exclusion, or over the whole boundary when the build forbids the marker."""
     problems = []
     if lef["macro"] != [cell]:
         problems.append(f"{cell}: LEF declares macros {lef['macro']}, not {cell}")
@@ -291,9 +317,13 @@ def _lef_problems(cell: str, lef: dict, ly: db.Layout, proc: Process = GF180) ->
         problems.append(f"{cell}: LEF declares pins {lef['pin']}")
     problems += [f"{cell}: LEF OBS holds a {word} statement, which this check does not read"
                  for word in sorted(set(lef["unsupported"]))]
-    keepout = _region(ly, proc.fill_exclusion)
+    reference = "fill exclusion" if FILL_EXCLUSION not in forbid else "the PR boundary"
+    keepout = _region(ly, proc.fill_exclusion) if FILL_EXCLUSION not in forbid else _region(ly, proc.pr_boundary)
     dbu_nm = Decimal(str(ly.dbu)) * 1000
     for layer, rects in lef["obs"].items():
+        if layer in forbid:
+            problems.append(f"{cell}: LEF obstructs {layer}, which this build forbids")
+            continue
         if layer not in proc.layers:
             problems.append(f"{cell}: LEF obstructs {layer}, not a routing metal")
         units = [[n * 1000 / dbu_nm for n in rect] for rect in rects]
@@ -302,9 +332,9 @@ def _lef_problems(cell: str, lef: dict, ly: db.Layout, proc: Process = GF180) ->
             continue
         obstruction = db.Region([db.Box(*(int(u) for u in rect)) for rect in units])
         if not (obstruction ^ keepout).is_empty():
-            problems.append(f"{cell}: LEF obstruction on {layer} differs from fill exclusion")
+            problems.append(f"{cell}: LEF obstruction on {layer} differs from {reference}")
     for metal in proc.layers:
-        if not lef["obs"].get(metal):
+        if metal not in forbid and not lef["obs"].get(metal):
             problems.append(f"{cell}: LEF has no obstruction on {metal}")
     return problems
 
@@ -337,12 +367,13 @@ def _liberty_problems(cell: str, text: str) -> list[str]:
     return problems
 
 
-def _t4_problems(cell: str, views: dict[str, Path], staircase: bool, proc: Process = GF180) -> list[str]:
-    """Row T4 on the four views of a macro."""
+def _t4_problems(cell: str, views: dict[str, Path], staircase: bool, proc: Process = GF180,
+                 forbid: frozenset[str] = frozenset()) -> list[str]:
+    """Row T4 on the four views of a macro, on the layers its build may use."""
     ly = _read(views["gds"])
-    problems = _gds_problems(cell, ly, staircase, proc)
+    problems = _gds_problems(cell, ly, staircase, proc, forbid)
     if _tops(ly) == [cell]:
-        problems += _lef_problems(cell, _lef(views["lef"]), ly, proc)
+        problems += _lef_problems(cell, _lef(views["lef"]), ly, proc, forbid)
     return problems + _verilog_problems(cell, _text(views["v"])) + _liberty_problems(cell, _text(views["lib"]))
 
 
@@ -459,7 +490,94 @@ def test_committed_report_removed_nothing(gds, records):
 
 @pytest.mark.parametrize("gds", COMMITTED, ids=_short)
 def test_committed_macro_is_floating_metal_no_net_can_reach(gds, records):
-    assert _t4_problems(gds.stem, _views(gds), _short(gds) in STAIRCASE, records.runset_for(gds).geometry) == []
+    proc = records.runset_for(gds).geometry
+    forbid = _forbidden_by_cell().get(gds.stem, frozenset())
+    assert _t4_problems(gds.stem, _views(gds), _short(gds) in STAIRCASE, proc, forbid) == []
+    assert _load(gds.with_suffix(".json"))["forbidden_layers"] == sorted(forbid)
+
+
+TT_FORBID = frozenset({"Metal1", "Metal4", "TopMetal1", FILL_EXCLUSION})
+
+
+def _tt_problems(gds: Path, allowed: set[tuple[int, int]]) -> list[str]:
+    """Every layer/datatype ``gds`` draws that Tiny Tapeout's precheck rejects."""
+    return [f"{gds.stem}: draws on {layer}/{datatype}, which Tiny Tapeout's precheck rejects"
+            for layer, datatype in sorted(_drawn(_read(gds), CMOS5L)) if (layer, datatype) not in allowed]
+
+
+def _layers(gds: Path, proc: Process = GF180) -> set[tuple[int, int]]:
+    """The (layer, datatype) pairs ``gds`` draws on."""
+    return set(_drawn(_read(gds), proc))
+
+
+def test_the_cmos5l_owl_draws_only_layers_tiny_tapeout_allows():
+    record = yaml.safe_load(TT_ALLOWLIST.read_text(encoding="utf-8"))
+    assert (record["repo"], record["commit"], record["path"], record["symbol"]) == (
+        "TinyTapeout/tt-support-tools", "d66cf179e7bc4d296362ab7e2e3b344dc3c4f665",
+        "precheck/tech_data.py", "valid_layers_ihp_sg13cmos5l")
+    allowed = {tuple(pair) for pair in record["layers"].values()}
+    assert len(allowed) == len(record["layers"]) == 74
+    # TopMetal1.drawing and NoMetFiller are not on the list: the owl leaves both out.
+    assert not allowed & {(126, 0), (160, 0)} and allowed > {(10, 0), (30, 0), (189, 0)}
+    assert _layers(TT_OWL, CMOS5L) == {(10, 0), (30, 0), (189, 0)}
+    assert _tt_problems(TT_OWL, allowed) == []
+
+
+def test_a_cmos5l_macro_on_a_rejected_layer_fails_the_allowlist(tmp_path):
+    write_macro("probe", {"TopMetal1": db.Region([db.Box(0, 0, 2000, 2000)])}, (4, 4), 0.5, 1.0, tmp_path, CMOS5L)
+    record = yaml.safe_load(TT_ALLOWLIST.read_text(encoding="utf-8"))
+    assert _tt_problems(tmp_path / "probe.gds", {tuple(p) for p in record["layers"].values()}) == [
+        "probe: draws on 126/0, which Tiny Tapeout's precheck rejects",
+        "probe: draws on 160/0, which Tiny Tapeout's precheck rejects"]
+
+
+def test_the_cmos5l_owl_is_held_to_its_own_spec_forbidding_nothing_else():
+    assert _forbidden_by_cell()[TT_OWL.stem] == TT_FORBID
+    views = _views(TT_OWL)
+    assert _t4_problems(TT_OWL.stem, views, staircase=False, proc=CMOS5L, forbid=TT_FORBID) == []
+    strict = _t4_problems(TT_OWL.stem, views, staircase=False, proc=CMOS5L)
+    assert "sg13cmos5l_owl: carries nothing on 160/0" in strict
+    assert "sg13cmos5l_owl: LEF has no obstruction on TopMetal1" in strict
+    assert _t4_problems(TT_OWL.stem, views, staircase=False, proc=CMOS5L,
+                        forbid=TT_FORBID - {"TopMetal1"}) == [
+        "sg13cmos5l_owl: LEF has no obstruction on TopMetal1"]
+
+
+@pytest.fixture
+def withheld(tmp_path_factory) -> dict[str, Path]:
+    """A macro that forbids Metal3 and the fill-exclusion marker, as ``write_macro`` writes it."""
+    out = tmp_path_factory.mktemp("withheld") / "art" / "probe" / "build"
+    write_macro(CELL, {"Metal1": db.Region([db.Box(0, 0, 1000, 1000)])}, (2, 2), 0.5, 1.0, out, GF180,
+                size_um=(4.0, 3.0), forbid=("Metal3", FILL_EXCLUSION))
+    return _views(out / f"{CELL}.gds")
+
+
+def test_a_macro_that_forbids_layers_passes_only_when_held_to_its_forbids(withheld):
+    forbid = frozenset({"Metal3", FILL_EXCLUSION})
+    assert _layers(withheld["gds"]) == {(0, 0), (34, 0)}
+    assert _t4_problems(CELL, withheld, staircase=False, forbid=forbid) == []
+    strict = _t4_problems(CELL, withheld, staircase=False)
+    assert "gf180_chip_art__probe: carries nothing on 152/5" in strict
+    assert "gf180_chip_art__probe: LEF has no obstruction on Metal3" in strict
+    # Forbidding Metal3 alone still asks for the fill-exclusion marker the macro left out.
+    marker = _t4_problems(CELL, withheld, staircase=False, forbid=frozenset({"Metal3"}))
+    assert f"{CELL}: carries nothing on 152/5" in marker
+    assert f"{CELL}: fill exclusion does not cover the whole boundary" in marker
+
+
+def test_a_forbidden_layer_drawn_or_obstructed_fails(withheld):
+    forbid = frozenset({"Metal3", FILL_EXCLUSION})
+    withheld["lef"].write_text(_text(withheld["lef"]).replace("  END\nEND", _OBS_UNIT.format("Metal3") + "  END\nEND"),
+                               encoding="utf-8")
+    assert _lef_problems(CELL, _lef(withheld["lef"]), _read(withheld["gds"]), forbid=forbid) == [
+        f"{CELL}: LEF obstructs Metal3, which this build forbids"]
+    # Held to nothing, the same LEF fails on every obstruction, none for forbidding.
+    strict = _lef_problems(CELL, _lef(withheld["lef"]), _read(withheld["gds"]))
+    assert f"{CELL}: LEF obstruction on Metal3 differs from fill exclusion" in strict and len(strict) == len(GF180.layers)
+    assert not any("forbids" in problem for problem in strict)
+    _redraw(withheld["gds"], lambda ly, top: top.shapes(ly.layer(*GF180.fill_exclusion)).insert(db.Box(0, 0, 4000, 3000)))
+    assert _gds_problems(CELL, _read(withheld["gds"]), staircase=False, forbid=frozenset({FILL_EXCLUSION})) == [
+        f"{CELL}: draws on 152/5 (fill_exclusion), which this build forbids"]
 
 
 @pytest.mark.parametrize("gds", COMMITTED, ids=_short)

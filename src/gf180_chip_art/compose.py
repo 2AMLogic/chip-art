@@ -15,6 +15,15 @@ The layers an ink names are those of a process
 ``process`` key: a description file's path or a shipped name, gf180mcuD when
 it names none. The loaded spec carries the process.
 
+``forbid`` names layers the build may not use: metals of the process, or
+``fill_exclusion`` for its fill-exclusion marker. A forbidden metal gets no
+shapes and no LEF obstruction, and an ink that needs one fails, naming it. A
+forbidden ``fill_exclusion`` leaves the marker out of the GDS, so nothing
+keeps the die's dummy fill off the macro. ``cover`` is covering metal the
+previews assume over the whole artwork, layer to pattern: fill or power
+straps the integrating die draws. The build draws none of it; each view gets
+a second preview, ``*.covered.png``, which is a prediction like the first.
+
 Example::
 
     name: owl
@@ -23,10 +32,12 @@ Example::
     pixel_um: 0.8
     crop: auto
     process: gf180mcuD
+    forbid: [Metal5, fill_exclusion]
+    cover: {Metal4: {grating: {pitch: 50, angle: 90, duty: 0.042}}}
     inks:
       - name: outline
         match: ["#3ad8ff"]
-        layers: {Metal5: solid}
+        layers: {Metal1: solid}
       - name: glow
         match: ["#0d3a4a"]
         layers: {Metal3: {halftone: luma, levels: 6, range: [0.1, 0.6]}}
@@ -136,6 +147,8 @@ class ArtSpec:
     corner_bevel: dict | None = None  # bevel-safe PMNDMY/OBS staircase spec for SE/NW padring corners
     resample: str = "lanczos"  # "nearest" for key-colour images, where blends must not appear
     tuning: list = field(default_factory=list)
+    forbid: tuple[str, ...] = ()  # layers this build may not use: metals, or fill_exclusion
+    cover: dict[str, Pattern] = field(default_factory=dict)  # covering metal the previews assume
 
     def __post_init__(self):
         self.passivation = self.process.passivation_nm if self.passivation is None else tuple(self.passivation)
@@ -173,6 +186,17 @@ class ArtSpec:
         views = [optics.View(**v) for v in raw.get("views", [{"mode": "brightfield"}])]
         design = next((v for v in views if v.mode == "oblique" and not v.ring), None)
         tuning: list = []
+        listed = raw.get("forbid") or []
+        if isinstance(listed, str) or not isinstance(listed, (list, tuple)):
+            raise ValueError(f"'forbid' must be a list of layer names, not {listed!r}")
+        forbid = proc.forbidden(listed)
+        cover = {}
+        for lname, pspec in (raw.get("cover") or {}).items():
+            proc.layer(lname)
+            pat, _ = parse_pattern(pspec, proc, lname, design, tuning)
+            if pat is None:
+                raise ValueError(f"covering metal on {lname} does not follow the pixel; give it a fixed pattern")
+            cover[lname] = pat
         inks = []
         for i in raw["inks"]:
             ink = Ink(i["name"], [_hex(c) for c in i.get("match", [])])
@@ -181,6 +205,8 @@ class ArtSpec:
                                  "give the ink layers instead")
             for lname, pspec in (i.get("layers") or {}).items():
                 proc.layer(lname)
+                if lname in forbid:
+                    raise ValueError(f"ink {i['name']!r} needs {lname}, which this build forbids")
                 pat, var = parse_pattern(pspec, proc, lname, design, tuning)
                 if pat is not None:
                     ink.fixed[lname] = pat
@@ -198,7 +224,8 @@ class ArtSpec:
             source_size_um=tuple(float(v) for v in raw["source_size_um"]) if "source_size_um" in raw else None,
             tight_ink_crop=bool(raw.get("tight_ink_crop", False)),
             corner_bevel=dict(raw["corner_bevel"]) if "corner_bevel" in raw and raw["corner_bevel"] else None,
-            resample=raw.get("resample", "lanczos"))
+            resample=raw.get("resample", "lanczos"),
+            forbid=tuple(sorted(forbid)), cover=cover)
 
 
 def load_pixels(spec: ArtSpec) -> np.ndarray:
