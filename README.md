@@ -1,7 +1,8 @@
-# gf180-chip-art
+# chip-art
 
-Multi-layer chip artwork on the [gf180mcu](https://github.com/google/gf180mcu-pdk)
-open PDK, designed by AI agents driving
+Multi-layer chip artwork for open PDKs. The one supported today is
+[gf180mcu](https://github.com/google/gf180mcu-pdk); others are planned
+([#67](https://github.com/2AMLogic/chip-art/issues/67)). Designed by AI agents driving
 [klayout-tools](https://github.com/2AMLogic/klayout-tools) and the open-source
 flow.
 
