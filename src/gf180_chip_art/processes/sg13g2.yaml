@@ -1,0 +1,28 @@
+# IHP-Open-PDK, checked against the CI pin by tests/test_ihp_pdk_facts.py.
+# Units/grid: stdcell tech LEF. Maps and angles: KLayout layers_def and 3_2_angle.
+# Slt.c limits unslotted width. Cut the metal itself before it needs slit markers.
+name: sg13g2
+dbu_um: 0.001
+grid_um: 0.005
+legal_angles: [0, 45, 90, 135]
+max_unslotted_um: 30.0
+wide_um: 10.0
+pr_boundary: [189, 0]
+fill_exclusion: [160, 0]  # NoMetFiller
+surface_z_um: 11.23  # last planarised dielectric in the PDK xsect
+substrate: Si
+passivation_nm: [1500, 400]  # oxide and nitride, PDK xsect t_passi1/2
+
+# Conservative pattern dimensions from the deck's tech_default.json.
+# M1/Mn.g covers bends; .f covers long parallel runs. Apply their maxima
+# even to short, straight patterns. TM2.bR covers wide parallel runs.
+# Ordinary metal area is M1/Mn.d; top metal uses its minimum-width square.
+# z_top and thickness come from the PDK's d25 view. Al is the optical model.
+layers:
+  Metal1: {gds: [8, 0], min_width: 0.2, min_space: 0.6, wide_space: 0.6, min_area: 0.09, z_top: 1.460, thickness: 0.420, material: Al, display_name: M1}
+  Metal2: {gds: [10, 0], min_width: 0.24, min_space: 0.6, wide_space: 0.6, min_area: 0.144, z_top: 2.490, thickness: 0.490, material: Al, display_name: M2}
+  Metal3: {gds: [30, 0], min_width: 0.24, min_space: 0.6, wide_space: 0.6, min_area: 0.144, z_top: 3.520, thickness: 0.490, material: Al, display_name: M3}
+  Metal4: {gds: [50, 0], min_width: 0.24, min_space: 0.6, wide_space: 0.6, min_area: 0.144, z_top: 4.550, thickness: 0.490, material: Al, display_name: M4}
+  Metal5: {gds: [67, 0], min_width: 0.24, min_space: 0.6, wide_space: 0.6, min_area: 0.144, z_top: 5.580, thickness: 0.490, material: Al, display_name: M5}
+  TopMetal1: {gds: [126, 0], min_width: 1.64, min_space: 1.64, wide_space: 1.64, min_area: 2.6896, z_top: 8.430, thickness: 2.000, material: Al, display_name: TM1}
+  TopMetal2: {gds: [134, 0], min_width: 2.0, min_space: 5.0, wide_space: 5.0, min_area: 4.00, z_top: 14.230, thickness: 3.000, material: Al, display_name: TM2}

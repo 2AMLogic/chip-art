@@ -6,14 +6,14 @@ post-layout)`` line cites.
     scripts/measure_area.py                      # rewrite layout/area.json
     scripts/measure_area.py --output OTHER.json  # write the record elsewhere
 
-Needs the ``klayout`` and ``pyyaml`` Python packages, the committed ledger and
-the CI workflow: no ``klayout`` binary and no PDK.
+Uses the installed project's Python dependencies, the committed ledger and
+the CI workflow. Runs offline without the standalone KLayout binary.
 
 ``klayout.db`` reads each GDS under art/*/build. Three areas are taken in
 integer database units and converted exactly, with the file's database unit,
-to um^2 and mm^2: the top cell's bounding box; the PR boundary (0/0), the die
-area the macro reserves, which is the headline; and the PMNDMY (152/5), the
-area kept free of dummy fill. On a keep-out staircase the PMNDMY is part of
+to um^2 and mm^2. The top cell's bounding box spans all drawn layers. The
+process's PR boundary is the reserved die area. The metal-fill exclusion
+marks the area kept free of dummy metal fill. On a keep-out staircase the exclusion is part of
 the boundary, so it is never a footprint smaller than what the die reserves.
 
 A macro is measured only against the DRC ledger, layout/pdk-drc.jsonl: the
@@ -36,12 +36,11 @@ from pathlib import Path
 import klayout.db as db
 
 import check_drc_records
-from pdk_drc import BOUNDARY_LAYERS, REPO_ROOT
+from pdk_drc import GF180, REPO_ROOT, Runset, runset_for
 
 RECORD = Path("layout/area.json")
 README_KEY = "Area (measured, post-layout)"
 MM2_PER_UM2 = Decimal("0.000001")
-LAYERS = dict(zip(("pr_boundary", "pmndmy"), BOUNDARY_LAYERS, strict=True))
 DRC_FIELDS = ("pdk_commit", "klayout_version", "verdict")
 NOTE = (
     "Each macro's GDS under art/*/build, read with klayout.db. A macro is here only when the last "
@@ -50,12 +49,12 @@ NOTE = (
     "is exact: box_dbu and each area_dbu2 are integers in the GDS's database unit (dbu_um), and each "
     "area_um2 and area_mm2 is that integer converted with the unit, um2 = dbu2 x dbu_um^2 and "
     "mm2 = um2 x 1e-6, written as a decimal string. bbox is the top cell's bounding box over every "
-    "layer, its size_um the width and height. pr_boundary (layer {pr}) is the die area the macro "
+    "layer, its size_um the width and height. pr_boundary is the die area the macro "
     "reserves and is the headline: readme_line, the line the README's Status block shows, gives its "
-    "smallest and largest area over the macros. pmndmy (layer {pm}) is the area kept free of dummy "
+    "smallest and largest area over the macros. pmndmy (gf180) or nometfiller (IHP) is the area kept free of dummy metal "
     "fill; on a keep-out staircase it is part of the boundary, never a footprint smaller than what "
     "the die reserves."
-).format(pr="/".join(map(str, LAYERS["pr_boundary"])), pm="/".join(map(str, LAYERS["pmndmy"])))
+)
 
 
 def _plain(value: Decimal) -> str:
@@ -70,7 +69,7 @@ def area(area_dbu2: int, dbu: Decimal) -> dict:
     return {"area_dbu2": area_dbu2, "area_um2": _plain(um2), "area_mm2": _plain(um2 * MM2_PER_UM2)}
 
 
-def measure(gds: Path) -> dict:
+def measure(gds: Path, runset: Runset = GF180) -> dict:
     """One macro's GDS as ``klayout.db`` reads it: its top cell, its database
     unit, its bounding box and, on each boundary layer, the drawn area.
     Raises ``ValueError`` for a file that is not one cell with something in it."""
@@ -95,7 +94,9 @@ def measure(gds: Path) -> dict:
             **area(box.width() * box.height(), dbu),
         },
     }
-    for name, (layer, datatype) in LAYERS.items():
+    geometry = runset.geometry
+    exclusion = "pmndmy" if runset == GF180 else "nometfiller"
+    for name, (layer, datatype) in (("pr_boundary", geometry.pr_boundary), (exclusion, geometry.fill_exclusion)):
         drawn = db.Region(tops[0].begin_shapes_rec(ly.layer(layer, datatype)))
         measured[name] = {"layer": [layer, datatype], **area(drawn.area(), dbu)}
     return measured
@@ -125,7 +126,6 @@ def measurements(root: Path) -> tuple[dict | None, list[str]]:
     latest = check_drc_records.load_ledger(root / ledger, key=lambda row: row["gds"])
     if latest is None:
         return None, [f"{ledger}: a line is not a record"]
-    pins = check_drc_records.ci_pins(root)
     macros, problems = {}, []
     for gds, path, digest in check_drc_records.macro_inputs(root):
         row = latest.get(path)
@@ -135,6 +135,8 @@ def measurements(root: Path) -> tuple[dict | None, list[str]]:
         if row.get("sha256") != digest:
             problems.append(f"{path}: the latest DRC record is for SHA-256 {row.get('sha256')}, not {digest}")
             continue
+        runset = runset_for(gds)
+        pins = check_drc_records.ci_pins(root, runset)
         pin_problems = [
             f"{path}: the latest DRC record has {field} {row.get(field)!r}, expected CI pin {expected!r}"
             for field, expected in pins.items() if row.get(field) != expected
@@ -142,11 +144,11 @@ def measurements(root: Path) -> tuple[dict | None, list[str]]:
         if pin_problems:
             problems.extend(pin_problems)
             continue
-        if not check_drc_records.clean_record(row):
+        if row.get("top_cell") != gds.stem or not check_drc_records.clean_record(row, runset):
             problems.append(f"{path}: the latest DRC record is incomplete or not clean")
             continue
         try:
-            macros[path] = {"sha256": digest, "drc": {key: row[key] for key in DRC_FIELDS}, **measure(gds)}
+            macros[path] = {"sha256": digest, "drc": {key: row[key] for key in DRC_FIELDS}, **measure(gds, runset)}
         except ValueError as exc:
             problems.append(f"{path}: {exc}")
     if not macros and not problems:
@@ -169,9 +171,10 @@ def main() -> int:
     if problems:
         return 1
     for path, entry in record["macros"].items():
+        fill = "pmndmy" if "pmndmy" in entry else "nometfiller"
         print(f"{path}: {entry['top_cell']}, bbox {' x '.join(entry['bbox']['size_um'])} um, "
               f"PR boundary {entry['pr_boundary']['area_um2']} um2 ({entry['pr_boundary']['area_mm2']} mm2), "
-              f"PMNDMY {entry['pmndmy']['area_um2']} um2 ({entry['pmndmy']['area_mm2']} mm2)")
+              f"{fill} {entry[fill]['area_um2']} um2 ({entry[fill]['area_mm2']} mm2)")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(record, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {args.output}: {record['readme_line']}")

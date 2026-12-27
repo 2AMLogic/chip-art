@@ -128,7 +128,7 @@ class ArtSpec:
     margin_um: float = 2.0
     inks: list[Ink] = field(default_factory=list)
     views: list[optics.View] = field(default_factory=list)
-    passivation: tuple[float, float] = (500.0, 600.0)
+    passivation: tuple[float, float] | None = None
     cell: str = ""
     size_um: tuple[float, float] | None = None  # fixed macro size; art is fitted and centred
     source_size_um: tuple[float, float] | None = None  # optional pre-crop canvas before tight_ink_crop
@@ -136,6 +136,9 @@ class ArtSpec:
     corner_bevel: dict | None = None  # bevel-safe PMNDMY/OBS staircase spec for SE/NW padring corners
     resample: str = "lanczos"  # "nearest" for key-colour images, where blends must not appear
     tuning: list = field(default_factory=list)
+
+    def __post_init__(self):
+        self.passivation = self.process.passivation_nm if self.passivation is None else tuple(self.passivation)
 
     @staticmethod
     def load_all(path: Path, process: str | Path | None = None) -> list["ArtSpec"]:
@@ -189,7 +192,7 @@ class ArtSpec:
             pixel_um=float(raw["pixel_um"]), process=proc, crop=raw.get("crop", "auto"),
             threshold=float(raw.get("threshold", 0.06)),
             margin_um=float(raw.get("margin_um", 2.0)), inks=inks, views=views,
-            passivation=tuple(raw.get("passivation", (500.0, 600.0))),
+            passivation=raw.get("passivation"),
             cell=raw.get("cell", f"gf180_chip_art__{raw['name']}"), tuning=tuning,
             size_um=tuple(float(v) for v in raw["size_um"]) if "size_um" in raw else None,
             source_size_um=tuple(float(v) for v in raw["source_size_um"]) if "source_size_um" in raw else None,

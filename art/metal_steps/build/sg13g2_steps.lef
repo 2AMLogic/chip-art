@@ -1,0 +1,27 @@
+VERSION 5.7 ;
+  NOWIREEXTENSIONATPIN ON ;
+  DIVIDERCHAR "/" ;
+  BUSBITCHARS "[]" ;
+MACRO sg13g2_steps
+  CLASS BLOCK ;
+  FOREIGN sg13g2_steps ;
+  ORIGIN 0.000 0.000 ;
+  SIZE 105.000 BY 40.000 ;
+  OBS
+      LAYER Metal1 ;
+        RECT 0.000 0.000 105.000 40.000 ;
+      LAYER Metal2 ;
+        RECT 0.000 0.000 105.000 40.000 ;
+      LAYER Metal3 ;
+        RECT 0.000 0.000 105.000 40.000 ;
+      LAYER Metal4 ;
+        RECT 0.000 0.000 105.000 40.000 ;
+      LAYER Metal5 ;
+        RECT 0.000 0.000 105.000 40.000 ;
+      LAYER TopMetal1 ;
+        RECT 0.000 0.000 105.000 40.000 ;
+      LAYER TopMetal2 ;
+        RECT 0.000 0.000 105.000 40.000 ;
+  END
+END sg13g2_steps
+END LIBRARY
