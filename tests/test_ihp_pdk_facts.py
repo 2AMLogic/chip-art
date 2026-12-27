@@ -1,0 +1,89 @@
+"""Match each shipped IHP description to the files used by its pinned deck.
+
+Set IHP_PDK_ROOT to the IHP-Open-PDK checkout. CI supplies it explicitly, so
+an absent file or wrong revision there is a failure.
+"""
+
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+from gf180_chip_art.process import Process
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(params=["sg13g2", "sg13cmos5l"])
+def stack(request):
+    root = os.environ.get("IHP_PDK_ROOT")
+    if root is None:
+        pytest.skip("set IHP_PDK_ROOT to the pinned IHP-Open-PDK checkout")
+    root = Path(root)
+    pin = yaml.safe_load((REPO / ".github/workflows/ci.yml").read_text())["env"]["IHP_PDK_COMMIT"]
+    assert subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip() == pin
+    name = request.param
+    return Process.load(name), root / f"ihp-{name}"
+
+
+def test_ihp_rules_and_layer_map(stack):
+    proc, pdk = stack
+    tech = pdk / "libs.tech/klayout/tech"
+    drc = tech / "drc/rule_decks"
+    rules = json.loads((drc / f"{proc.name}_tech_default.json").read_text())["drc_rules"]
+    lef = (pdk / f"libs.ref/{proc.name}_stdcell/lef/{proc.name}_tech.lef").read_text()
+    assert proc.dbu_um == 1 / int(re.search(r"DATABASE MICRONS (\d+)", lef)[1])
+    assert proc.grid_um == float(re.search(r"MANUFACTURINGGRID ([.\d]+)", lef)[1]) == rules["grid"]
+    pairs = dict((name, (int(layer), int(dtype))) for name, layer, dtype in re.findall(
+        r"^(\w+) = get_polygons\((\d+), (\d+)\)", (drc / "layers_def.drc").read_text(), re.M))
+    assert proc.pr_boundary == pairs["prboundary_drw"]
+    assert proc.fill_exclusion == pairs["nometfiller_drw"]
+    assert proc.max_unslotted_um == rules["Slt_c"]
+    assert proc.wide_um == rules["M1_f_w"] == rules["Mn_f_w"]
+    angles = (drc / "geometry/3_2_angle.drc").read_text()
+    ortho45 = re.search(r"ORTHO_45_LAYERS = \{(.*?)\}", angles, re.S)[1]
+    # KLayout's absolute 45-degree check includes the opposite diagonal.
+    assert "without_angle(0, absolute).without_angle(45, absolute).without_angle(90, absolute)" in angles
+    assert proc.legal_angles == (0, 45, 90, 135)
+    for name, lay in proc.layers.items():
+        assert lay.gds == pairs[f"{name.lower()}_drw"]
+        assert f'"{name.lower()}_drw"' in ortho45
+        assert f"LAYER {name}\n" in lef
+        if name.startswith("Top"):
+            key = name.replace("TopMetal", "TM")
+            width = rules[f"{key}_a"]
+            space = max(rules[f"{key}_b"], rules.get(f"{key}_bR", 0))
+            expected = width, space, space, width ** 2
+        else:
+            key = "M1" if name == "Metal1" else "Mn"
+            width = max(rules[f"{key}_a"], rules[f"{key}_g"])
+            # Use the largest parallel-run spacing everywhere, including corners.
+            space = max(rules[f"{key}_{suffix}"] for suffix in ("b", "e", "f", "i"))
+            expected = width, space, space, rules[f"{key}_d"]
+        assert (lay.min_width, lay.min_space, lay.wide_space, lay.min_area) == pytest.approx(expected)
+
+
+def test_ihp_optical_stack_and_step_macro(stack):
+    proc, pdk = stack
+    tech = pdk / "libs.tech/klayout/tech"
+    d25 = (tech / f"d25/{proc.name}_beol.lyd25").read_text()
+    metals = re.findall(r'z\(((?:Top)?Metal\d),[^\n]*zstart: ([\d.]+),\s*height: ([\d.]+)', d25)
+    assert list(proc.layers) == [name for name, _, _ in reversed(metals)]
+    for name, base, height in metals:
+        layer = proc.layers[name]
+        assert layer.thickness == float(height)
+        assert layer.z_top == pytest.approx(float(base) + float(height))
+        assert layer.material == "Al"
+        assert layer.display_name == name.replace("TopMetal", "TM").replace("Metal", "M")
+    assert proc.substrate == "Si"
+    # The 5L cross section planarises through TM1. G2 grows TM2 on the last IMD.
+    xs = (tech / f"xsect/{proc.name}_for_EM.xs").read_text()
+    planar_top = "imd5 = deposit(t_tm1)" in xs
+    assert proc.surface_z_um == pytest.approx(float(metals[0][1]) + (float(metals[0][2]) if planar_top else 0))
+    report = json.loads((REPO / f"art/metal_steps/build/{proc.name}_steps.json").read_text())
+    passivation = [1000 * float(v) for v in re.findall(r"^t_passi[12] = ([.\d]+)", xs, re.M)]
+    assert list(proc.passivation_nm) == report["passivation_assumed_nm"] == passivation

@@ -187,3 +187,29 @@ def test_cli_live_accepts_a_copy_of_the_ledger_then_names_a_hand_edited_count(tm
         (f"{row['gds']}: artwork_counts differs (committed {{'{rule}': {edited - 1}}}, "
          f"live {{'{rule}': {edited}}})")]
     assert ledger.read_bytes() == before
+
+
+@pytest.mark.parametrize("process", ["sg13g2", "sg13cmos5l"])
+def test_ihp_record_requires_its_own_suite_pin_and_input_bytes(records, tmp_path, process):
+    gds = tmp_path / "art/steps/build/steps.gds"
+    gds.parent.mkdir(parents=True)
+    gds.write_bytes(b"test macro")
+    gds.with_suffix(".json").write_text(json.dumps({"process": process}))
+    runset = records.runset_for(gds)
+    pins = {"PDK_COMMIT": "a" * 40, "IHP_PDK_COMMIT": "b" * 40, "KLAYOUT_VERSION": "0.30.14"}
+    workflow = tmp_path / ".github/workflows/ci.yml"
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text(json.dumps({"env": pins}))
+    counts = dict.fromkeys(runset.die_rules, 1)
+    row = _row(path="art/steps/build/steps.gds", top_cell="steps",
+               sha256=hashlib.sha256(gds.read_bytes()).hexdigest(), **runset.deck_fields(),
+               die_rules=sorted(runset.die_rules), artwork_counts=counts, control_counts=counts)
+    ledger = tmp_path / records.LEDGER
+    assert records.check_records(tmp_path) == 1
+    _ledger(ledger, row)
+    assert records.check_records(tmp_path) == 0
+    for change in ({"pdk_commit": pins["PDK_COMMIT"]}, {"sha256": "c" * 64},
+                   {"extra_decks": []}, records.GF180.deck_fields(),
+                   {"control_counts": {**counts, "M1.a": 1}}):
+        _ledger(ledger, {**row, **change})
+        assert records.check_records(tmp_path) == 1

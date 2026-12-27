@@ -1,0 +1,19 @@
+# One isolated bar per routing metal, ordered by increasing height in the stack.
+name: metal_steps
+cell: sg13g2_steps
+process: sg13g2
+image: sg13g2.pgm
+crop: none
+resample: nearest
+pixel_um: 5
+width_um: 100
+margin_um: 2.5
+inks:
+  - {name: field, match: ["#000000"], layers: {}}
+  - {name: Metal1, match: ["#202020"], layers: {Metal1: solid}}
+  - {name: Metal2, match: ["#404040"], layers: {Metal2: solid}}
+  - {name: Metal3, match: ["#606060"], layers: {Metal3: solid}}
+  - {name: Metal4, match: ["#808080"], layers: {Metal4: solid}}
+  - {name: Metal5, match: ["#a0a0a0"], layers: {Metal5: solid}}
+  - {name: TopMetal1, match: ["#c0c0c0"], layers: {TopMetal1: solid}}
+  - {name: TopMetal2, match: ["#e0e0e0"], layers: {TopMetal2: solid}}

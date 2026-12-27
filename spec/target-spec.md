@@ -11,13 +11,15 @@ README describes, and a target value changes only through a decision record.
 
 ## Scope of the block
 
-The block makes pictures in metal and nothing else. An artwork is floating
-metal on gf180mcuD (five metal layers, 11 kA top metal), shaped like a mark
+The block makes pictures in metal and nothing else. The targets below describe
+floating-metal artwork on gf180mcuD (five metal layers, 11 kA top metal), shaped like a mark
 and DRC-clean under the PDK's own KLayout runset, delivered as a hard macro.
 It has no via, no net and no front-end layer. An artwork's size is die area,
 which is the integrating die's decision, so defaults stay small.
 [DR-0001](decision-records/DR-0001-target-spec.md) records the decisions this
-rests on.
+rests on. The proposed process record
+[DR-0002](decision-records/DR-0002-ihp-processes.md) describes the
+corresponding layout evidence for IHP SG13G2 and SG13CMOS5L.
 
 ## Reading a row
 

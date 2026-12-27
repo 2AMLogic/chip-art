@@ -201,6 +201,7 @@ def build(recipes: np.ndarray, cell: str, pixel_um: float, margin_um: float,
         img.save(outdir / name)
         previews.append({"file": name, "view": v.label(), "exposure_gain": round(gain, 2)})
     info.update({
+        "process": proc.name,
         "pixel_um": proc.snap(pixel_um) * proc.dbu_um,
         "pixels": list(recipes.shape),
         "passivation_assumed_nm": list(stack.passivation),

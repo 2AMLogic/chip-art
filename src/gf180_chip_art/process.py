@@ -11,9 +11,9 @@ every one of them is read from the object the caller passes in.
 A description is a YAML file; ``processes/gf180mcuD.yaml`` is the first
 instance. :meth:`Process.load` takes a process by name, one shipped in the
 package, or by the path of a description outside it, so a process this
-repository cannot publish can supply its own data. Every value is required: a
-description that lacks one fails to load, naming it, and no default is
-substituted.
+repository cannot publish can supply its own data. Geometry and stack values
+are required. A description may also supply nominal oxide and nitride
+passivation thicknesses for previews.
 """
 
 from __future__ import annotations
@@ -29,7 +29,8 @@ from .materials import MATERIALS
 
 PACKAGE = "gf180_chip_art"
 DESCRIPTIONS = "processes"  # the package directory the shipped descriptions live in
-DEFAULT_PROCESS = "gf180mcuD"  # the process the committed artwork is for
+DEFAULT_PROCESS = "gf180mcuD"
+ASSUMED_PASSIVATION_NM = (500.0, 600.0)  # historical preview assumption
 
 PROCESS_KEYS = ("name", "dbu_um", "grid_um", "legal_angles", "max_unslotted_um", "wide_um",
                 "pr_boundary", "fill_exclusion", "surface_z_um", "substrate", "layers")
@@ -71,6 +72,8 @@ class Process:
     surface_z_um: float  # the planarised dielectric surface under the passivation
     substrate: str  # what is under the field oxide (an optics material)
     layers: dict[str, Layer]  # bottom to top; the last is the top metal
+    # Optical assumption for descriptions predating nominal passivation data.
+    passivation_nm: tuple[float, float] = ASSUMED_PASSIVATION_NM
     grid_dbu: int = field(init=False)  # the grid in database units
 
     def __post_init__(self):
@@ -159,9 +162,12 @@ class Process:
     def from_dict(raw, source: str) -> "Process":
         """The process a loaded description ``raw`` describes; ``source``
         names the description in every error."""
-        _check_keys(raw, PROCESS_KEYS, source)
+        _check_keys(raw, PROCESS_KEYS, source, optional=("passivation_nm",))
         if not isinstance(raw["layers"], dict) or not raw["layers"]:
             raise ValueError(f"{source}: 'layers' must be a mapping of at least one layer, bottom to top")
+        films = raw.get("passivation_nm", ASSUMED_PASSIVATION_NM)
+        if not isinstance(films, (list, tuple)) or len(films) != 2:
+            raise ValueError(f"{source}: 'passivation_nm' must give [oxide_nm, nitride_nm]")
         return Process(
             _text(source, "name", raw["name"]),
             _number(source, "dbu_um", raw["dbu_um"]), _number(source, "grid_um", raw["grid_um"]),
@@ -172,20 +178,21 @@ class Process:
             _pair(source, "fill_exclusion", raw["fill_exclusion"]),
             _number(source, "surface_z_um", raw["surface_z_um"], positive=False),
             _text(source, "substrate", raw["substrate"]),
-            {name: _layer(name, rec) for name, rec in raw["layers"].items()})
+            {name: _layer(name, rec) for name, rec in raw["layers"].items()},
+            tuple(_number(source, "passivation_nm", nm) for nm in films))
 
 
 # -- reading a description ------------------------------------------------------
-def _check_keys(mapping, required: tuple[str, ...], where: str) -> None:
+def _check_keys(mapping, required: tuple[str, ...], where: str, optional: tuple[str, ...] = ()) -> None:
     if not isinstance(mapping, dict):
         raise ValueError(f"{where} must be a mapping, not {type(mapping).__name__}")
     missing = [key for key in required if mapping.get(key) is None]
     if missing:
         raise ValueError(f"{where} is missing {', '.join(repr(key) for key in missing)}")
-    unknown = [key for key in mapping if key not in required]
+    unknown = [key for key in mapping if key not in required + optional]
     if unknown:
         raise ValueError(f"{where} has unknown {', '.join(repr(key) for key in unknown)}; "
-                         f"a description holds {', '.join(required)}")
+                         f"a description holds {', '.join(required + optional)}")
 
 
 def _number(where: str, key: str, value, positive: bool = True) -> float:

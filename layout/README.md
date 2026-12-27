@@ -2,10 +2,10 @@
 
 [`pdk-drc.jsonl`](pdk-drc.jsonl) is the append-only DRC record for the GDS
 files in `art/*/build/`. Each line identifies the macro by repository-relative
-path, SHA-256 and top cell. It records the deck, variant, installed open_pdks
-commit, KLayout executable version, raw per-rule counts for the artwork and
-empty control, and the verdict. The nine whole-die rules appear in both sets
-of counts, including explicit zeros.
+path, SHA-256 and top cell. It records the process's deck suite, variant,
+installed PDK commit, KLayout executable version, raw per-rule counts for
+the artwork and empty control, and the verdict. Each process's documented
+whole-die rules appear in both sets of counts, including explicit zeros.
 
 On 2026-12-07, `klt drc --deck gf180mcu` (curated) was verified clean on
 `art/owl` and `art/swatch` at klayout-tools commit `7ccd8687` with klayout
@@ -13,8 +13,8 @@ On 2026-12-07, `klt drc --deck gf180mcu` (curated) was verified clean on
 [`scripts/pdk_drc.py`](../scripts/pdk_drc.py), not through klt.
 
 From the repository root, verify the current GDS files against the toolchain
-pins in [the CI workflow](../.github/workflows/ci.yml). This uses Python and
-PyYAML and runs offline.
+pins in [the CI workflow](../.github/workflows/ci.yml). With the project
+installed, this check runs offline.
 
 ```sh
 python3 scripts/check_drc_records.py
@@ -45,7 +45,22 @@ python3 scripts/pdk_drc.py art/owl/build/gf180_chip_art__owl_140.gds --summary l
 python3 scripts/check_drc_records.py
 ```
 
-After a toolchain change, run the same command for every GDS. Commit the
+For IHP, point `IHP_PDK_ROOT` to an IHP-Open-PDK Git checkout at the
+workflow's `IHP_PDK_COMMIT`. The build report selects `sg13g2` or
+`sg13cmos5l`. Reports predating the process field use gf180mcuD. Use
+`--process` when checking a standalone IHP GDS.
+
+```sh
+python3 scripts/pdk_drc.py art/metal_steps/build/sg13g2_steps.gds --summary layout/pdk-drc.jsonl
+python3 scripts/pdk_drc.py art/metal_steps/build/sg13cmos5l_steps.gds --summary layout/pdk-drc.jsonl
+```
+
+Each IHP run executes the main, antenna, density and maximal decks from that
+process, with density boundary sanity checks enabled. The main report and the
+three additional `.lyrdb` files sit beside the GDS. [DR-0002](../spec/decision-records/DR-0002-ihp-processes.md)
+lists the eligible global density rules for each empty control.
+
+After a toolchain change, recheck every GDS that uses it. Commit the
 appended lines so earlier runs remain readable. The checker uses the last
 entry matching each path, hash and pair of CI pins. A failed run for those
 inputs supersedes an earlier pass. The runner also writes the artwork's raw
@@ -56,8 +71,9 @@ inputs supersedes an earlier pass. The runner also writes the artwork's raw
 [`area.json`](area.json) is the post-layout area of every macro in
 `art/*/build/*.gds`, read from each GDS with the `klayout` Python package by
 [`scripts/measure_area.py`](../scripts/measure_area.py). For each macro it
-gives the bounding box, the PR boundary (0/0), the die area the macro
-reserves, and the PMNDMY (152/5), the area kept free of dummy fill, as
+gives the bounding box, PR boundary and metal-fill exclusion. On gf180mcuD
+the two layers are 0/0 and 152/5 (PMNDMY). On IHP they are 189/0 and 160/0
+(NoMetFiller). Areas are recorded as
 integer database units with exact `µm²` and `mm²`. The README's
 `Area (measured, post-layout)` line is the record's `readme_line`: the
 smallest and largest PR-boundary area over the macros. PMNDMY is a keep-out

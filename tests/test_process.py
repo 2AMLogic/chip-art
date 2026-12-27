@@ -69,7 +69,7 @@ def _remove(key: str):
 
 # -- loading by name or from a path ----------------------------------------------
 def test_the_shipped_process_loads_by_name_and_by_its_path():
-    assert shipped() == ["gf180mcuD"]
+    assert shipped() == ["gf180mcuD", "sg13cmos5l", "sg13g2"]
     path = files("gf180_chip_art").joinpath(DESCRIPTIONS, "gf180mcuD.yaml")
     by_path = Process.load(path)
     assert by_path.name == "gf180mcuD"
@@ -77,9 +77,22 @@ def test_the_shipped_process_loads_by_name_and_by_its_path():
     assert by_path.top == "Metal5" and len(by_path.layers) == 5
 
 
+def test_nominal_passivation_is_used_by_default_and_artwork_can_override_it(tmp_path):
+    assert optics.Stack(GF180).passivation == (500, 600)
+    proc = Process.load("sg13cmos5l")
+    assert optics.Stack(proc).passivation == (1500, 400)
+    spec = {"name": "steps", "image": "steps.pgm", "process": proc.name,
+            "pixel_um": 5, "inks": []}
+    path = tmp_path / "steps.yaml"
+    path.write_text(yaml.safe_dump(spec))
+    assert ArtSpec.load_all(path)[0].passivation == proc.passivation_nm
+    path.write_text(yaml.safe_dump({**spec, "passivation": [100, 50]}))
+    assert ArtSpec.load_all(path)[0].passivation == (100, 50)
+
+
 def test_an_unknown_name_names_what_is_shipped():
-    with pytest.raises(ValueError, match="sg13g2.*gf180mcuD"):
-        Process.load("sg13g2")
+    with pytest.raises(ValueError, match="unknown_proc.*gf180mcuD"):
+        Process.load("unknown_proc")
 
 
 def test_a_made_up_process_loads_from_a_path_outside_the_package(tmp_path):

@@ -10,10 +10,10 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import yaml
-from pdk_drc import DECK, DIE_RULES, REPO_ROOT, VARIANT, verdict
+from pdk_drc import GF180, REPO_ROOT, Runset, runset_for, verdict
 
 LEDGER = Path("layout/pdk-drc.jsonl")
-COMPARED = ("top_cell", "deck", "variant", "artwork_counts", "control_counts",
+COMPARED = ("top_cell", "deck", "extra_decks", "variant", "die_rules", "artwork_counts", "control_counts",
             "artwork_violations", "unexpected_control_rules", "verdict")
 
 
@@ -39,27 +39,27 @@ def load_ledger(ledger: Path, key=record_key) -> dict | None:
     return latest
 
 
-def clean_record(row: dict) -> bool:
+def clean_record(row: dict, runset: Runset = GF180) -> bool:
     expected = {
-        "deck": DECK.as_posix(), "variant": VARIANT, "die_rules": sorted(DIE_RULES),
+        "extra_decks": None, **runset.deck_fields(), "die_rules": sorted(runset.die_rules),
         "verdict": "clean", "artwork_violations": 0, "unexpected_control_rules": [],
     }
     if not row.get("top_cell") or any(row.get(key) != value for key, value in expected.items()):
         return False
     art, ctl = row.get("artwork_counts"), row.get("control_counts")
     for counts in (art, ctl):
-        if not isinstance(counts, dict) or not DIE_RULES.issubset(counts):
+        if not isinstance(counts, dict) or not runset.die_rules.issubset(counts):
             return False
         if any(type(n) is not int or n < 0 for n in counts.values()):
             return False
-    hard, unexpected = verdict(art, ctl)
+    hard, unexpected = verdict(art, ctl, runset.die_rules)
     return not hard and not unexpected
 
 
-def ci_pins(root: Path) -> dict[str, str]:
+def ci_pins(root: Path, runset: Runset = GF180) -> dict[str, str]:
     """The workflow's DRC toolchain pins, named as in a ledger record."""
     env = yaml.safe_load((root / ".github/workflows/ci.yml").read_text(encoding="utf-8"))["env"]
-    return {"pdk_commit": env["PDK_COMMIT"], "klayout_version": env["KLAYOUT_VERSION"]}
+    return {"pdk_commit": env[runset.pin_key], "klayout_version": env["KLAYOUT_VERSION"]}
 
 
 def macro_inputs(root: Path) -> Iterator[tuple[Path, str, str]]:
@@ -71,18 +71,19 @@ def macro_inputs(root: Path) -> Iterator[tuple[Path, str, str]]:
 
 
 def check_records(root: Path) -> int:
-    pins = ci_pins(root)
     latest = load_ledger(root / LEDGER)
     if latest is None:
         return 1
 
     failed = False
-    for _, path, digest in macro_inputs(root):
+    for gds, path, digest in macro_inputs(root):
+        runset = runset_for(gds)
+        pins = ci_pins(root, runset)
         row = latest.get((path, digest, pins["pdk_commit"], pins["klayout_version"]))
         if row is None:
             print(f"{path}: missing DRC record for SHA-256 {digest} and the CI pins", file=sys.stderr)
             failed = True
-        elif not clean_record(row):
+        elif row.get("top_cell") != gds.stem or not clean_record(row, runset):
             print(f"{path}: latest matching DRC record is incomplete or not clean", file=sys.stderr)
             failed = True
     return int(failed)

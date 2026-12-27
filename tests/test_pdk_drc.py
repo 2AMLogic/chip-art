@@ -356,3 +356,28 @@ def test_check_records_uses_latest_result_for_current_inputs(tmp_path, monkeypat
     with ledger.open("a") as fp:
         fp.write(json.dumps({**row, "verdict": "failed"}) + "\n")
     rejected()  # An earlier clean entry cannot mask a later failed run.
+
+
+@pytest.mark.parametrize("name, count", [("sg13g2", 9), ("sg13cmos5l", 7)])
+def test_ihp_empty_control_is_specific_to_its_metal_stack(drc, name, count):
+    rules = drc.RUNSETS[name].die_rules
+    assert len(rules) == count
+    assert ("M5.j" in rules) == ("TM2.c" in rules) == (name == "sg13g2")
+    control = dict.fromkeys(rules, 1)
+    assert drc.verdict(control, control, rules) == ({}, [])
+    assert drc.verdict({**control, "M1.j": 2}, control, rules) == ({"M1.j": 1}, [])
+    for rule in ("M1.a", "M1Fil.h", "DCF.1a"):
+        assert drc.verdict({rule: 1}, {rule: 1}, rules) == ({rule: 1}, [rule])
+
+
+def test_ihp_control_preserves_the_ihp_outline_and_fill_exclusion(drc, tmp_path):
+    gds = _artwork(tmp_path / "art.gds", boundary=((189, 0), (160, 0)))
+    out = tmp_path / "control.gds"
+    with pytest.raises(ValueError, match="missing gf180mcuD PR boundary"):
+        drc.control_for(gds, out)
+    drc.control_for(gds, out, "sg13g2")
+    ctl = db.Layout()
+    ctl.read(str(out))
+    assert {(info.layer, info.datatype) for info in ctl.layer_infos()} == {(189, 0), (160, 0)}
+    for layer in (189, 160):
+        assert _same(_region(ctl, layer, 0), _boxes((0, 0, 140000, 10000), (51000, 51000, 61000, 61000)))

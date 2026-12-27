@@ -1,0 +1,86 @@
+{
+  "cell": "sg13cmos5l_steps",
+  "gds": "sg13cmos5l_steps.gds",
+  "grating_tuning": [],
+  "ink_pixels": {
+    "Metal1": 2,
+    "Metal2": 4,
+    "Metal3": 6,
+    "Metal4": 8,
+    "TopMetal1": 10,
+    "field": 40
+  },
+  "layers": [
+    {
+      "area_removed_by_legaliser_um2": 0.0,
+      "coverage_of_used_area": 1.0,
+      "layer": "Metal1",
+      "patterns": {
+        "solid": 2
+      },
+      "polygons_removed_by_legaliser": 0,
+      "slot_cuts": 0
+    },
+    {
+      "area_removed_by_legaliser_um2": 0.0,
+      "coverage_of_used_area": 1.0,
+      "layer": "Metal2",
+      "patterns": {
+        "solid": 4
+      },
+      "polygons_removed_by_legaliser": 0,
+      "slot_cuts": 0
+    },
+    {
+      "area_removed_by_legaliser_um2": 0.0,
+      "coverage_of_used_area": 1.0,
+      "layer": "Metal3",
+      "patterns": {
+        "solid": 6
+      },
+      "polygons_removed_by_legaliser": 0,
+      "slot_cuts": 0
+    },
+    {
+      "area_removed_by_legaliser_um2": 0.0,
+      "coverage_of_used_area": 1.0,
+      "layer": "Metal4",
+      "patterns": {
+        "solid": 8
+      },
+      "polygons_removed_by_legaliser": 0,
+      "slot_cuts": 0
+    },
+    {
+      "area_removed_by_legaliser_um2": 0.0,
+      "coverage_of_used_area": 1.0,
+      "layer": "TopMetal1",
+      "patterns": {
+        "solid": 10
+      },
+      "polygons_removed_by_legaliser": 0,
+      "slot_cuts": 0
+    }
+  ],
+  "passivation_assumed_nm": [
+    1500.0,
+    400.0
+  ],
+  "pixel_um": 5.0,
+  "pixels": [
+    5,
+    14
+  ],
+  "previews": [
+    {
+      "exposure_gain": 1.0,
+      "file": "sg13cmos5l_steps.preview-0.png",
+      "view": "bright field"
+    }
+  ],
+  "process": "sg13cmos5l",
+  "size_um": [
+    75.0,
+    30.0
+  ]
+}

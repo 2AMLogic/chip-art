@@ -1,8 +1,7 @@
 # chip-art
 
-Multi-layer chip artwork for open PDKs. The one supported today is
-[gf180mcu](https://github.com/google/gf180mcu-pdk); others are planned
-([#67](https://github.com/2AMLogic/chip-art/issues/67)). Designed by AI agents driving
+Multi-layer chip artwork for gf180mcuD, IHP SG13G2 and IHP SG13CMOS5L.
+Designed by AI agents driving
 [klayout-tools](https://github.com/2AMLogic/klayout-tools) and the open-source
 flow.
 
@@ -16,7 +15,7 @@ from). Strategies mix freely, pixel by pixel and layer by layer.
 ## Status
 
 ```
-Area (measured, post-layout): 0.0196–0.09 mm² (PR-boundary area, min–max over 15 macros; layout/area.json)
+Area (measured, post-layout): 0.00225–0.09 mm² (PR-boundary area, min–max over 17 macros; layout/area.json)
 Design stage: layout-DRC-LVS-clean
 ```
 
@@ -32,7 +31,7 @@ Design stage: layout-DRC-LVS-clean
      measured only with an LVS match against its own schematic.
      Never a target, a plan, or an estimate.
 
-     What the line shows: the smallest and largest PR-boundary (0/0) area
+     What the line shows: the smallest and largest PR-boundary area
      over the committed macros, in mm², the die area each macro reserves.
      It is the readme_line of layout/area.json, the record that
      scripts/measure_area.py writes from each GDS with KLayout, binding
@@ -53,8 +52,9 @@ Design stage: layout-DRC-LVS-clean
      No LVS comparison was performed. A macro with a net is not covered: it
      takes this rung only with an LVS match against its own schematic. -->
 
-The 15 committed macros are listed below. Each GDS filename and top cell
-starts with `gf180_chip_art__`.
+The table lists all 17 macros. For the 15 gf180mcuD cells, prepend
+`gf180_chip_art__` to the name shown. The last two rows give the full IHP
+cell names. Each GDS filename matches its top cell.
 
 | Artwork | Macro name after the prefix | Size in µm, in the same order |
 |---|---|---|
@@ -64,9 +64,11 @@ starts with `gf180_chip_art__`.
 | DeepAI | `deepai_140`, `deepai_166`, `deepai_200` | 140 × 140, 166 × 142, 200 × 200 |
 | Calibration swatch | `swatch` | 296.8 × 248.8 |
 | Corner swatch | `corner_swatch` | 176 × 176 |
+| Metal steps (SG13G2) | `sg13g2_steps` | 105 × 40 |
+| Metal steps (SG13CMOS5L) | `sg13cmos5l_steps` | 75 × 30 |
 
-Every macro reserves its whole outline. Its PR boundary (0/0) is that area,
-0.0196 mm² for a 140 × 140 µm macro up to 0.09 mm² for `owl_300`, and the
+Every macro reserves its whole outline. The PR-boundary area ranges from
+0.00225 mm² for `sg13cmos5l_steps` to 0.09 mm² for `owl_300`. The
 [area record](layout/area.json) holds it for each macro, bound to the clean
 DRC record for the GDS's SHA-256. On `owl_166`, `deepai_166`,
 `wafer_space_171`, `wafer_space_v2_171` and `corner_swatch` the PMNDMY
@@ -75,7 +77,7 @@ a corner open and so covers less than the boundary. That smaller figure is
 the keep-out area, not the footprint: the die still reserves the whole
 outline.
 
-All 15 passed the PDK's own KLayout runset for variant D with zero
+All 15 gf180mcuD macros passed the PDK's own KLayout runset for variant D with zero
 artwork-caused violations and zero unexpected findings on the empty control.
 This runset covers slotting, wide-metal spacing and top-metal rules omitted
 by the curated `klt drc --deck gf180mcu` check. CI checks the committed
@@ -83,18 +85,21 @@ by the curated `klt drc --deck gf180mcu` check. CI checks the committed
 the design stage is `layout-DRC-LVS-clean`: a clean result recorded for every
 macro and repeated by CI.
 
-The control has the same outline as the artwork. For nine whole-die fill
+The control has the same outline as the artwork. For gf180mcuD’s nine whole-die fill
 and coverage rules (DCF.1a, DCF.1b, M1.4 to M5.4, MT.3, PL.8), only
 counts above the control's count against the artwork. All other artwork
 findings count in full, and any other rule firing on the control fails the
-check. The cells are floating metal with no nets, so LVS has nothing to
+check. The two IHP layouts pass their own main, antenna, density and maximal
+decks. Each IHP control trips only the global minimum-density rules for
+that stack, listed in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md).
+The cells are floating metal with no nets, so LVS has nothing to
 compare and is inapplicable: no LVS comparison was performed.
 
 **What is not here yet, on purpose:**
 
 - **Nothing has been seen on silicon.** Every colour in this README is the
   optics model's prediction. The passivation stack over the top metal is not
-  published for this process, so bright-field colours especially are
+  published for gf180mcuD, so bright-field colours especially are
   guesses. The swatch exists to replace them with photographs.
 - **Front-end layers** (poly, active, silicide block) would add colours the
   back end cannot make. They need implant, well and density handling and
@@ -218,8 +223,8 @@ python3 scripts/check_committed_macros.py  # committed macros == what the specs 
 A spec is a short YAML file: see the docstring of `compose.py` and
 [`art/owl/owl.yaml`](art/owl/owl.yaml). To put a macro on a die, add its
 GDS, LEF, Verilog and Liberty as a LibreLane macro, as the wafer.space
-template does for its logo. The macro carries PMNDMY (152/5) over its
-whole area, so the flow's dummy fill stays out of it.
+template does for its logo. The GDS marks the metal-fill exclusion with
+PMNDMY (152/5) on gf180mcuD and NoMetFiller (160/0) on IHP.
 
 ### Processes
 
@@ -229,18 +234,29 @@ angles a polygon may have, the slotting and wide-metal rules, the boundary
 and fill-exclusion layers, and the planarised surface below the assumed
 passivation. It also gives each metal's rules, height, material and short
 display name for the calibration key.
-[`processes/gf180mcuD.yaml`](src/gf180_chip_art/processes/gf180mcuD.yaml)
-is the first one; its values are the facts `tests/test_pdk_facts.py` re-reads
-from the PDK. Every key is required and none has a default: a description
-that lacks one fails to load, naming it.
+The [shipped descriptions](src/gf180_chip_art/processes) are `gf180mcuD`
+(the default), `sg13g2` and `sg13cmos5l`. Required geometry and stack keys
+are validated on load. A process can also supply `passivation_nm`, the
+oxide and nitride thicknesses used when an artwork omits `passivation`.
+For gf180mcuD the model assumes 500 and 600 nm. Both IHP descriptions use
+1500 and 400 nm from the PDK cross sections and assume bulk Al, Si, SiO₂
+and Si₃N₄ optical constants. The previews predict appearance.
+
+The [metal steps](art/metal_steps) place one bar on each routing metal.
+
+```sh
+chip-art build art/metal_steps/sg13g2.yaml
+chip-art build art/metal_steps/sg13cmos5l.yaml
+```
 
 Every command takes `--process NAME_OR_FILE`, and an artwork spec may name
 its own with `process:`. An exact shipped name selects the package
 description. Relative paths in a spec start in the spec's directory, and
 relative paths passed to `--process` start in the current directory. Use
-`./NAME` to select a local file that shares a shipped name. CI runs the
-gf180mcuD deck on the committed macros. Artwork for another process needs
-that process's DRC coverage in CI first.
+`./NAME` to select a local file that shares a shipped name. The build JSON records the
+process for verification. CI runs each committed layout through its own
+pinned PDK. [Layout verification](layout/README.md) describes how to
+reproduce the runs.
 
 ## Built agent-native
 
@@ -254,6 +270,9 @@ filed as a public issue against the tool itself, so the fix benefits everyone
 using gf180mcu, not just this repo.
 
 ## Target specification (DRAFT — engineering to ratify)
+
+These seven rows apply to gf180mcuD. IHP process qualification is recorded
+in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md).
 
 | Parameter | Target | Stretch |
 |---|---|---|

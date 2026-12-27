@@ -5,22 +5,24 @@ Python package `gf180_chip_art` and the committed `gf180_chip_art__*` cell names
 keep the old name: dies already use those cells, and their DRC records are bound
 to the exact files.
 
-Open-source canary block: multi-layer chip artwork on the gf180mcu PDK,
+Open-source canary block: multi-layer chip artwork on gf180mcuD, SG13G2 and SG13CMOS5L,
 designed and verified by AI agents. The block is a **generator**
 (`src/gf180_chip_art`) plus the artwork it builds (`art/`): each artwork is
-a hard macro (GDS, LEF, blackbox Verilog, empty Liberty) shaped like the
-wafer.space template's own logo, so a die integrates it as a pinned macro.
+a hard macro (GDS, LEF, blackbox Verilog, empty Liberty) a die can integrate.
 
-- **PDK**: gf180mcuD (5 metal layers, 11 kA top metal), the variant the
+- **Default PDK**: gf180mcuD (5 metal layers, 11 kA top metal), the variant the
   wafer.space shuttle uses. Rule values the generator relies on live in
   the process description `src/gf180_chip_art/processes/gf180mcuD.yaml`,
   each traced to the PDK deck file it comes from; `tests/test_pdk_facts.py`
   re-reads them from an installed PDK.
+- **IHP processes**: `sg13g2` and `sg13cmos5l` have their own descriptions,
+  pinned PDK fact tests and per-macro DRC evidence. The rules for qualifying
+  a process are proposed in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md).
 - **DRC is the product.** A generated cell that is not clean under the PDK's
   own KLayout runset (`scripts/pdk_drc.py`, run by CI on every committed
   macro) is a bug in the generator, never something to waive. "Clean"
   means no finding beyond what the same runset reports on an empty cell
-  with the macro's outline: on a lone macro that control always trips the
+  with the macro's outline. On a lone gf180mcuD macro that control trips the
   nine whole-die fill and coverage rules (DCF.1a, DCF.1b, M1.4 to M5.4,
   MT.3, PL.8), which the die's fill meets and the die's precheck checks.
   The runner prints them on every run, and any count above the control

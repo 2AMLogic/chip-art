@@ -1,25 +1,16 @@
 #!/usr/bin/env python3
-"""Run the PDK's own KLayout DRC runset (variant D: 5LM, 11K top metal) on
-one GDS and fail on any violation the artwork causes.
+"""Run the process's complete PDK DRC suite on a macro and its empty control.
 
     scripts/pdk_drc.py art/owl/build/gf180_chip_art__owl_140.gds
+    scripts/pdk_drc.py art/metal_steps/build/sg13g2_steps.gds
 
-Needs a standalone ``klayout`` binary, the ``klayout`` Python package, and
-$PDK_ROOT/gf180mcuD. This is the same deck and variant the wafer.space
-precheck runs, at the PDK commit the run-3 die builds against.
+The build JSON selects the process. Legacy reports and standalone GDS default
+to gf180mcuD; --process selects the runset for a standalone GDS. PDK_ROOT
+holds the Ciel gf180 install, IHP_PDK_ROOT the pinned IHP-Open-PDK checkout.
 
-**Empty-cell control.** Some rules are about the whole die, not about a
-macro: metal, COMP and poly coverage, and the requirement that open areas be
-filled with dummy COMP (DCF.1a). On a lone, mostly empty artwork macro they
-always fire, as they do on the template's own logo; on the die the flow's
-fill meets them and precheck checks them. So the deck is also run on a
-control cell: the same outline and boundary layers with nothing drawn. For
-those nine rules, ``DIE_RULES``, a finding counts against the artwork when
-its rule fires more often on the artwork than on the control. No other rule
-is subtracted: it counts in full wherever the artwork fires it, and its
-firing on the control at all fails the run too, since an empty macro
-explains nothing else and a control that trips it is no baseline. Rules the
-control alone explains are listed, never hidden.
+Only the process's listed whole-die rules may be explained by findings on
+an empty cell with identical boundary and metal-fill exclusion geometry.
+All other findings on either layout fail, as does any excess over the control.
 """
 
 import argparse
@@ -32,28 +23,88 @@ import tempfile
 import xml.etree.ElementTree as ET
 from collections import Counter
 from collections.abc import Mapping
+from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
+
+from gf180_chip_art.process import DEFAULT_PROCESS, Process
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DECK = Path("gf180mcuD/libs.tech/klayout/tech/drc/gf180mcu.drc")
 VARIANT = "D"
-BOUNDARY_LAYERS = [(0, 0), (152, 5)]
 DIE_RULES = frozenset({"DCF.1a", "DCF.1b", "M1.4", "M2.4", "M3.4", "M4.4", "M5.4", "MT.3", "PL.8"})
+
+
+@dataclass(frozen=True)
+class Runset:
+    name: str
+    variant: str
+    deck: Path
+    die_rules: frozenset[str]
+    pdk_env: str  # prefix of the installation root and CI commit variables
+    extra_decks: tuple[Path, ...] = ()
+
+    @cached_property
+    def geometry(self) -> Process:
+        return Process.load(self.name)
+
+    @property
+    def pin_key(self) -> str:
+        return self.pdk_env + "_COMMIT"
+
+    def deck_fields(self) -> dict:
+        fields = {"deck": self.deck.as_posix(), "variant": self.variant}
+        if self.extra_decks:
+            fields["extra_decks"] = [path.as_posix() for path in self.extra_decks]
+        return fields
+
+
+GF180 = Runset(DEFAULT_PROCESS, VARIANT, DECK, DIE_RULES, "PDK")
+
+
+def ihp_runset(name: str, rules: set[str]) -> Runset:
+    drc = Path(f"ihp-{name}/libs.tech/klayout/tech/drc")
+    return Runset(name, name, drc / f"ihp-{name}.drc", frozenset(rules), "IHP_PDK",
+                  tuple(drc / "rule_decks" / f"{deck}.drc"
+                        for deck in ("antenna", "density", f"{name}_maximal")))
+
+
+# Global minimum density only: Activ, GatPoly, ordinary and thick metals.
+# Local density windows and maximum density rules are always charged in full.
+IHP_MIN_DENSITY = {"AFil.g", "GFil.g", "M1.j", "M2.j", "M3.j", "M4.j", "TM1.c"}
+RUNSETS = {r.name: r for r in (GF180, ihp_runset("sg13cmos5l", IHP_MIN_DENSITY),
+                               ihp_runset("sg13g2", IHP_MIN_DENSITY | {"M5.j", "TM2.c"}))}
+
+
+def runset_for(gds: Path, requested: str | None = None) -> Runset:
+    report = gds.with_suffix(".json")
+    if report.is_file():
+        name = json.loads(report.read_text()).get("process", DEFAULT_PROCESS)
+        if requested is not None and name != requested:
+            raise ValueError(f"{report}: built for {name}, requested DRC for {requested}")
+    else:
+        name = requested or DEFAULT_PROCESS
+    if name not in RUNSETS:
+        raise ValueError(f"{gds}: no pinned DRC runset for process {name!r}")
+    return RUNSETS[name]
 
 
 def read_report(report: Path) -> tuple[Counter, dict]:
     """Per-rule finding counts, and each rule's description, from a .lyrdb."""
     root = ET.parse(report).getroot()
+    if root.tag != "report-database" or root.find("items") is None or root.find("categories/category") is None:
+        raise ValueError(f"{report}: incomplete KLayout report")
     counts = Counter(item.findtext("category").strip("'") for item in root.iter("item"))
     desc = {c.findtext("name").strip("'"): " ".join((c.findtext("description") or "").split())
             for c in root.iter("category") if c.findtext("name")}
     return counts, desc
 
 
-def run_deck(deck: Path, gds: Path, report: Path) -> tuple[Counter, dict]:
+def run_deck(deck: Path, gds: Path, report: Path, switches=(f"variant={VARIANT}",)) -> tuple[Counter, dict]:
     cmd = ["klayout", "-b", "-zz", "-r", str(deck),
            "-rd", f"input={gds}", "-rd", f"report={report}",
-           "-rd", f"variant={VARIANT}", "-rd", "run_mode=flat"]
+           *(arg for value in switches for arg in ("-rd", value)), "-rd", "run_mode=flat"]
+    report.unlink(missing_ok=True)
     print(" ".join(cmd), flush=True)
     proc = subprocess.run(cmd, check=False, stdout=subprocess.DEVNULL)
     if proc.returncode != 0 or not report.exists():
@@ -61,7 +112,28 @@ def run_deck(deck: Path, gds: Path, report: Path) -> tuple[Counter, dict]:
     return read_report(report)
 
 
-def control_for(gds: Path, out: Path) -> str:
+def run_suite(runset: Runset, pdk_root: Path, gds: Path, report: Path) -> tuple[Counter, dict]:
+    deck = pdk_root / runset.deck
+    if not runset.extra_decks:
+        return run_deck(deck, gds, report)
+    # Same rule files and defaults as the PDK's single-worker run_drc.py
+    # with antenna checking enabled. Keep every report and require success
+    # from every invocation before combining the counts.
+    name = runset.name
+    drc_rules = deck.parent / "rule_decks" / f"{name}_tech_default.json"
+    tech_rules = deck.parents[2] / f"python/{name}_pycell_lib/{name}_tech_mod.json"
+    counts, descriptions = Counter(), {}
+    for path in (runset.deck, *runset.extra_decks):
+        out = report if path == runset.deck else report.with_suffix(f".{path.stem}.lyrdb")
+        switches = (f"drc_json_default={drc_rules}", f"drc_json={tech_rules}",
+                    "density_sanity=true", "threads=1", f"log={os.devnull}")
+        found, desc = run_deck(pdk_root / path, gds, out, switches)
+        counts.update(found)
+        descriptions.update(desc)
+    return counts, descriptions
+
+
+def control_for(gds: Path, out: Path, process: str = DEFAULT_PROCESS) -> str:
     """Write an empty cell with the artwork's boundary layers and return its name."""
     from klayout import db
 
@@ -71,64 +143,76 @@ def control_for(gds: Path, out: Path) -> str:
     ly = db.Layout()
     ly.dbu = src.dbu
     c = ly.create_cell(top.name)
-    for l, d in BOUNDARY_LAYERS:
-        li_src = src.find_layer(l, d)
-        if li_src is None:
+    geometry = RUNSETS[process].geometry
+    for pair in (geometry.pr_boundary, geometry.fill_exclusion):
+        li_src = src.find_layer(*pair)
+        shapes = db.Region(top.begin_shapes_rec(li_src)) if li_src is not None else db.Region()
+        if shapes.is_empty():
+            if pair == geometry.pr_boundary:
+                raise ValueError(f"{gds}: missing {process} PR boundary on {pair}")
             continue
-        c.shapes(ly.layer(l, d)).insert(db.Region(top.begin_shapes_rec(li_src)))
+        c.shapes(ly.layer(*pair)).insert(shapes)
     ly.write(str(out))
     return top.name
 
 
-def verdict(art: Mapping[str, int], ctl: Mapping[str, int]) -> tuple[Counter, list[str]]:
+def verdict(art: Mapping[str, int], ctl: Mapping[str, int], die_rules=DIE_RULES) -> tuple[Counter, list[str]]:
     """The findings the artwork is answerable for, per rule, and the rules
     beyond ``DIE_RULES`` that the control fires."""
     hard = Counter()
     for rule, n in art.items():
-        if rule in DIE_RULES:
+        if rule in die_rules:
             n -= ctl.get(rule, 0)
         if n > 0:
             hard[rule] = n
-    unexpected = sorted(rule for rule, n in ctl.items() if n > 0 and rule not in DIE_RULES)
+    unexpected = sorted(rule for rule, n in ctl.items() if n > 0 and rule not in die_rules)
     return hard, unexpected
 
 
-def summary_inputs(gds: Path, pdk_root: Path) -> dict:
-    metadata = json.loads((pdk_root / "gf180mcuD/.config/nodeinfo.json").read_text())
+def summary_inputs(gds: Path, pdk_root: Path, runset: Runset) -> dict:
+    if runset.extra_decks:
+        # Bind evidence to the installed sources, independently of the CI pin.
+        commit = subprocess.check_output(["git", "-C", pdk_root, "rev-parse", "HEAD"], text=True).strip()
+        subprocess.run(["git", "-C", pdk_root, "diff", "--quiet", "HEAD", "--",
+                        f"ihp-{runset.name}/libs.tech/klayout"], check=True)
+    else:
+        metadata = json.loads((pdk_root / "gf180mcuD/.config/nodeinfo.json").read_text())
+        commit = metadata["commit"]["open_pdks"]
     version = subprocess.run(["klayout", "-v"], check=True, text=True, capture_output=True)
     return {
         "gds": Path(os.path.relpath(gds, REPO_ROOT)).as_posix(),
         "sha256": hashlib.sha256(gds.read_bytes()).hexdigest(),
-        "pdk_commit": metadata["commit"]["open_pdks"],
+        "pdk_commit": commit,
         "klayout_version": version.stdout.strip().removeprefix("KLayout "),
-        "deck": DECK.as_posix(),
-        "variant": VARIANT,
+        **runset.deck_fields(),
     }
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run variant D of the PDK DRC deck on a GDS and its empty control.")
+    parser = argparse.ArgumentParser(description="Run the process DRC suite on a GDS and its empty control.")
     parser.add_argument("gds", type=Path)
+    parser.add_argument("--process", choices=RUNSETS, help="process for a standalone GDS")
     parser.add_argument("--summary", type=Path, metavar="JSONL",
                         help="append the result and toolchain provenance to a JSON Lines file")
     args = parser.parse_args()
     gds = args.gds.resolve()
-    pdk_root = Path(os.environ["PDK_ROOT"])
-    deck = pdk_root / DECK
+    runset = runset_for(gds, args.process)
+    die_rules = runset.die_rules
+    pdk_root = Path(os.environ[runset.pdk_env + "_ROOT"]).resolve()
     if args.summary:
-        provenance = summary_inputs(gds, pdk_root)
-    art, desc = run_deck(deck, gds, gds.with_suffix(".drc.lyrdb"))
+        provenance = summary_inputs(gds, pdk_root, runset)
     with tempfile.TemporaryDirectory() as tmp:
         ctl_gds = Path(tmp) / gds.name
-        top_cell = control_for(gds, ctl_gds)
-        ctl, ctl_desc = run_deck(deck, ctl_gds, Path(tmp) / "control.lyrdb")
-    hard, unexpected = verdict(art, ctl)
+        top_cell = control_for(gds, ctl_gds, runset.name)
+        art, desc = run_suite(runset, pdk_root, gds, gds.with_suffix(".drc.lyrdb"))
+        ctl, ctl_desc = run_suite(runset, pdk_root, ctl_gds, Path(tmp) / "control.lyrdb")
+    hard, unexpected = verdict(art, ctl, die_rules)
     for rule, n in sorted(hard.items()):
         print(f"  {rule}: {n}  -- {desc.get(rule, '')}")
     for rule in unexpected:
         print(f"  {rule}: {ctl[rule]} on the empty control, not a whole-die fill or coverage rule"
               f"  -- {desc.get(rule) or ctl_desc.get(rule, '')}")
-    explained = {r: n for r, n in ctl.items() if n > 0 and r in DIE_RULES}
+    explained = {r: n for r, n in ctl.items() if n > 0 and r in die_rules}
     if explained:
         print("  also on the empty control (die-level fill and coverage rules): "
               + ", ".join(f"{r} x{n}" for r, n in sorted(explained.items())))
@@ -140,9 +224,9 @@ def main() -> int:
     clean = total == 0 and not unexpected
     if args.summary:
         row = {
-            **provenance, "top_cell": top_cell, "die_rules": sorted(DIE_RULES),
-            "artwork_counts": {**dict.fromkeys(DIE_RULES, 0), **art},
-            "control_counts": {**dict.fromkeys(DIE_RULES, 0), **ctl},
+            **provenance, "top_cell": top_cell, "die_rules": sorted(die_rules),
+            "artwork_counts": {**dict.fromkeys(die_rules, 0), **art},
+            "control_counts": {**dict.fromkeys(die_rules, 0), **ctl},
             "artwork_violations": total, "unexpected_control_rules": unexpected,
             "verdict": "clean" if clean else "failed",
         }

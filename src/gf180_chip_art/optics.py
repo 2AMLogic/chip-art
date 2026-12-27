@@ -148,10 +148,14 @@ class Stack:
     until calibrated."""
 
     process: Process
-    passivation: tuple[float, float] = (500.0, 600.0)
+    passivation: tuple[float, float] | None = None
     spread: float = 0.03  # relative 1-sigma film-thickness variation
     samples: int = 9
     _cache: dict = field(default_factory=dict, repr=False)
+
+    def __post_init__(self):
+        if self.passivation is None:
+            self.passivation = self.process.passivation_nm
 
     def surface_films(self, top: str | None):
         """Films above the reflector ``top`` (a layer name, or None = field):
