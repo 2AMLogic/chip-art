@@ -8,6 +8,7 @@ own."""
 import ast
 import importlib
 import inspect
+import json
 import re
 from importlib.resources import files
 from pathlib import Path
@@ -16,15 +17,16 @@ import klayout.db as db
 import numpy as np
 import pytest
 import yaml
+from PIL import Image
 
 import gf180_chip_art
 from gf180_chip_art import cli, optics
 from gf180_chip_art.build import build
 from gf180_chip_art.compose import ArtSpec
 from gf180_chip_art.legalize import legalize, violations
-from gf180_chip_art.patterns import Grating, Recipe, Solid
+from gf180_chip_art.patterns import Grating, Halftone, Recipe, Solid
 from gf180_chip_art.process import LAYER_KEYS, PROCESS_KEYS, DESCRIPTIONS, Process, shipped
-from gf180_chip_art.swatch import catalogue
+from gf180_chip_art.swatch import catalogue, corner_swatch_grid, swatch_grid
 
 GF180 = Process.load("gf180mcuD")
 
@@ -42,8 +44,8 @@ fill_exclusion: [101, 7]
 surface_z_um: 3.0
 substrate: Si
 layers:
-  LinA: {gds: [1, 10], min_width: 0.2, min_space: 0.2, wide_space: 0.3, min_area: 0.1, z_top: 1.0, thickness: 0.3, material: Al}
-  LinB: {gds: [2, 10], min_width: 0.3, min_space: 0.3, wide_space: 0.4, min_area: 0.2, z_top: 2.0, thickness: 0.3, material: Al}
+  LinA: {gds: [1, 10], min_width: 0.2, min_space: 0.2, wide_space: 0.3, min_area: 0.1, z_top: 1.0, thickness: 0.3, material: Al, display_name: A}
+  LinB: {gds: [2, 10], min_width: 0.3, min_space: 0.3, wide_space: 0.4, min_area: 0.2, z_top: 2.0, thickness: 0.3, material: Al, display_name: B}
 """
 
 
@@ -261,8 +263,178 @@ def test_a_spec_names_its_process_and_the_command_line_overrides_it(tmp_path):
         ArtSpec.load_all(art / "gf.yaml", process=art / "probe45.yaml")
 
 
+def test_process_names_and_paths_have_distinct_lookup_locations(tmp_path, monkeypatch, capsys):
+    art = tmp_path / "art"
+    art.mkdir()
+    monkeypatch.chdir(tmp_path)
+    _write(tmp_path, name="gf180mcuD")
+    _write(art, name="gf180mcuD")
+    _write(tmp_path, name="local.yaml")
+    spec = {"name": "probe", "image": "probe.png", "pixel_um": 1.0, "inks": []}
+    path = _write(art, yaml.safe_dump(spec), "art.yaml")
+    assert ArtSpec.load_all(path)[0].process == GF180
+    assert cli.main(["catalogue"]) == 0
+    assert "Metal5" in capsys.readouterr().out
+
+    _write(art, yaml.safe_dump({**spec, "process": "local.yaml"}), path.name)
+    with pytest.raises(ValueError, match=re.escape(str(art / "local.yaml"))):
+        ArtSpec.load_all(path)
+    assert ArtSpec.load_all(path, process="local.yaml")[0].process.name == "probe45"
+
+    _write(art, yaml.safe_dump({**spec, "process": "gf180mcuD"}), path.name)
+    assert ArtSpec.load_all(path)[0].process == GF180
+    _write(art, yaml.safe_dump({**spec, "process": "./gf180mcuD"}), path.name)
+    assert ArtSpec.load_all(path)[0].process.name == "probe45"
+
+
+@pytest.mark.parametrize(
+    "key,pair",
+    [
+        ("LinA", [-1, 0]), ("LinB", [0, 65536]),
+        ("pr_boundary", [65536, 0]), ("fill_exclusion", [101, -1]),
+        ("LinA", [2, 10]), ("LinA", [101, 7]), ("pr_boundary", [101, 7]),
+    ],
+)
+def test_invalid_or_colliding_gds_mappings_fail_at_load(tmp_path, key, pair):
+    raw = yaml.safe_load(MADE_UP)
+    if key in raw["layers"]:
+        raw["layers"][key]["gds"] = pair
+    else:
+        raw[key] = pair
+    with pytest.raises(ValueError, match=key):
+        Process.load(_write(tmp_path, yaml.safe_dump(raw)))
+
+
+@pytest.mark.parametrize("field", ["material", "substrate"])
+def test_unknown_optical_materials_fail_at_load(tmp_path, field):
+    raw = yaml.safe_load(MADE_UP)
+    record = raw["layers"]["LinA"] if field == "material" else raw
+    record[field] = "Cu"
+    with pytest.raises(ValueError, match=rf"{field}.*Cu"):
+        Process.load(_write(tmp_path, yaml.safe_dump(raw)))
+
+
+@pytest.mark.parametrize("same_layers", [False, True])
+def test_build_rejects_a_different_optical_process_before_writing(tmp_path, same_layers):
+    raw = yaml.safe_load(MADE_UP)
+    proc = Process.from_dict(raw, "geometry process")
+    if same_layers:
+        raw["layers"] = dict(reversed(list(raw["layers"].items())))
+        optical = Process.from_dict(raw, "optical process with metals in a different order")
+    else:
+        optical = GF180
+    out = tmp_path / "out"
+    with pytest.raises(ValueError, match="optical stack.*process"):
+        build(_probe_grid(), "probe", 0.5, 1.0, [optics.View()], optics.Stack(optical), out, proc)
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("side,limit", [(100, 10.0), (100, 10.013), (20, 10.0)])
+def test_slotting_bounds_the_largest_unslotted_square(tmp_path, side, limit):
+    raw = yaml.safe_load(MADE_UP)
+    raw["max_unslotted_um"] = limit
+    proc = Process.load(_write(tmp_path, yaml.safe_dump(raw)))
+    grid = np.full((side, side), Recipe.of({"LinA": Solid()}), dtype=object)
+    shapes, reports = legalize(grid, 0.5, proc)
+    assert reports[0].slots > 0 and reports[0].removed == 0
+    largest = max(min(poly.bbox().width(), poly.bbox().height()) for poly in shapes["LinA"].each())
+    assert largest * proc.dbu_um < limit
+
+
+@pytest.mark.parametrize("angle", [0, 90])
+@pytest.mark.parametrize("pitch", [1.58, 1.6])  # odd and even stripe widths in DBU
+def test_orthogonal_gratings_do_not_cross_an_empty_band(tmp_path, angle, pitch):
+    raw = yaml.safe_load(MADE_UP)
+    raw.update(dbu_um=0.01, grid_um=0.01)
+    raw["layers"]["LinA"].update(min_width=0.1, min_space=0.1, min_area=0.01)
+    proc = Process.load(_write(tmp_path, yaml.safe_dump(raw)))
+    grid = np.full((32, 32), Recipe.of({"LinA": Grating(pitch, angle)}), dtype=object)
+    band = db.Box(0, 20, 320, 40)
+    grid[28:30, :] = None
+    if angle == 90:
+        band = band.transformed(db.Trans.M45)
+        grid = grid[::-1].T
+    shapes, reports = legalize(grid, 0.1, proc)
+    assert reports[0].removed == 0
+    assert shapes["LinA"].area() > 0
+    assert (shapes["LinA"] & db.Region(band)).is_empty()
+
+
+@pytest.mark.parametrize("wide_um,expected", [(1.016, 2), (1.02, 0)])
+def test_wide_spacing_at_the_first_grid_size_above_the_limit(tmp_path, wide_um, expected):
+    raw = yaml.safe_load(MADE_UP)
+    raw.update(grid_um=0.02, wide_um=wide_um)
+    raw["layers"]["LinA"].update(min_space=0.1, wide_space=0.3)
+    proc = Process.load(_write(tmp_path, yaml.safe_dump(raw)))
+    shapes = db.Region()
+    shapes.insert(db.Box(0, 0, 1020, 1020))
+    shapes.insert(db.Box(1220, 0, 1820, 1020))
+    assert violations(shapes, proc.layer("LinA")).count() == expected
+
+
+def test_legalize_checks_spacing_between_two_wide_shapes(tmp_path):
+    raw = yaml.safe_load(MADE_UP)
+    raw["wide_um"] = 2.0
+    raw["layers"]["LinA"].update(min_width=0.1, min_space=0.1, wide_space=0.5)
+    proc = Process.load(_write(tmp_path, yaml.safe_dump(raw)))
+    recipe = Recipe.of({"LinA": Halftone(1.0)})
+    grid = np.full((30, 61), recipe, dtype=object)
+    grid[:, 30] = None
+    shapes, reports = legalize(grid, 0.1, proc)
+    assert reports[0].removed == 2
+    assert shapes["LinA"].is_empty()
+
+
+@pytest.mark.parametrize("dbu,grid,pixel,bevel,expected_size", [
+    (0.0005, 0.0005, 0.5005, None, 0.5005),
+    (0.001, 0.02, 0.5, {"corner": "se", "max_y_minus_x": 0.549, "step_um": 0.5}, 1.0),
+])
+def test_cli_writes_lef_and_report_from_the_stream_grid(tmp_path, dbu, grid, pixel, bevel, expected_size):
+    raw = yaml.safe_load(MADE_UP)
+    raw.update(dbu_um=dbu, grid_um=grid)
+    _write(tmp_path, yaml.safe_dump(raw))
+    Image.new("RGB", (1, 1), "#3ad8ff").save(tmp_path / "probe.png")
+    spec = {"name": "probe", "cell": "probe", "image": "probe.png", "crop": "none",
+            "process": "probe45.yaml", "pixel_um": pixel, "margin_um": 0,
+            "inks": [{"name": "a", "match": ["#3ad8ff"], "layers": {"LinA": "solid"}}]}
+    if bevel:
+        spec.update(size_um=[1.0, 1.0], corner_bevel=bevel)
+    path = _write(tmp_path, yaml.safe_dump(spec), "art.yaml")
+    assert cli.main(["build", str(path)]) == 0
+    out = tmp_path / "build"
+    ly = db.Layout()
+    ly.read(str(out / "probe.gds"))
+    top = ly.top_cell()
+    boundary = top.bbox(ly.layer(100, 0))
+    assert boundary.width() * ly.dbu == pytest.approx(expected_size)
+    lef = (out / "probe.lef").read_text(encoding="utf-8")
+    size = re.search(r"SIZE (\S+) BY (\S+) ;", lef)
+    assert [float(n) for n in size.groups()] == [expected_size, expected_size]
+    info = json.loads((out / "probe.json").read_text(encoding="utf-8"))
+    assert info["size_um"] == [expected_size, expected_size]
+    rects = [[float(n) for n in coords.split()] for coords in re.findall(r"RECT (.*?) ;", lef)]
+    fill = db.Region(top.shapes(ly.layer(101, 7)))
+    obs = db.Region()
+    for rect in rects:
+        obs.insert(db.Box(*(round(n / ly.dbu) for n in rect)))
+    assert (fill ^ obs).is_empty()
+    if bevel:
+        assert rects[0][3] == 0.54
+        assert info["keepout_boxes_um"] == rects[:2]
+
+
+@pytest.mark.parametrize("name,generated", [
+    ("swatch", swatch_grid),
+    ("corner_swatch", corner_swatch_grid),
+])
+def test_gf180_calibration_keys_match_the_committed_keys(name, generated):
+    root = Path(__file__).resolve().parents[1]
+    report = root / "art" / name / "build" / f"gf180_chip_art__{name}.json"
+    assert generated(GF180)[1] == json.loads(report.read_text(encoding="utf-8"))["key"]
+
+
 # -- no pipeline module keeps a process fact of its own ---------------------------
-PIPELINE = ("build", "cli", "compose", "legalize", "optics", "patterns", "process", "swatch")
+PIPELINE = ("build", "cli", "compose", "legalize", "materials", "optics", "patterns", "process", "swatch")
 GF180_LAYERS = {(0, 0), (152, 5), (34, 0), (36, 0), (42, 0), (46, 0), (81, 0)}
 
 

@@ -75,14 +75,17 @@ def slot(region: db.Region, lay, period_um: float = 20.0) -> tuple[db.Region, in
     """Cut slots into any part of ``region`` containing a square of the
     process's ``max_unslotted_um`` side.
 
-    Slots are thin cuts (the wide-metal spacing wide) on a ``period_um``
-    grid, so no square of metal larger than the period survives."""
+    Slots are as wide as the wide-metal spacing. Their pitch is capped at
+    the largest grid-aligned pitch the slotting limit permits."""
     proc = lay.process
-    half = proc.snap(proc.max_unslotted_um / 2)
+    # Erode by strictly less than half the limit so an exact-limit square
+    # leaves a positive-area core for the opening to detect.
+    half = max(0, proc.snap_up(proc.max_unslotted_um / 2) - proc.grid_dbu)
     large = region.sized(0, -half, 2).sized(-half, 0, 2).sized(0, half, 2).sized(half, 0, 2)
     if large.is_empty():
         return region, 0
-    p = proc.snap(period_um)
+    max_pitch = math.floor(proc.max_unslotted_um / proc.grid_um + 1e-9) * proc.grid_dbu
+    p = max(proc.grid_dbu, min(proc.snap(period_um), max_pitch))
     t = proc.snap_up(lay.wide_space)
     box = large.bbox()
     cuts = db.Region()
@@ -104,12 +107,15 @@ def violations(shapes: db.Region, lay) -> db.Region:
     bad = db.Region()
     bad += shapes.width_check(w, False, euclid).polygons(1)
     bad += shapes.space_check(s, False, euclid).polygons(1)
-    # Wide is length and width over wide_um: a shape with no edge a grid
-    # step longer than that is not wide.
-    wide = shapes.not_interacting(shapes.edges().with_length(None, proc.snap(proc.wide_um) + proc.grid_dbu, False))
+    # with_length has an exclusive upper bound in DBU. Exclude edges at
+    # or below the threshold, including when it falls between grid steps.
+    short_limit = math.floor(proc.wide_um / proc.dbu_um + 1e-9) + 1
+    wide = shapes.not_interacting(shapes.edges().with_length(None, short_limit, False))
     if not wide.is_empty():
+        wide_space = proc.snap_up(lay.wide_space)
         others = shapes - wide
-        bad += others.separation_check(wide, proc.snap_up(lay.wide_space), False, euclid).polygons(1)
+        bad += others.separation_check(wide, wide_space, False, euclid).polygons(1)
+        bad += wide.isolated_check(wide_space, False, euclid).polygons(1)
     min_area = int(math.ceil(lay.min_area / proc.dbu_um**2))
     bad += shapes.with_area(None, min_area, False)
     # Illegal angles: every edge not at one of the process's legal angles.

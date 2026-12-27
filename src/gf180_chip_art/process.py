@@ -25,6 +25,8 @@ from pathlib import Path
 
 import yaml
 
+from .materials import MATERIALS
+
 PACKAGE = "gf180_chip_art"
 DESCRIPTIONS = "processes"  # the package directory the shipped descriptions live in
 DEFAULT_PROCESS = "gf180mcuD"  # the process the committed artwork is for
@@ -32,7 +34,7 @@ DEFAULT_PROCESS = "gf180mcuD"  # the process the committed artwork is for
 PROCESS_KEYS = ("name", "dbu_um", "grid_um", "legal_angles", "max_unslotted_um", "wide_um",
                 "pr_boundary", "fill_exclusion", "surface_z_um", "substrate", "layers")
 LAYER_KEYS = ("gds", "min_width", "min_space", "wide_space", "min_area", "z_top", "thickness",
-              "material")
+              "material", "display_name")
 
 
 @dataclass(frozen=True)
@@ -52,6 +54,7 @@ class Layer:
     z_top: float  # z of the layer's top surface, um
     thickness: float  # um
     material: str  # what it looks like from above: the reflector at its top surface
+    display_name: str  # short name used in mixed swatch labels
     process: "Process | None" = field(default=None, compare=False, hash=False, repr=False)
 
 
@@ -85,12 +88,22 @@ class Process:
         object.__setattr__(self, "legal_angles", tuple(self.legal_angles))
         object.__setattr__(self, "pr_boundary", tuple(self.pr_boundary))
         object.__setattr__(self, "fill_exclusion", tuple(self.fill_exclusion))
+        mappings = [("pr_boundary", self.pr_boundary), ("fill_exclusion", self.fill_exclusion)]
+        mappings.extend((f"layer {name!r} gds", lay.gds) for name, lay in self.layers.items())
+        used = {}
+        for field_name, mapping in mappings:
+            pair = _pair(self.name, field_name, mapping)
+            if pair in used:
+                raise ValueError(f"{self.name}: {field_name} and {used[pair]} share GDS mapping {pair}")
+            used[pair] = field_name
+        _material(self.name, "substrate", self.substrate)
         if not self.legal_angles:
             raise ValueError(f"{self.name}: legal_angles is empty")
         for angle in self.legal_angles:
             if not 0 <= angle < 180:
                 raise ValueError(f"{self.name}: legal angle {angle} is not in [0, 180)")
         for name, lay in self.layers.items():
+            _material(f"{self.name}: layer {name!r}", "material", lay.material)
             if name != self.top and lay.z_top >= self.surface_z_um:
                 raise ValueError(f"{self.name}: layer {name} is at or above surface_z_um "
                                  f"{self.surface_z_um}, so it is not buried under the surface")
@@ -121,20 +134,21 @@ class Process:
         return int(math.ceil(um / self.grid_um - 1e-9)) * self.grid_dbu
 
     @staticmethod
-    def load(ref: str | Path) -> "Process":
-        """The process ``ref`` names: the path of a description file, or the
-        name of one shipped in the package."""
-        path = Path(ref)
+    def load(ref: str | Path, *, relative_to: Path | None = None) -> "Process":
+        """Load an exact shipped name or a file relative to ``relative_to``
+        (the current directory by default). A Path or a string starting with
+        ``./`` can explicitly select a file whose name matches a shipped name."""
+        if isinstance(ref, str) and ref in shipped():
+            description = files(PACKAGE).joinpath(DESCRIPTIONS, f"{ref}.yaml")
+            return Process.from_dict(yaml.safe_load(description.read_text(encoding="utf-8")),
+                                     f"{DESCRIPTIONS}/{ref}.yaml")
+        path = Path.cwd() / (relative_to or Path(".")) / ref
         if path.is_file():
             return Process.load_file(path)
         if isinstance(ref, Path):
-            raise ValueError(f"no process description at {ref}")
-        description = files(PACKAGE).joinpath(DESCRIPTIONS, f"{ref}.yaml")
-        if description.is_file():
-            return Process.from_dict(yaml.safe_load(description.read_text(encoding="utf-8")),
-                                     f"{DESCRIPTIONS}/{ref}.yaml")
-        raise ValueError(f"no process {ref!r}: not a description file, and not one of the shipped "
-                         f"descriptions ({', '.join(shipped())})")
+            raise ValueError(f"no process description at {path}")
+        raise ValueError(f"no process description at {path} and no shipped process named {ref!r} "
+                         f"(available: {', '.join(shipped())})")
 
     @staticmethod
     def load_file(path: str | Path) -> "Process":
@@ -184,9 +198,15 @@ def _number(where: str, key: str, value, positive: bool = True) -> float:
 
 def _pair(where: str, key: str, value) -> tuple[int, int]:
     if (not isinstance(value, (list, tuple)) or len(value) != 2
-            or not all(isinstance(v, int) and not isinstance(v, bool) for v in value)):
-        raise ValueError(f"{where}: {key!r} must be two integers [layer, datatype], not {value!r}")
+            or not all(type(v) is int and 0 <= v <= 65535 for v in value)):
+        raise ValueError(f"{where}: {key!r} must be [layer, datatype] with integers in [0, 65535], "
+                         f"not {value!r}")
     return (value[0], value[1])
+
+
+def _material(where: str, key: str, value: str) -> None:
+    if value not in MATERIALS:
+        raise ValueError(f"{where}: unsupported {key} {value!r} (available: {', '.join(MATERIALS)})")
 
 
 def _text(where: str, key: str, value) -> str:
@@ -214,7 +234,8 @@ def _layer(name: str, rec) -> Layer:
         _number(where, "min_width", rec["min_width"]), _number(where, "min_space", rec["min_space"]),
         _number(where, "wide_space", rec["wide_space"]), _number(where, "min_area", rec["min_area"]),
         _number(where, "z_top", rec["z_top"], positive=False),
-        _number(where, "thickness", rec["thickness"]), _text(where, "material", rec["material"]))
+        _number(where, "thickness", rec["thickness"]), _text(where, "material", rec["material"]),
+        _text(where, "display_name", rec["display_name"]))
 
 
 def shipped() -> list[str]:

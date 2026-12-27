@@ -150,11 +150,9 @@ class ArtSpec:
         raw = yaml.safe_load(path.read_text())
         variants = raw.pop("variants", None)
         if process is None:
-            process = raw.get("process", DEFAULT_PROCESS)
-            beside = path.parent / str(process)
-            if beside.is_file():
-                process = beside
-        proc = Process.load(process)
+            proc = Process.load(raw.get("process", DEFAULT_PROCESS), relative_to=path.parent)
+        else:
+            proc = Process.load(process)
         if not variants:
             return [ArtSpec._from(raw, path, proc)]
         base_cell = raw.get("cell", f"gf180_chip_art__{raw['name']}")

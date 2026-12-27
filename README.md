@@ -225,19 +225,21 @@ whole area, so the flow's dummy fill stays out of it.
 The generator keeps no process fact in its code. A process is a YAML
 description of what it needs to know: the database unit and grid, the edge
 angles a polygon may have, the slotting and wide-metal rules, the boundary
-and fill-exclusion layers, the metals with their rules, heights and material,
-and the planarised surface the optics model stacks its assumed passivation
-on. [`processes/gf180mcuD.yaml`](src/gf180_chip_art/processes/gf180mcuD.yaml)
+and fill-exclusion layers, and the planarised surface below the assumed
+passivation. It also gives each metal's rules, height, material and short
+display name for the calibration key.
+[`processes/gf180mcuD.yaml`](src/gf180_chip_art/processes/gf180mcuD.yaml)
 is the first one; its values are the facts `tests/test_pdk_facts.py` re-reads
 from the PDK. Every key is required and none has a default: a description
 that lacks one fails to load, naming it.
 
 Every command takes `--process NAME_OR_FILE`, and an artwork spec may name
-its own with `process:`. Both take a shipped name or the path of a
-description file, so a process this repository cannot publish can supply its
-own from outside it. The committed macros are all gf180mcuD, and CI runs the
-gf180mcuD deck on them: artwork for another process needs that process's DRC
-coverage in CI first.
+its own with `process:`. An exact shipped name selects the package
+description. Relative paths in a spec start in the spec's directory, and
+relative paths passed to `--process` start in the current directory. Use
+`./NAME` to select a local file that shares a shipped name. CI runs the
+gf180mcuD deck on the committed macros. Artwork for another process needs
+that process's DRC coverage in CI first.
 
 ## Built agent-native
 

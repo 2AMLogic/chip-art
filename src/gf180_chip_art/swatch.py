@@ -31,12 +31,13 @@ def catalogue(proc: Process) -> list[tuple[str, Recipe]]:
         out.append((f"solid {name}", Recipe.of({name: Solid()})))
     # 2. Halftone top metal over each lower tone and over the bare field:
     #    the top metal's brightness mixed with the colour underneath.
+    top_display = proc.layers[top].display_name
     for under in [None, *(name for name in bottom_up if name != top)]:
         for lvl in (0.25, 0.5, 0.75):
             m = {top: Halftone(lvl)}
             if under:
                 m[under] = Solid()
-            out.append((f"{top} {lvl:.0%} over {under or 'field'}", Recipe.of(m)))
+            out.append((f"{top_display} {lvl:.0%} over {under or 'field'}", Recipe.of(m)))
     # 3. Line gratings: every orientation the process allows an edge at,
     #    pitches across the visible band for the usual 45-75 degree oblique
     #    light. The finest metal reaches the finest pitch; the top metal is
@@ -53,11 +54,13 @@ def catalogue(proc: Process) -> list[tuple[str, Recipe]]:
     # 5. Mixed: a diagonal grating on the finest metal over a solid mid-stack
     #    tone, axis-parallel where the process allows no diagonal.
     tilt = next((angle for angle in angles if angle not in (0, 90)), angles[0])
+    fine_display = proc.layers[fine].display_name
+    mid_display = proc.layers[mid].display_name
     for p in (0.7, 1.0, 1.3):
         m = {fine: Grating(p, tilt)}
         if mid != fine:
             m[mid] = Solid()
-        out.append((f"{fine} grating {p} um over field / {mid} tone", Recipe.of(m)))
+        out.append((f"{fine_display} grating {p} um over field / {mid_display} tone", Recipe.of(m)))
     return out
 
 

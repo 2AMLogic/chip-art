@@ -227,13 +227,13 @@ class Grating(Pattern):
     def _render_ortho(self, clip, lay, box, horizontal):
         proc = lay.process
         p, w = self._ortho(lay)
-        # A line occupies [k*p, k*p + w] across its run. Erode the region by
-        # that span (intersection of translates finer than any gap) so that
-        # where the line's lower edge is inside, its whole width is too.
-        step = 50
-        inner = clip.dup()
-        for t in list(range(step, w, step)) + [w]:
-            inner &= clip.moved(0, -t) if horizontal else clip.moved(-t, 0)
+        # Erode along the stripe width only and translate the centre-line
+        # domain to the lower edge. An odd width needs one additional DBU
+        # trimmed from the upper side before the symmetric erosion.
+        half, odd = divmod(w, 2)
+        x, y = (0, 1) if horizontal else (1, 0)
+        inner = clip & clip.moved(-x, -y) if odd else clip
+        inner = inner.sized(-x * half, -y * half, 2).moved(-x * half, -y * half)
         edges = db.Edges()
         if horizontal:
             for k in range(box.bottom // p - 1, box.top // p + 2):

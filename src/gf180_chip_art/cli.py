@@ -64,8 +64,6 @@ def main(argv=None) -> int:
             counts = {ink.name: int((which == k).sum()) for k, ink in enumerate(spec.inks)}
             keepout = corner_bevel_boxes(spec.size_um, spec.corner_bevel) if (spec.corner_bevel and spec.size_um) else None
             extra = {"ink_pixels": counts, "grating_tuning": spec.tuning}
-            if keepout is not None:
-                extra["keepout_boxes_um"] = [list(b) for b in keepout]
             info = build(recipes, spec.cell, spec.pixel_um, spec.margin_um, spec.views,
                          optics.Stack(proc, passivation=spec.passivation),
                          a.out or a.spec.parent / "build", proc,
@@ -119,7 +117,7 @@ def main(argv=None) -> int:
             optics.Stack(proc),
             a.out,
             proc,
-            extra={"key": key, "keepout_boxes_um": [list(b) for b in keepout_boxes]},
+            extra={"key": key},
             size_um=(a.size_um, a.size_um),
             keepout_boxes_um=keepout_boxes,
         )
