@@ -402,9 +402,7 @@ def sweep_geometry(proc, layer, pitch, committed_line, duty):
     """``Grating._ortho``'s on-grid line for ``duty`` and what it violates."""
     lay = proc.layer(layer)
     w = max(proc.snap_up(lay.min_width), proc.snap(pitch * duty))
-    violations = []
-    if w < proc.snap_up(lay.min_width):
-        violations.append("min_width")
+    violations = []  # min_width cannot be violated: w is clamped to it above
     if pitch - w * proc.dbu_um < proc.snap_up(lay.min_space) * proc.dbu_um:
         violations.append("min_space")
     return {
@@ -512,7 +510,7 @@ def main(argv=None):
             "elevation_deg": ELEVATION_DEG, "azimuth_deg": AZIMUTH_DEG, "band_nm": list(BAND_NM),
             "orders": list(ORDERS), "ladder": ladder, "sweep_cutoff": args.sweep_cutoff,
             "grating_matrices": "exact Laurent series of the lamellar grating; s eigenproblem Kx^2 - [eps]; "
-                                "p eigenproblem [eps]^-1 (Kx [eps]^-1 Kx - I) with [1/eps] admittance",
+                                "p eigenproblem [1/eps]^-1 (Kx [eps]^-1 Kx - I) with [1/eps] admittance",
             "absorption_sign": "both solvers use exp(-i omega t): passive media take n + ik (Im(eps) > 0); optics writes n - ik",
             "efficiency": "power in the order relative to incident power, at its normal-exit wavelength, zero camera NA",
             "simple_model": "peak height of optics._oblique's Gaussian per order: (sin(pi m d)/(pi m))^2 * |(n-1)/(n+1)|^2 "

@@ -322,7 +322,7 @@ photopic weight `Σ S(λₘ)·ȳ(λₘ)·ηₘ` of the in-band orders under the 
 Under unpolarised light the thin formula ranks the three inks correctly on
 both stacks, and no pair is within the tie tolerance (1e-4 in efficiency
 propagated through the weights). Under polarised light it does not: s light
-puts eyes first on both stacks and last on neither formula, p light puts
+puts eyes first on both stacks (and orange last on SG13CMOS5L), p light puts
 eyes last on SG13CMOS5L. The formula's picture of three nearly equal strokes
 is also wrong: under unpolarised light the solver puts cyan at a fifth of
 orange on gf180mcuD and at half on SG13CMOS5L.
@@ -468,7 +468,7 @@ scripts/             PDK DRC runner, area measurement and offline record check u
 tools/               (pointer only: the generator is in src/)
 tests/               legality stress tests, optics, PDK fact checks, spec table guard, the Tiny Tapeout allowlist record
 layout/              PDK DRC ledger and measured area record
-optics/               the grating RCWA benchmark results (optics/grating_rcwa.json)
+optics/              the grating RCWA benchmark results (optics/grating_rcwa.json)
 spec/                target spec and decision records (proposed until ratified)
 WORK_LOG.md          merged PRs and closed issues, maintained by the Guide role
 WORK_PLAN.md         backlog snapshot from label state, maintained by the Guide role

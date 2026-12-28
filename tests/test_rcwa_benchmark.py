@@ -65,7 +65,7 @@ def test_orders_one_to_three_and_the_band():
                     assert 0.0 <= r["efficiency"] and r["absorbed"] >= -1e-9
                     assert r["reflected_total"] + r["transmitted_into_substrate"] + r["absorbed"] == pytest.approx(1.0)
             else:
-                assert "rcwa" not in o and "below" in o["omitted_because"] or "above" in o["omitted_because"]
+                assert "rcwa" not in o and ("below" in o["omitted_because"] or "above" in o["omitted_because"])
         assert in_band(c), c["id"]
 
 
@@ -227,3 +227,20 @@ def test_readme_efficiency_table_matches_the_record():
         report = DATA["brightness"]["gf180mcuD" if cells[0] == "gf180mcuD" else "sg13cmos5l"]
         for cell, key in zip(cells[1:], ("simple", "unpolarised", "s", "p")):
             assert cell.split(", ") == report[key]["ranking"], (cells[0], key)
+
+
+# -- the recorded conventions are the ones solved ------------------------------
+def test_recorded_p_eigenproblem_is_the_one_the_solver_solves(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parent.parent / "scripts"))
+    import rcwa1d
+
+    assert "p eigenproblem [1/eps]^-1 (Kx [eps]^-1 Kx - I)" in DATA["conventions"]["grating_matrices"]
+    eps_line, eps_gap, duty = -40.0 + 10.0j, 2.13, 0.5  # a metal line in oxide
+    harmonics = np.arange(-8, 9)
+    kx = math.sin(math.radians(60)) + harmonics * 0.9
+    q = rcwa1d._layer_modes(("grating", eps_line, eps_gap, duty), kx, harmonics, "p")[2]
+    eps = rcwa1d._toeplitz(rcwa1d.lamellar_series(eps_line, eps_gap, duty), harmonics)
+    inv = rcwa1d._toeplitz(rcwa1d.lamellar_series(1 / eps_line, 1 / eps_gap, duty), harmonics)
+    Kx = np.diag(kx)
+    operator = np.linalg.solve(inv, Kx @ np.linalg.solve(eps, Kx) - np.eye(len(kx)))
+    np.testing.assert_allclose(np.sort_complex(-q ** 2), np.sort_complex(np.linalg.eigvals(operator)), rtol=1e-8)

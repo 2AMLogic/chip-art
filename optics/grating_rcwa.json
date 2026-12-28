@@ -41,7 +41,7 @@
    200
   ],
   "sweep_cutoff": 160,
-  "grating_matrices": "exact Laurent series of the lamellar grating; s eigenproblem Kx^2 - [eps]; p eigenproblem [eps]^-1 (Kx [eps]^-1 Kx - I) with [1/eps] admittance",
+  "grating_matrices": "exact Laurent series of the lamellar grating; s eigenproblem Kx^2 - [eps]; p eigenproblem [1/eps]^-1 (Kx [eps]^-1 Kx - I) with [1/eps] admittance",
   "absorption_sign": "both solvers use exp(-i omega t): passive media take n + ik (Im(eps) > 0); optics writes n - ik",
   "efficiency": "power in the order relative to incident power, at its normal-exit wavelength, zero camera NA",
   "simple_model": "peak height of optics._oblique's Gaussian per order: (sin(pi m d)/(pi m))^2 * |(n-1)/(n+1)|^2 with the on-grid duty; NA term, visible-area weight and exposure mapping excluded",

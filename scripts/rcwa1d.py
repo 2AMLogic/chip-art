@@ -18,16 +18,18 @@ plane, so the two polarisations decouple:
 * p: ``E`` in the plane of incidence, ``H`` along y. ``Hy`` and the normal
   displacement ``Dx`` are continuous across the lines, ``Ex`` is not. The
   eigenvalue problem is
-  ``d2/dz2 [Hy] = [eps]^-1 (Kx [eps]^-1 Kx - I) [Hy]``, the form Moharam et al.
-  give for binary lamellar gratings (J. Opt. Soc. Am. A 12, 1068, 1995), with
-  ``[1/eps]`` for the admittance ``Ex = (1/eps) Dx``, since ``Dx`` is
-  continuous along x (Li, J. Opt. Soc. Am. A 13, 1878, 1996). The matrix is
-  ``B^-1 C`` with ``B = [eps]`` and ``C = Kx [eps]^-1 Kx - I``, both symmetric,
-  so it is solved through the similar matrix ``B^-1/2 C B^-1/2``: its
-  eigenvectors stay well conditioned, where a general eigensolver's drift
-  with the cutoff (which is what limits grcwa on the full stacks). The
-  truncated problem is self-adjoint for lossless layers, which is what the
-  benchmark's energy check verifies (``R + T = 1`` to 1e-14).
+  ``d2/dz2 [Hy] = [1/eps]^-1 (Kx [eps]^-1 Kx - I) [Hy]``, Li's factorisation
+  rules (J. Opt. Soc. Am. A 13, 1870, 1996) for the binary lamellar grating:
+  the inverse rule ``[1/eps]^-1`` for ``eps Ex = Dx``, since ``Dx`` is
+  continuous along x, and ``[eps]^-1`` for the ``Ez`` term. ``[1/eps]`` also
+  gives the admittance ``Ex = [1/eps] Dx``. The matrix is ``B^-1 C`` with
+  ``B = [1/eps]`` and ``C = Kx [eps]^-1 Kx - I``, both symmetric, so it is
+  solved through the similar matrix ``B^-1/2 C B^-1/2``, whose eigenvectors
+  stay well conditioned. The truncated problem is self-adjoint for lossless
+  layers, which is what the benchmark's energy check verifies (``R + T = 1``
+  to 1e-14). The factorisation matters: with ``[eps]`` in place of
+  ``[1/eps]^-1`` (and ``[eps]^-1`` as admittance) p does not converge on the
+  benchmarked metal stacks.
 
 Conventions: ``exp(-i omega t)``, so a passive medium has ``Im(eps) > 0`` and
 ``n + ik`` with ``k > 0``. Wavevectors are in units of ``k0 = 2 pi / lambda``,
