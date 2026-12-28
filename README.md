@@ -166,7 +166,9 @@ image ──► inks (nearest colour, CIE Lab) ──► a recipe per pixel
 - **The optics model** (`optics.py`) gives bright field (a transfer-matrix
   thin-film stack over each reflector, averaged over thickness variation)
   and oblique / dark-field light (grating equation with per-order binary
-  efficiency). Oblique views default to a 0.05 NA camera (a macro lens or
+  efficiency, whose brightness is checked against a rigorous solver in
+  [Grating brightness against a rigorous solver](#grating-brightness-against-a-rigorous-solver)).
+  Oblique views default to a 0.05 NA camera (a macro lens or
   stereo microscope); a wider aperture accepts a wider band from each
   grating and washes its colour toward white. **Colour-tuned gratings** take a colour instead of a pitch.
   The library finds the colour's dominant wavelength and solves
@@ -259,6 +261,94 @@ it surrounds. The spec then gives every part its own strategy:
 The 140 µm version is a drop-in for the template's 143.25 µm logo corner.
 The wafer.space name and logo are wafer.space's marks: see
 [`art/wafer_space/NOTICE`](art/wafer_space/NOTICE).
+
+## Grating brightness against a rigorous solver
+
+The dark-field preview scores a line grating with a thin-grating formula:
+order `m` carries `(sin(πmd) / πm)²` of the light for a line duty `d`, times
+the reflectance of bulk aluminium. The owl's lines are 0.55 µm (gf180mcuD) or
+0.49 µm (SG13CMOS5L) of buried aluminium, as thick as a visible wavelength, so
+[`scripts/rcwa_benchmark.py`](scripts/rcwa_benchmark.py) checks that formula
+against rigorous coupled-wave analysis (RCWA), which solves Maxwell's
+equations in the whole stack. The committed results are
+[`optics/grating_rcwa.json`](optics/grating_rcwa.json); everything in them is
+a **prediction**, not a measurement.
+
+The solver is [`scripts/rcwa1d.py`](scripts/rcwa1d.py), a 1D RCWA written
+for this check and cross-checked on every case against the open-source
+solver [grcwa](https://github.com/weiliangjinca/grcwa) 0.1.3 (GPL-3.0, a
+research dependency nothing else imports). The two agree to the printed
+digits; grcwa's own p-polarised result drifts with the harmonic cutoff on the
+full stacks, so its history is kept as evidence and `rcwa1d`'s is used.
+Three checks gate the data, and [`tests/test_rcwa_benchmark.py`](tests/test_rcwa_benchmark.py)
+fails if any is not met: a uniform-metal control at normal incidence
+reproduces `optics.reflectance()` to 3e-15 (tolerance 1e-6; the wrong
+absorption sign is off by 0.52), a lossless dielectric grating conserves
+energy to 1e-14, and the final refinement of the harmonic ladder (160 → 200
+harmonics) moves every reported efficiency by at most 1.7e-5 (tolerance 1e-4).
+
+**What was run.** The six committed owl strokes (cyan, orange, eyes on each
+stack) with their on-grid geometry, light at 60° along +x, collection along
+the normal, at each order's normal-exit wavelength, for s and p input
+polarisation, plus a duty sweep at 30, 40, 50 and 60 % (geometries the grid
+changes or the process rules forbid are flagged). On gf180mcuD only the first
+order is in the 380–780 nm band; on SG13CMOS5L the strokes work in the second
+order, and orange and eyes also send a third order to the normal at 390 and
+403 nm. The first order there leaves at 980 nm or longer and is omitted.
+
+**How far off the thin-grating formula is.** Efficiencies below are relative
+to the incident power, before the preview's exposure and display mapping:
+
+| Stack | Ink | Orders | Thin formula | RCWA s | RCWA p | RCWA unpolarised |
+|---|---|---|---|---|---|---|
+| gf180mcuD Metal1, 50 % | cyan | 1 | 0.094 | 0.015 | 0.168 | 0.092 |
+| | orange | 1 | 0.093 | 0.115 | 0.108 | 0.112 |
+| | eyes | 1 | 0.093 | 0.196 | 0.075 | 0.135 |
+| SG13CMOS5L Metal2, 40 % | cyan | 2 | 0.008 | 0.054 | 0.016 | 0.035 |
+| | orange | 2, 3 | 0.012 | 0.017 | 0.036 | 0.027 |
+| | eyes | 2, 3 | 0.012 | 0.037 | 0.012 | 0.025 |
+
+(For the two-order rows the thin-formula and unpolarised columns sum the
+orders.) The absolute differences run from −0.08 to +0.10 on gf180mcuD and
+from −0.005 to +0.045 on SG13CMOS5L. The ratio RCWA / thin formula spans 0.16
+to 6.4 across the cases, so it is not one correction factor. The formula's
+blind spots are polarisation and pitch: cyan on gf180mcuD sends 11 times more
+to the camera under p than under s light, while eyes sends 2.6 times more
+under s; and the formula's zeros are not real. At exactly half duty it gives
+0 for the second order, where the solver gives 0.013 (s) and 0.003 (p) on
+SG13CMOS5L cyan, a geometry that stack's 0.6 µm spacing forbids. The duty
+sweep moves the first-order gf180mcuD cyan stroke from 0.004 to 0.103 under
+s light as its line grows from 0.23 to 0.34 µm (the widest is one the 0.23 µm
+spacing rule forbids), and eyes from 0.196 down to 0.069 over the same range:
+a dependence on line width the formula does not have.
+
+**Does the brightness order change?** On one basis for both models — the
+photopic weight `Σ S(λₘ)·ȳ(λₘ)·ηₘ` of the in-band orders under the preview's
+5600 K source, before exposure or display mapping — the ranking is:
+
+| Stack | Thin formula | RCWA, unpolarised light | RCWA, s light | RCWA, p light |
+|---|---|---|---|---|
+| gf180mcuD | orange, eyes, cyan | orange, eyes, cyan | eyes, orange, cyan | orange, eyes, cyan |
+| SG13CMOS5L | orange, eyes, cyan | orange, eyes, cyan | eyes, cyan, orange | orange, cyan, eyes |
+
+Under unpolarised light the thin formula ranks the three inks correctly on
+both stacks, and no pair is within the tie tolerance (1e-4 in efficiency
+propagated through the weights). Under polarised light it does not: s light
+puts eyes first on both stacks (and orange last on SG13CMOS5L), p light puts
+eyes last on SG13CMOS5L. The formula's picture of three nearly equal strokes
+is also wrong: under unpolarised light the solver puts cyan at a fifth of
+orange on gf180mcuD and at half on SG13CMOS5L.
+
+**Proposal, not a change.** The grating equation still fixes the colour of
+each stroke, and the thin formula keeps the preview's hue right; what it
+cannot tell is how bright a stroke is relative to its neighbours. If that
+matters before silicon is photographed, the smallest honest correction is a
+six-number table: scale each committed stroke's preview by the solver's
+unpolarised efficiency for its ink and stack (the last column of the first
+table) instead of the thin formula, and state that polarised illumination
+reorders the strokes. A closed-form replacement for the formula is not
+supported by this data. The generator and the committed artwork are
+unchanged, and both models remain predictions until the swatch is measured.
 
 ## The calibration swatch
 
@@ -417,10 +507,11 @@ in this repo, and a new push to the PR starts the reviews over.
 ```
 src/gf180_chip_art/  the generator: process descriptions, patterns, legaliser, optics, builder, CLI
 art/                 artwork specs and committed macros (art/owl, art/wafer_space, art/wafer_space_v2 and art/deepai are marks: see each NOTICE)
-scripts/             PDK DRC runner, area measurement and offline record check used by CI
+scripts/             PDK DRC runner, area measurement and offline record check used by CI; the 1D RCWA solver and grating benchmark
 tools/               (pointer only: the generator is in src/)
 tests/               legality stress tests, optics, PDK fact checks, spec table guard, the Tiny Tapeout allowlist record
 layout/              PDK DRC ledger and measured area record
+optics/              the grating RCWA benchmark results (optics/grating_rcwa.json)
 spec/                target spec and decision records (proposed until ratified)
 WORK_LOG.md          merged PRs and closed issues, maintained by the Guide role
 WORK_PLAN.md         backlog snapshot from label state, maintained by the Guide role
