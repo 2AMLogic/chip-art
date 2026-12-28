@@ -1,6 +1,7 @@
 # chip-art
 
-Multi-layer chip artwork for gf180mcuD, IHP SG13G2 and IHP SG13CMOS5L.
+Multi-layer chip artwork for gf180mcuD, IHP SG13G2 and IHP SG13CMOS5L, and
+SkyWater sky130A.
 Designed by AI agents driving
 [klayout-tools](https://github.com/2AMLogic/klayout-tools) and the open-source
 flow.
@@ -15,7 +16,7 @@ from). Strategies mix freely, pixel by pixel and layer by layer.
 ## Status
 
 ```
-Area (measured, post-layout): 0.00225–0.09 mm² (PR-boundary area, min–max over 18 macros; layout/area.json)
+Area (measured, post-layout): 0.00225–0.09 mm² (PR-boundary area, min–max over 19 macros; layout/area.json)
 Design stage: layout-DRC-LVS-clean
 ```
 
@@ -52,9 +53,9 @@ Design stage: layout-DRC-LVS-clean
      No LVS comparison was performed. A macro with a net is not covered: it
      takes this rung only with an LVS match against its own schematic. -->
 
-The table lists all 18 macros. For the 15 gf180mcuD cells, prepend
+The table lists all 19 macros. For the 15 gf180mcuD cells, prepend
 `gf180_chip_art__` to the name shown. The remaining rows give the full IHP
-cell names. Each GDS filename matches its top cell.
+and sky130A cell names. Each GDS filename matches its top cell.
 
 | Artwork | Macro name after the prefix | Size in µm, in the same order |
 |---|---|---|
@@ -66,6 +67,7 @@ cell names. Each GDS filename matches its top cell.
 | Corner swatch | `corner_swatch` | 176 × 176 |
 | Metal steps (SG13G2) | `sg13g2_steps` | 105 × 40 |
 | Metal steps (SG13CMOS5L) | `sg13cmos5l_steps` | 75 × 30 |
+| Metal steps (sky130A) | `sky130A_steps` | 75 × 30 |
 | Owl on Tiny Tapeout's SG13CMOS5L layers | `sg13cmos5l_owl` | 140 × 140 |
 
 Every macro reserves its whole outline. The PR-boundary area ranges from
@@ -76,7 +78,9 @@ DRC record for the GDS's SHA-256. On `owl_166`, `deepai_166`,
 (152/5), which keeps the flow's dummy fill out, is a staircase that leaves
 a corner open and so covers less than the boundary. That smaller figure is
 the keep-out area, not the footprint: the die still reserves the whole
-outline. `sg13cmos5l_owl` carries no fill exclusion at all, so its figure
+outline. On sky130A the two layers are 235/4 and the fill-block purpose
+(98) on li1 and every metal, and the figure for the blocks is their union.
+`sg13cmos5l_owl` carries no fill exclusion at all, so its figure
 for that layer is zero: see [the owl](#the-owl).
 
 All 15 gf180mcuD macros passed the PDK's own KLayout runset for variant D with zero
@@ -94,7 +98,13 @@ findings count in full, and any other rule firing on the control fails the
 check. The three IHP layouts pass their own main, antenna, density and maximal
 decks. Each IHP control trips only the global minimum-density rules for
 that stack, listed in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md).
-The cells are floating metal with no nets, so LVS has nothing to
+The sky130A layout passes the PDK's whole magic-rules deck
+(`sky130A_mr.drc`: front-end, back-end and off-grid groups on, the
+floating-metal switch off because artwork metal floats by design), with
+nothing on its control and no eligible whole-die rule: the deck has no
+density or coverage rule. The switches are in
+[DR-0004](spec/decision-records/DR-0004-sky130-process.md) and in the DRC
+ledger. The cells are floating metal with no nets, so LVS has nothing to
 compare and is inapplicable: no LVS comparison was performed.
 
 **What is not here yet, on purpose:**
@@ -102,7 +112,10 @@ compare and is inapplicable: no LVS comparison was performed.
 - **Nothing has been seen on silicon.** Every colour in this README is the
   optics model's prediction. The passivation stack over the top metal is not
   published for gf180mcuD, so bright-field colours especially are
-  guesses. The swatch exists to replace them with photographs.
+  guesses. On sky130A the PDK cross section gives one 600 nm passivation
+  film without its material, which the model takes as oxide; the polyimide
+  above it is not modelled. The swatch exists to replace the guesses with
+  photographs.
 - **Front-end layers** (poly, active, silicide block) would add colours the
   back end cannot make. They need implant, well and density handling and
   their own DRC coverage first.
@@ -260,8 +273,8 @@ A spec is a short YAML file: see the docstring of `compose.py` and
 [`art/owl/owl.yaml`](art/owl/owl.yaml). To put a macro on a die, add its
 GDS, LEF, Verilog and Liberty as a LibreLane macro, as the wafer.space
 template does for its logo. The GDS marks the metal-fill exclusion with
-PMNDMY (152/5) on gf180mcuD and NoMetFiller (160/0) on IHP, unless the
-build forbids it.
+PMNDMY (152/5) on gf180mcuD, NoMetFiller (160/0) on IHP and the fill-block
+purpose (98) on li1 and every metal on sky130A, unless the build forbids it.
 
 A spec may `forbid` layers: metals of its process, or `fill_exclusion` for
 the fill-exclusion marker. A forbidden metal gets no shapes and no LEF
@@ -286,18 +299,22 @@ and fill-exclusion layers, and the planarised surface below the assumed
 passivation. It also gives each metal's rules, height, material and short
 display name for the calibration key.
 The [shipped descriptions](src/gf180_chip_art/processes) are `gf180mcuD`
-(the default), `sg13g2` and `sg13cmos5l`. Required geometry and stack keys
-are validated on load. A process can also supply `passivation_nm`, the
-oxide and nitride thicknesses used when an artwork omits `passivation`.
+(the default), `sg13g2`, `sg13cmos5l` and `sky130A`. Required geometry and
+stack keys are validated on load. A process can also supply `passivation_nm`,
+the oxide and nitride thicknesses used when an artwork omits `passivation`.
 For gf180mcuD the model assumes 500 and 600 nm. Both IHP descriptions use
-1500 and 400 nm from the PDK cross sections and assume bulk Al, Si, SiO₂
-and Si₃N₄ optical constants. The previews predict appearance.
+1500 and 400 nm from the PDK cross sections. `sky130A` uses 600 nm of oxide
+and no nitride: its cross section deposits one 600 nm passivation film
+without naming its material, and the model takes it as oxide and leaves the
+polyimide above it out. All of them assume bulk Al, Si, SiO₂ and Si₃N₄
+optical constants. The previews predict appearance.
 
 The [metal steps](art/metal_steps) place one bar on each routing metal.
 
 ```sh
 chip-art build art/metal_steps/sg13g2.yaml
 chip-art build art/metal_steps/sg13cmos5l.yaml
+chip-art build art/metal_steps/sky130A.yaml
 ```
 
 Every command takes `--process NAME_OR_FILE`, and an artwork spec may name
@@ -323,9 +340,11 @@ using gf180mcu, not just this repo.
 ## Target specification (DRAFT — engineering to ratify)
 
 These seven rows apply to gf180mcuD. IHP process qualification is recorded
-in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md), and forbidden
+in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md), forbidden
 layers, the Tiny Tapeout owl and covering metal in the preview in
-[DR-0003](spec/decision-records/DR-0003-forbidden-layers.md).
+[DR-0003](spec/decision-records/DR-0003-forbidden-layers.md), and the
+sky130A process in
+[DR-0004](spec/decision-records/DR-0004-sky130-process.md).
 
 | Parameter | Target | Stretch |
 |---|---|---|

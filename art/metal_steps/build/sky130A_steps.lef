@@ -1,0 +1,23 @@
+VERSION 5.7 ;
+  NOWIREEXTENSIONATPIN ON ;
+  DIVIDERCHAR "/" ;
+  BUSBITCHARS "[]" ;
+MACRO sky130A_steps
+  CLASS BLOCK ;
+  FOREIGN sky130A_steps ;
+  ORIGIN 0.000 0.000 ;
+  SIZE 75.000 BY 30.000 ;
+  OBS
+      LAYER met1 ;
+        RECT 0.000 0.000 75.000 30.000 ;
+      LAYER met2 ;
+        RECT 0.000 0.000 75.000 30.000 ;
+      LAYER met3 ;
+        RECT 0.000 0.000 75.000 30.000 ;
+      LAYER met4 ;
+        RECT 0.000 0.000 75.000 30.000 ;
+      LAYER met5 ;
+        RECT 0.000 0.000 75.000 30.000 ;
+  END
+END sky130A_steps
+END LIBRARY

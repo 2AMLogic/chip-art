@@ -15,6 +15,12 @@ env:
   PDK_COMMIT: 90e033ba34bd5ee3091c8ea0d61c04c5f038fd74
   IHP_PDK_COMMIT: e73adb4045731ddec21634146d536380057f6a26
   KLAYOUT_VERSION: 0.30.14
+  # sky130A: the KLayout and magic files one open_pdks revision installs for
+  # it (DR-0004). SKY130_PRECHECK_COMMIT is the deck's, and the DRC ledger
+  # binds to it; open_pdks' reference file names it and the KLayout commit.
+  SKY130_OPDKS_COMMIT: f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7
+  SKY130_PRECHECK_COMMIT: 86b7362dacd931bf1fd957c84501bfbe7955fa7c
+  SKY130_KLAYOUT_COMMIT: 4ea0975391feacbdac697bf07029d8908d292613
 
 jobs:
   test:
@@ -41,6 +47,7 @@ jobs:
     timeout-minutes: 30
     env:
       IHP_PDK_ROOT: ${{ github.workspace }}/ihp-pdk
+      SKY130_PDK_ROOT: ${{ github.workspace }}/sky130
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -79,10 +86,45 @@ jobs:
             ihp-sg13cmos5l/libs.tech/klayout
             ihp-sg13g2/libs.ref/sg13g2_stdcell/lef
             ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/lef
+      # Blobless sparse checkouts: each repository carries large test data
+      # beside the few files the description was read from.
+      - name: Check out the pinned sky130 deck (mpw_precheck)
+        uses: actions/checkout@v4
+        with:
+          repository: fossi-foundation/mpw_precheck
+          ref: ${{ env.SKY130_PRECHECK_COMMIT }}
+          path: sky130/mpw_precheck
+          filter: blob:none
+          sparse-checkout: checks/tech-files
+      - name: Check out the pinned sky130 KLayout view and cross section
+        uses: actions/checkout@v4
+        with:
+          repository: fossi-foundation/sky130_klayout_pdk
+          ref: ${{ env.SKY130_KLAYOUT_COMMIT }}
+          path: sky130/sky130_klayout_pdk
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tech/sky130/d25/
+            /tech/sky130/xsect/
+            /tech/sky130/sky130.lyp
+            /tech/sky130/sky130.lyt
+      - name: Check out the pinned sky130 magic technology and reference file (open_pdks)
+        uses: actions/checkout@v4
+        with:
+          repository: RTimothyEdwards/open_pdks
+          ref: ${{ env.SKY130_OPDKS_COMMIT }}
+          path: sky130/open_pdks
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /sky130/magic/sky130.tech
+            /sky130/magic/sky130gds.tech
+            /sky130/sky130.json
       - name: PDK facts the generator relies on
         run: |
           pip install -e '.[test]'
-          PDK_ROOT=~/pdk pytest -q tests/test_pdk_facts.py tests/test_ihp_pdk_facts.py
+          PDK_ROOT=~/pdk pytest -q tests/test_pdk_facts.py tests/test_ihp_pdk_facts.py tests/test_sky130_pdk_facts.py
       - name: Full PDK DRC deck on every committed macro (with empty-cell control)
         run: |
           rc=0

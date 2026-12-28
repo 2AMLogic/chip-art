@@ -11,6 +11,9 @@ The target specification and its decision records. Their current status is `prop
 - [DR-0003](decision-records/DR-0003-forbidden-layers.md) records forbidden
   layers, the owl built for Tiny Tapeout's SG13CMOS5L allowlist without a
   fill keep-out, and covering metal in the preview (issue #69).
+- [DR-0004](decision-records/DR-0004-sky130-process.md) records the sky130A
+  process: its pins, the whole-deck run with its switches, the per-metal
+  fill blocks and the assumed optics (issue #70).
 
 The original target specification and DR-0001 were drafted in issue #20. The README's
 table summarises `target-spec.md`, and `tests/test_target_spec.py` fails when the two diverge.

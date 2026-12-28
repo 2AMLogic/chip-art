@@ -4,8 +4,8 @@ One folder per artwork: a YAML spec, its source image, and `build/`, the
 committed macro (GDS, LEF, blackbox Verilog, empty Liberty), a JSON report and
 predicted-appearance previews. Rebuild with `chip-art build <folder>/<name>.yaml`.
 
-- `metal_steps/` — one reference bar on every metal of SG13G2 or SG13CMOS5L,
-  ascending from left to right. Apache-2.0.
+- `metal_steps/` — one reference bar on every metal of SG13G2, SG13CMOS5L or
+  sky130A, ascending from left to right. Apache-2.0.
 - `swatch/` — the calibration swatch, one tile per catalogue recipe
   (`chip-art swatch`). Apache-2.0.
 - `corner_swatch/` — the calibration swatch arranged as a 15-step upper-right

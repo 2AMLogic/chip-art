@@ -60,6 +60,22 @@ process, with density boundary sanity checks enabled. The main report and the
 three additional `.lyrdb` files sit beside the GDS. [DR-0002](../spec/decision-records/DR-0002-ihp-processes.md)
 lists the eligible global density rules for each empty control.
 
+For sky130A, set `SKY130_PDK_ROOT` to a directory holding three Git checkouts
+at the workflow's pins: `mpw_precheck` (`SKY130_PRECHECK_COMMIT`, the deck),
+`sky130_klayout_pdk` (`SKY130_KLAYOUT_COMMIT`) and `open_pdks`
+(`SKY130_OPDKS_COMMIT`). The run executes the deck
+`mpw_precheck/checks/tech-files/sky130A_mr.drc`, the magic-rules deck
+open_pdks installs as sky130A's own, with its front-end, back-end and
+off-grid groups on and `floating_met`, `seal` and `sram_exclude` off. The
+deck has no whole-die rule: the control must fire nothing and every finding
+on the artwork counts. The record's `switches` say what ran, and a live row
+must repeat them. [DR-0004](../spec/decision-records/DR-0004-sky130-process.md)
+has the reasoning and the pins.
+
+```sh
+python3 scripts/pdk_drc.py art/metal_steps/build/sky130A_steps.gds --summary layout/pdk-drc.jsonl
+```
+
 `art/owl/build/sg13cmos5l_owl.gds` is an IHP macro built for Tiny Tapeout's
 layer allowlist ([DR-0003](../spec/decision-records/DR-0003-forbidden-layers.md)).
 Its spec forbids NoMetFiller, so its control carries the PR boundary alone and
@@ -78,7 +94,9 @@ inputs supersedes an earlier pass. The runner also writes the artwork's raw
 [`scripts/measure_area.py`](../scripts/measure_area.py). For each macro it
 gives the bounding box, PR boundary and metal-fill exclusion. On gf180mcuD
 the two layers are 0/0 and 152/5 (PMNDMY). On IHP they are 189/0 and 160/0
-(NoMetFiller). Areas are recorded as
+(NoMetFiller). On sky130A they are 235/4 and the fill-block purpose (98) on
+li1 and every metal, recorded as `fill_block` with its layers and the union
+of their areas. Areas are recorded as
 integer database units with exact `µm²` and `mm²`. The README's
 `Area (measured, post-layout)` line is the record's `readme_line`: the
 smallest and largest PR-boundary area over the macros. PMNDMY is a keep-out

@@ -130,11 +130,12 @@ def write_macro(cell: str, shapes: dict[str, db.Region], size_px: tuple[int, int
         top.shapes(li).insert(reg.transformed(shift))
     top.shapes(ly.layer(*proc.pr_boundary)).insert(bound)
     if FILL_EXCLUSION not in forbidden:
-        fill = ly.layer(*proc.fill_exclusion)
-        if keepout_boxes_um is None:
-            top.shapes(fill).insert(bound)
-        else:
-            top.shapes(fill).insert(db.Region(keepout).merged())
+        for pair in proc.fill_exclusion:
+            fill = ly.layer(*pair)
+            if keepout_boxes_um is None:
+                top.shapes(fill).insert(bound)
+            else:
+                top.shapes(fill).insert(db.Region(keepout).merged())
     gds_path = outdir / f"{cell}.gds"
     opts = db.SaveLayoutOptions()
     opts.gds2_write_timestamps = False  # reproducible bytes

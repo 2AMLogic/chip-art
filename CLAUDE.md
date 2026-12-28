@@ -18,6 +18,9 @@ a hard macro (GDS, LEF, blackbox Verilog, empty Liberty) a die can integrate.
 - **IHP processes**: `sg13g2` and `sg13cmos5l` have their own descriptions,
   pinned PDK fact tests and per-macro DRC evidence. The rules for qualifying
   a process are proposed in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md).
+- **sky130A** has the same, read from the KLayout and magic files one
+  open_pdks revision installs, and runs the whole magic-rules deck with its
+  switches recorded: [DR-0004](spec/decision-records/DR-0004-sky130-process.md).
 - **DRC is the product.** A generated cell that is not clean under the PDK's
   own KLayout runset (`scripts/pdk_drc.py`, run by CI on every committed
   macro) is a bug in the generator, never something to waive. "Clean"

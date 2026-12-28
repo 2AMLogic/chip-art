@@ -39,6 +39,7 @@ import check_drc_records
 from pdk_drc import GF180, REPO_ROOT, Runset, runset_for
 
 RECORD = Path("layout/area.json")
+FILL_KEYS = {"gf180mcuD": "pmndmy", "sky130A": "fill_block"}  # every other process fills with NoMetFiller
 README_KEY = "Area (measured, post-layout)"
 MM2_PER_UM2 = Decimal("0.000001")
 DRC_FIELDS = ("pdk_commit", "klayout_version", "verdict")
@@ -51,7 +52,8 @@ NOTE = (
     "mm2 = um2 x 1e-6, written as a decimal string. bbox is the top cell's bounding box over every "
     "layer, its size_um the width and height. pr_boundary is the die area the macro "
     "reserves and is the headline: readme_line, the line the README's Status block shows, gives its "
-    "smallest and largest area over the macros. pmndmy (gf180) or nometfiller (IHP) is the area kept free of dummy metal "
+    "smallest and largest area over the macros. pmndmy (gf180), nometfiller (IHP) or fill_block (sky130, "
+    "the union of its per-metal fill blocks) is the area kept free of dummy metal "
     "fill; on a keep-out staircase it is part of the boundary, never a footprint smaller than what "
     "the die reserves."
 )
@@ -95,10 +97,14 @@ def measure(gds: Path, runset: Runset = GF180) -> dict:
         },
     }
     geometry = runset.geometry
-    exclusion = "pmndmy" if runset == GF180 else "nometfiller"
-    for name, (layer, datatype) in (("pr_boundary", geometry.pr_boundary), (exclusion, geometry.fill_exclusion)):
-        drawn = db.Region(tops[0].begin_shapes_rec(ly.layer(layer, datatype)))
-        measured[name] = {"layer": [layer, datatype], **area(drawn.area(), dbu)}
+    exclusion = FILL_KEYS.get(geometry.name, "nometfiller")
+    drawn = db.Region(tops[0].begin_shapes_rec(ly.layer(*geometry.pr_boundary)))
+    measured["pr_boundary"] = {"layer": list(geometry.pr_boundary), **area(drawn.area(), dbu)}
+    keepout, blocks = db.Region(), [list(pair) for pair in geometry.fill_exclusion]
+    for pair in blocks:
+        keepout += db.Region(tops[0].begin_shapes_rec(ly.layer(*pair)))
+    measured[exclusion] = {("layer" if len(blocks) == 1 else "layers"): blocks[0] if len(blocks) == 1 else blocks,
+                           **area(keepout.area(), dbu)}
     return measured
 
 
@@ -171,7 +177,7 @@ def main() -> int:
     if problems:
         return 1
     for path, entry in record["macros"].items():
-        fill = "pmndmy" if "pmndmy" in entry else "nometfiller"
+        fill = next(key for key in ("pmndmy", "nometfiller", "fill_block") if key in entry)
         print(f"{path}: {entry['top_cell']}, bbox {' x '.join(entry['bbox']['size_um'])} um, "
               f"PR boundary {entry['pr_boundary']['area_um2']} um2 ({entry['pr_boundary']['area_mm2']} mm2), "
               f"{fill} {entry[fill]['area_um2']} um2 ({entry[fill]['area_mm2']} mm2)")

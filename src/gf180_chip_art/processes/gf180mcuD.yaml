@@ -26,7 +26,7 @@ wide_um: 10.0
 # does: PR boundary (0/0) and PMNDMY (152/5), which keeps the flow's dummy
 # metal fill out of the artwork.
 pr_boundary: [0, 0]
-fill_exclusion: [152, 5]
+fill_exclusion: [[152, 5]]
 
 # The optical stack. z = 0 is the bottom of Metal1 (gf180mcu.lyd25): metals
 # are 0.55 um, vias 0.60 um; Via4 is 0.90 um (MIM option B); Metal5 is

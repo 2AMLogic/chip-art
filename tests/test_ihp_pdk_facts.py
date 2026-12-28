@@ -49,7 +49,7 @@ def test_ihp_rules_and_layer_map(stack):
     pairs = dict((name, (int(layer), int(dtype))) for name, layer, dtype in re.findall(
         r"^(\w+) = get_polygons\((\d+), (\d+)\)", (drc / "layers_def.drc").read_text(), re.M))
     assert proc.pr_boundary == pairs["prboundary_drw"]
-    assert proc.fill_exclusion == pairs["nometfiller_drw"]
+    assert proc.fill_exclusion == (pairs["nometfiller_drw"],)
     assert proc.max_unslotted_um == rules["Slt_c"]
     assert proc.wide_um == rules["M1_f_w"] == rules["Mn_f_w"]
     angles = (drc / "geometry/3_2_angle.drc").read_text()
@@ -112,4 +112,4 @@ def test_the_tiny_tapeout_allowlist_resolves_through_the_pinned_layer_properties
     proc = Process.load("sg13cmos5l")
     drawn = {lay.gds for name, lay in proc.layers.items() if name in ("Metal1", "Metal2", "Metal3", "Metal4")}
     assert drawn | {proc.pr_boundary} <= allowed
-    assert not allowed & {proc.layer("TopMetal1").gds, proc.fill_exclusion}
+    assert not allowed & {proc.layer("TopMetal1").gds, *proc.fill_exclusion}

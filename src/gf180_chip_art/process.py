@@ -10,6 +10,10 @@ every one of them is read from the object the caller passes in. A build may
 forbid some of a process's layers (``Process.forbidden``): a shuttle's
 allowlist or the integrating design may keep them for itself.
 
+The fill exclusion is one or more GDS layers: a process whose flow keeps its
+dummy fill out per metal (sky130's fill-block purposes) names each of them,
+and a build writes every one of them over the macro.
+
 A description is a YAML file; ``processes/gf180mcuD.yaml`` is the first
 instance. :meth:`Process.load` takes a process by name, one shipped in the
 package, or by the path of a description outside it, so a process this
@@ -71,7 +75,7 @@ class Process:
     max_unslotted_um: float  # no metal may contain a square of this side without slots
     wide_um: float  # a feature is wide when its length and width exceed this
     pr_boundary: tuple[int, int]  # the boundary layer written around a macro
-    fill_exclusion: tuple[int, int]  # the layer that keeps the flow's dummy fill out of a macro
+    fill_exclusion: tuple[tuple[int, int], ...]  # the layers that keep the flow's dummy fill out of a macro
     surface_z_um: float  # the planarised dielectric surface under the passivation
     substrate: str  # what is under the field oxide (an optics material)
     layers: dict[str, Layer]  # bottom to top; the last is the top metal
@@ -93,8 +97,10 @@ class Process:
         object.__setattr__(self, "grid_dbu", int(round(ratio)))
         object.__setattr__(self, "legal_angles", tuple(self.legal_angles))
         object.__setattr__(self, "pr_boundary", tuple(self.pr_boundary))
-        object.__setattr__(self, "fill_exclusion", tuple(self.fill_exclusion))
-        mappings = [("pr_boundary", self.pr_boundary), ("fill_exclusion", self.fill_exclusion)]
+        if not self.fill_exclusion:
+            raise ValueError(f"{self.name}: fill_exclusion names at least one [layer, datatype]")
+        object.__setattr__(self, "fill_exclusion", tuple(tuple(pair) for pair in self.fill_exclusion))
+        mappings = [("pr_boundary", self.pr_boundary), *(("fill_exclusion", pair) for pair in self.fill_exclusion)]
         mappings.extend((f"layer {name!r} gds", lay.gds) for name, lay in self.layers.items())
         used = {}
         for field_name, mapping in mappings:
@@ -184,8 +190,11 @@ class Process:
         if not isinstance(raw["layers"], dict) or not raw["layers"]:
             raise ValueError(f"{source}: 'layers' must be a mapping of at least one layer, bottom to top")
         films = raw.get("passivation_nm", ASSUMED_PASSIVATION_NM)
-        if not isinstance(films, (list, tuple)) or len(films) != 2:
-            raise ValueError(f"{source}: 'passivation_nm' must give [oxide_nm, nitride_nm]")
+        if (not isinstance(films, (list, tuple)) or len(films) != 2
+                or any(isinstance(nm, bool) or not isinstance(nm, (int, float)) or not math.isfinite(nm) or nm < 0
+                       for nm in films)):
+            # Zero is a film the process does not model, as sky130A's nitride.
+            raise ValueError(f"{source}: 'passivation_nm' must give [oxide_nm, nitride_nm], each a number from 0 up")
         return Process(
             _text(source, "name", raw["name"]),
             _number(source, "dbu_um", raw["dbu_um"]), _number(source, "grid_um", raw["grid_um"]),
@@ -193,11 +202,11 @@ class Process:
             _number(source, "max_unslotted_um", raw["max_unslotted_um"]),
             _number(source, "wide_um", raw["wide_um"]),
             _pair(source, "pr_boundary", raw["pr_boundary"]),
-            _pair(source, "fill_exclusion", raw["fill_exclusion"]),
+            _pairs(source, "fill_exclusion", raw["fill_exclusion"]),
             _number(source, "surface_z_um", raw["surface_z_um"], positive=False),
             _text(source, "substrate", raw["substrate"]),
             {name: _layer(name, rec) for name, rec in raw["layers"].items()},
-            tuple(_number(source, "passivation_nm", nm) for nm in films))
+            tuple(float(nm) for nm in films))
 
 
 # -- reading a description ------------------------------------------------------
@@ -227,6 +236,13 @@ def _pair(where: str, key: str, value) -> tuple[int, int]:
         raise ValueError(f"{where}: {key!r} must be [layer, datatype] with integers in [0, 65535], "
                          f"not {value!r}")
     return (value[0], value[1])
+
+
+def _pairs(where: str, key: str, value) -> tuple[tuple[int, int], ...]:
+    """One or more ``[layer, datatype]`` pairs, as ``fill_exclusion`` gives them."""
+    if not isinstance(value, (list, tuple)):
+        raise ValueError(f"{where}: {key!r} must be a list of [layer, datatype] pairs, not {value!r}")
+    return tuple(_pair(where, key, pair) for pair in value)
 
 
 def _material(where: str, key: str, value: str) -> None:
