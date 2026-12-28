@@ -1,0 +1,2713 @@
+{
+ "schema": 1,
+ "generated_by": "scripts/rcwa_benchmark.py",
+ "run_command": "OPENBLAS_NUM_THREADS=1 python scripts/rcwa_benchmark.py --out optics/grating_rcwa.json",
+ "solver": {
+  "name": "grcwa",
+  "primary": "scripts/rcwa1d.py (1D RCWA, this repository)",
+  "version": "0.1.3",
+  "source": "git+https://github.com/weiliangjinca/grcwa.git@c52f10a138f4b2d5c897b7670967813c36af8d9b",
+  "license": "GPL-3.0",
+  "role": "independent cross-check of scripts/rcwa1d.py (the benchmark solver)",
+  "python": "3.12.3",
+  "numpy": "2.5.5",
+  "grcwa_installed": "0.1.3"
+ },
+ "conventions": {
+  "elevation_deg": 60.0,
+  "azimuth_deg": 0.0,
+  "band_nm": [
+   380.0,
+   780.0
+  ],
+  "orders": [
+   1,
+   2,
+   3
+  ],
+  "ladder": [
+   3,
+   5,
+   8,
+   12,
+   16,
+   24,
+   32,
+   48,
+   64,
+   96,
+   128,
+   160,
+   200
+  ],
+  "sweep_cutoff": 160,
+  "grating_matrices": "exact Laurent series of the lamellar grating; s eigenproblem Kx^2 - [eps]; p eigenproblem [eps]^-1 (Kx [eps]^-1 Kx - I) with [1/eps] admittance",
+  "absorption_sign": "both solvers use exp(-i omega t): passive media take n + ik (Im(eps) > 0); optics writes n - ik",
+  "efficiency": "power in the order relative to incident power, at its normal-exit wavelength, zero camera NA",
+  "simple_model": "peak height of optics._oblique's Gaussian per order: (sin(pi m d)/(pi m))^2 * |(n-1)/(n+1)|^2 with the on-grid duty; NA term, visible-area weight and exposure mapping excluded",
+  "brightness": "sum over in-band orders of S(lam) ybar(lam) eta(lam); S = optics.illuminant at 5600 K, ybar = optics.cmf; before exposure or display mapping; a difference within the tie tolerance is a tie",
+  "units": "um for lengths, nm for wavelengths"
+ },
+ "optical_constants": {
+  "SiO2": "Sellmeier fused silica (optics.n_sio2)",
+  "Si3N4": "Sellmeier (optics.n_si3n4)",
+  "Al": "Rakic table, materials._AL, linear interpolation",
+  "Si": "Green table, materials._SI",
+  "dielectrics": "every oxide and nitride film is modelled as one of the two Sellmeier glasses"
+ },
+ "tolerances": {
+  "control_reflectance_abs": 1e-06,
+  "order_efficiency_abs": 0.0001
+ },
+ "control": {
+  "stack": "air / the case's films with the grating layer filled with metal / Si, normal incidence, both polarisations",
+  "runs": [
+   {
+    "process": "gf180mcuD",
+    "wavelength_nm": 380.0,
+    "tmm_reflectance": 0.9395953452707614,
+    "rcwa_s": 0.9395953452707623,
+    "rcwa_p": 0.939595345270762,
+    "rcwa_wrong_sign": 1.0642879459048729,
+    "residual": 8.881784197001252e-16,
+    "residual_wrong_sign": 0.12469260063411147
+   },
+   {
+    "process": "gf180mcuD",
+    "wavelength_nm": 450.0,
+    "tmm_reflectance": 0.9538213476825931,
+    "rcwa_s": 0.9538213476825944,
+    "rcwa_p": 0.9538213476825937,
+    "rcwa_wrong_sign": 1.0484143623222555,
+    "residual": 1.3322676295501878e-15,
+    "residual_wrong_sign": 0.09459301463966241
+   },
+   {
+    "process": "gf180mcuD",
+    "wavelength_nm": 500.0,
+    "tmm_reflectance": 0.9063986911542629,
+    "rcwa_s": 0.9063986911542641,
+    "rcwa_p": 0.9063986911542635,
+    "rcwa_wrong_sign": 1.1032672594954194,
+    "residual": 1.2212453270876722e-15,
+    "residual_wrong_sign": 0.1968685683411565
+   },
+   {
+    "process": "gf180mcuD",
+    "wavelength_nm": 550.0,
+    "tmm_reflectance": 0.9215833092952367,
+    "rcwa_s": 0.9215833092952392,
+    "rcwa_p": 0.92158330929524,
+    "rcwa_wrong_sign": 1.0850890960305333,
+    "residual": 3.3306690738754696e-15,
+    "residual_wrong_sign": 0.1635057867352966
+   },
+   {
+    "process": "gf180mcuD",
+    "wavelength_nm": 600.0,
+    "tmm_reflectance": 0.8740000223620735,
+    "rcwa_s": 0.8740000223620719,
+    "rcwa_p": 0.8740000223620725,
+    "rcwa_wrong_sign": 1.1441647304509204,
+    "residual": 1.6653345369377348e-15,
+    "residual_wrong_sign": 0.27016470808884685
+   },
+   {
+    "process": "gf180mcuD",
+    "wavelength_nm": 650.0,
+    "tmm_reflectance": 0.771807530952047,
+    "rcwa_s": 0.7718075309520477,
+    "rcwa_p": 0.7718075309520475,
+    "rcwa_wrong_sign": 1.295659811412402,
+    "residual": 6.661338147750939e-16,
+    "residual_wrong_sign": 0.523852280460355
+   },
+   {
+    "process": "gf180mcuD",
+    "wavelength_nm": 700.0,
+    "tmm_reflectance": 0.8698333094369314,
+    "rcwa_s": 0.8698333094369343,
+    "rcwa_p": 0.869833309436934,
+    "rcwa_wrong_sign": 1.1496455575463382,
+    "residual": 2.886579864025407e-15,
+    "residual_wrong_sign": 0.27981224810940686
+   },
+   {
+    "process": "gf180mcuD",
+    "wavelength_nm": 780.0,
+    "tmm_reflectance": 0.8581142771672429,
+    "rcwa_s": 0.8581142771672443,
+    "rcwa_p": 0.8581142771672448,
+    "rcwa_wrong_sign": 1.165345952873715,
+    "residual": 1.887379141862766e-15,
+    "residual_wrong_sign": 0.30723167570647203
+   },
+   {
+    "process": "sg13cmos5l",
+    "wavelength_nm": 380.0,
+    "tmm_reflectance": 0.9458003057364166,
+    "rcwa_s": 0.9458003057364164,
+    "rcwa_p": 0.9458003057364163,
+    "rcwa_wrong_sign": 1.0573056425704808,
+    "residual": 3.3306690738754696e-16,
+    "residual_wrong_sign": 0.11150533683406416
+   },
+   {
+    "process": "sg13cmos5l",
+    "wavelength_nm": 450.0,
+    "tmm_reflectance": 0.802074127264258,
+    "rcwa_s": 0.8020741272642583,
+    "rcwa_p": 0.8020741272642581,
+    "rcwa_wrong_sign": 1.2467675567728833,
+    "residual": 3.3306690738754696e-16,
+    "residual_wrong_sign": 0.44469342950862534
+   },
+   {
+    "process": "sg13cmos5l",
+    "wavelength_nm": 500.0,
+    "tmm_reflectance": 0.9466349014605905,
+    "rcwa_s": 0.94663490146059,
+    "rcwa_p": 0.9466349014605905,
+    "rcwa_wrong_sign": 1.0563734745645552,
+    "residual": 4.440892098500626e-16,
+    "residual_wrong_sign": 0.10973857310396473
+   },
+   {
+    "process": "sg13cmos5l",
+    "wavelength_nm": 550.0,
+    "tmm_reflectance": 0.924180663191067,
+    "rcwa_s": 0.9241806631910667,
+    "rcwa_p": 0.9241806631910676,
+    "rcwa_wrong_sign": 1.0820395187096192,
+    "residual": 6.661338147750939e-16,
+    "residual_wrong_sign": 0.15785885551855228
+   },
+   {
+    "process": "sg13cmos5l",
+    "wavelength_nm": 600.0,
+    "tmm_reflectance": 0.9375029667344609,
+    "rcwa_s": 0.9375029667344611,
+    "rcwa_p": 0.9375029667344609,
+    "rcwa_wrong_sign": 1.066663291192806,
+    "residual": 2.220446049250313e-16,
+    "residual_wrong_sign": 0.12916032445834513
+   },
+   {
+    "process": "sg13cmos5l",
+    "wavelength_nm": 650.0,
+    "tmm_reflectance": 0.9112826288475524,
+    "rcwa_s": 0.9112826288475524,
+    "rcwa_p": 0.9112826288475522,
+    "rcwa_wrong_sign": 1.0973543973560034,
+    "residual": 2.220446049250313e-16,
+    "residual_wrong_sign": 0.18607176850845097
+   },
+   {
+    "process": "sg13cmos5l",
+    "wavelength_nm": 700.0,
+    "tmm_reflectance": 0.938182495043284,
+    "rcwa_s": 0.9381824950432849,
+    "rcwa_p": 0.9381824950432849,
+    "rcwa_wrong_sign": 1.0658907038697896,
+    "residual": 8.881784197001252e-16,
+    "residual_wrong_sign": 0.12770820882650558
+   },
+   {
+    "process": "sg13cmos5l",
+    "wavelength_nm": 780.0,
+    "tmm_reflectance": 0.895605032520327,
+    "rcwa_s": 0.8956050325203267,
+    "rcwa_p": 0.8956050325203273,
+    "rcwa_wrong_sign": 1.1165636231251348,
+    "residual": 3.3306690738754696e-16,
+    "residual_wrong_sign": 0.22095859060480783
+   }
+  ],
+  "max_residual": 3.3306690738754696e-15,
+  "pass": true
+ },
+ "cases": [
+  {
+   "id": "gf180mcuD-cyan",
+   "process": "gf180mcuD",
+   "ink": "cyan",
+   "layer": "Metal1",
+   "build": "art/owl/build/gf180_chip_art__owl_140.json",
+   "spec": "art/owl/owl.yaml",
+   "tuning_pitch_um": 0.565,
+   "tuning_order": 1,
+   "spec_duty": 0.5,
+   "pitch_um": 0.5650000000000001,
+   "line_um": 0.28,
+   "stack": {
+    "nitride_nm": 600.0,
+    "oxide_over_grating_nm": 4850.0,
+    "metal_nm": 550.0,
+    "oxide_under_grating_nm": 859.9999999999999,
+    "passivation_oxide_nm": 500.0,
+    "passivation_source": "assumed",
+    "substrate": "Si",
+    "material": "Al"
+   },
+   "orders": [
+    {
+     "m": 1,
+     "wavelength_nm": 489.3043531382079,
+     "in_band": true,
+     "simple_efficiency": 0.09356270802094424,
+     "rcwa": {
+      "s": {
+       "efficiency": 0.015324907951990272,
+       "reflected_total": 0.9296142015868127,
+       "transmitted_into_substrate": 0.04285478571531878,
+       "absorbed": 0.02753101269786848
+      },
+      "p": {
+       "efficiency": 0.16819697715975845,
+       "reflected_total": 0.4669028323133316,
+       "transmitted_into_substrate": 0.2921858346266232,
+       "absorbed": 0.2409113330600453
+      },
+      "unpolarised": {
+       "efficiency": 0.09176094255587436
+      }
+     },
+     "efficiency_difference": {
+      "s": -0.07823780006895396,
+      "p": 0.07463426913881421,
+      "unpolarised": -0.0018017654650698822
+     },
+     "grcwa_p_history": [
+      {
+       "N": 16,
+       "efficiency": 0.0774210759958655
+      },
+      {
+       "N": 32,
+       "efficiency": 0.12563502206713442
+      },
+      {
+       "N": 64,
+       "efficiency": 0.14428713674971935
+      }
+     ],
+     "cross_check_grcwa": {
+      "s": {
+       "rcwa1d": 0.015326868383813384,
+       "grcwa": 0.015326868384033424
+      },
+      "p": {
+       "rcwa1d": 0.16817344082111857,
+       "grcwa": 0.14428713674971935
+      }
+     },
+     "convergence": {
+      "s": {
+       "efficiencies": [
+        0.02427345720900949,
+        0.017823667429154547,
+        0.01620472871718452,
+        0.015583029467683081,
+        0.015436176598364514,
+        0.0153595233219933,
+        0.015340010363612695,
+        0.015329534005046613,
+        0.015326868383813384,
+        0.015325454243789942,
+        0.015325100190611248,
+        0.015324972857502884,
+        0.015324907951990272
+       ],
+       "final_change": 6.490551261208177e-08,
+       "final_change_relative": 4.235295429859491e-06
+      },
+      "p": {
+       "efficiencies": [
+        0.14399104825767944,
+        0.16186407583418477,
+        0.16787605549788437,
+        0.1678371804942047,
+        0.16798659148084097,
+        0.1680971643553576,
+        0.16813182895146558,
+        0.16815994038986853,
+        0.16817344082111857,
+        0.1681865910332402,
+        0.16819137297715336,
+        0.16819400596715722,
+        0.16819697715975845
+       ],
+       "final_change": 2.971192601231021e-06,
+       "final_change_relative": 1.7664958380369072e-05
+      }
+     }
+    },
+    {
+     "m": 2,
+     "wavelength_nm": 244.65217656910394,
+     "in_band": false,
+     "omitted_because": "244.7 nm is below the model's 380-780 nm band (order 2 of a 0.565 um pitch at 60 deg)"
+    },
+    {
+     "m": 3,
+     "wavelength_nm": 163.1014510460693,
+     "in_band": false,
+     "omitted_because": "163.1 nm is below the model's 380-780 nm band (order 3 of a 0.565 um pitch at 60 deg)"
+    }
+   ],
+   "sweep": [
+    {
+     "duty_nominal": 0.3,
+     "line_um": 0.23,
+     "duty": 0.4070796460176991,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": true,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 489.3043531382079,
+       "in_band": true,
+       "simple_efficiency": 0.08583016629676268,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.0040263442776987644,
+         "reflected_total": 0.8784889584863955,
+         "transmitted_into_substrate": 0.060433349160466054,
+         "absorbed": 0.061077692353138424
+        },
+        "p": {
+         "efficiency": 0.17291047514678856,
+         "reflected_total": 0.296804933615899,
+         "transmitted_into_substrate": 0.4451815213550862,
+         "absorbed": 0.2580135450290148
+        },
+        "unpolarised": {
+         "efficiency": 0.08846840971224366
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.08180382201906392,
+        "p": 0.08708030885002588,
+        "unpolarised": 0.0026382434154809814
+       }
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 244.65217656910394,
+       "in_band": false,
+       "omitted_because": "244.7 nm is below the model's 380-780 nm band (order 2 of a 0.565 um pitch at 60 deg)"
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 163.1014510460693,
+       "in_band": false,
+       "omitted_because": "163.1 nm is below the model's 380-780 nm band (order 3 of a 0.565 um pitch at 60 deg)"
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.4,
+     "line_um": 0.23,
+     "duty": 0.4070796460176991,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": true,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 489.3043531382079,
+       "in_band": true,
+       "simple_efficiency": 0.08583016629676268,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.0040263442776987644,
+         "reflected_total": 0.8784889584863955,
+         "transmitted_into_substrate": 0.060433349160466054,
+         "absorbed": 0.061077692353138424
+        },
+        "p": {
+         "efficiency": 0.17291047514678856,
+         "reflected_total": 0.296804933615899,
+         "transmitted_into_substrate": 0.4451815213550862,
+         "absorbed": 0.2580135450290148
+        },
+        "unpolarised": {
+         "efficiency": 0.08846840971224366
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.08180382201906392,
+        "p": 0.08708030885002588,
+        "unpolarised": 0.0026382434154809814
+       }
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 244.65217656910394,
+       "in_band": false,
+       "omitted_because": "244.7 nm is below the model's 380-780 nm band (order 2 of a 0.565 um pitch at 60 deg)"
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 163.1014510460693,
+       "in_band": false,
+       "omitted_because": "163.1 nm is below the model's 380-780 nm band (order 3 of a 0.565 um pitch at 60 deg)"
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.5,
+     "line_um": 0.28500000000000003,
+     "duty": 0.504424778761062,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 489.3043531382079,
+       "in_band": true,
+       "simple_efficiency": 0.09356270802094424,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.018471618691999547,
+         "reflected_total": 0.9281658168992276,
+         "transmitted_into_substrate": 0.04481711989473914,
+         "absorbed": 0.027017063206033247
+        },
+        "p": {
+         "efficiency": 0.16762181980811602,
+         "reflected_total": 0.4802578793090708,
+         "transmitted_into_substrate": 0.2805672872144127,
+         "absorbed": 0.23917483347651647
+        },
+        "unpolarised": {
+         "efficiency": 0.09304671925005778
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.07509108932894469,
+        "p": 0.07405911178717178,
+        "unpolarised": -0.0005159887708864608
+       }
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 244.65217656910394,
+       "in_band": false,
+       "omitted_because": "244.7 nm is below the model's 380-780 nm band (order 2 of a 0.565 um pitch at 60 deg)"
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 163.1014510460693,
+       "in_band": false,
+       "omitted_because": "163.1 nm is below the model's 380-780 nm band (order 3 of a 0.565 um pitch at 60 deg)"
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.6,
+     "line_um": 0.34,
+     "duty": 0.6017699115044247,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": [
+      "min_space"
+     ],
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 489.3043531382079,
+       "in_band": true,
+       "simple_efficiency": 0.08433643635950339,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.10290049261885235,
+         "reflected_total": 0.8765073163151252,
+         "transmitted_into_substrate": 0.07801427058154846,
+         "absorbed": 0.0454784131033263
+        },
+        "p": {
+         "efficiency": 0.12202807185004197,
+         "reflected_total": 0.47696210924160587,
+         "transmitted_into_substrate": 0.2297248088880766,
+         "absorbed": 0.29331308187031757
+        },
+        "unpolarised": {
+         "efficiency": 0.11246428223444715
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.01856405625934897,
+        "p": 0.03769163549053858,
+        "unpolarised": 0.02812784587494377
+       }
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 244.65217656910394,
+       "in_band": false,
+       "omitted_because": "244.7 nm is below the model's 380-780 nm band (order 2 of a 0.565 um pitch at 60 deg)"
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 163.1014510460693,
+       "in_band": false,
+       "omitted_because": "163.1 nm is below the model's 380-780 nm band (order 3 of a 0.565 um pitch at 60 deg)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gf180mcuD-orange",
+   "process": "gf180mcuD",
+   "ink": "orange",
+   "layer": "Metal1",
+   "build": "art/owl/build/gf180_chip_art__owl_140.json",
+   "spec": "art/owl/owl.yaml",
+   "tuning_pitch_um": 0.674,
+   "tuning_order": 1,
+   "spec_duty": 0.5,
+   "pitch_um": 0.675,
+   "line_um": 0.335,
+   "stack": {
+    "nitride_nm": 600.0,
+    "oxide_over_grating_nm": 4850.0,
+    "metal_nm": 550.0,
+    "oxide_under_grating_nm": 859.9999999999999,
+    "passivation_oxide_nm": 500.0,
+    "passivation_source": "assumed",
+    "substrate": "Si",
+    "material": "Al"
+   },
+   "orders": [
+    {
+     "m": 1,
+     "wavelength_nm": 584.567147554496,
+     "in_band": true,
+     "simple_efficiency": 0.09293589028328605,
+     "rcwa": {
+      "s": {
+       "efficiency": 0.11492675354339453,
+       "reflected_total": 0.8659844685350919,
+       "transmitted_into_substrate": 0.05058628507438317,
+       "absorbed": 0.0834292463905249
+      },
+      "p": {
+       "efficiency": 0.10839057084256686,
+       "reflected_total": 0.5406476020941889,
+       "transmitted_into_substrate": 0.23146301453912768,
+       "absorbed": 0.22788938336668338
+      },
+      "unpolarised": {
+       "efficiency": 0.11165866219298069
+      }
+     },
+     "efficiency_difference": {
+      "s": 0.021990863260108476,
+      "p": 0.0154546805592808,
+      "unpolarised": 0.018722771909694638
+     },
+     "grcwa_p_history": [
+      {
+       "N": 16,
+       "efficiency": 0.1471394861352145
+      },
+      {
+       "N": 32,
+       "efficiency": 0.13033745225057525
+      },
+      {
+       "N": 64,
+       "efficiency": 0.12036637235530247
+      }
+     ],
+     "cross_check_grcwa": {
+      "s": {
+       "rcwa1d": 0.11492860640186293,
+       "grcwa": 0.1149286064019949
+      },
+      "p": {
+       "rcwa1d": 0.10832554999760996,
+       "grcwa": 0.12036637235530247
+      }
+     },
+     "convergence": {
+      "s": {
+       "efficiencies": [
+        0.1269568512299064,
+        0.11819654220498209,
+        0.11599214645083145,
+        0.11521712572933741,
+        0.11504514203047397,
+        0.11496144484311577,
+        0.11494148186643514,
+        0.11493116363846137,
+        0.11492860640186293,
+        0.11492726769007977,
+        0.11492693497145147,
+        0.11492681511581203,
+        0.11492675354339453
+       ],
+       "final_change": 6.157241749793485e-08,
+       "final_change_relative": 5.357535612861985e-07
+      },
+      "p": {
+       "efficiencies": [
+        0.12986600908479834,
+        0.11622688810786724,
+        0.10560054131612655,
+        0.1077638132383833,
+        0.10809908305574568,
+        0.1082006955462832,
+        0.10823707594393168,
+        0.10829039662465821,
+        0.10832554999760996,
+        0.10836274138737335,
+        0.10837839137212867,
+        0.10838584178051121,
+        0.10839057084256686
+       ],
+       "final_change": 4.729062055647271e-06,
+       "final_change_relative": 4.3629828857678515e-05
+      }
+     }
+    },
+    {
+     "m": 2,
+     "wavelength_nm": 292.283573777248,
+     "in_band": false,
+     "omitted_because": "292.3 nm is below the model's 380-780 nm band (order 2 of a 0.675 um pitch at 60 deg)"
+    },
+    {
+     "m": 3,
+     "wavelength_nm": 194.85571585149867,
+     "in_band": false,
+     "omitted_because": "194.9 nm is below the model's 380-780 nm band (order 3 of a 0.675 um pitch at 60 deg)"
+    }
+   ],
+   "sweep": [
+    {
+     "duty_nominal": 0.3,
+     "line_um": 0.23,
+     "duty": 0.34074074074074073,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": true,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 584.567147554496,
+       "in_band": true,
+       "simple_efficiency": 0.07155873668507168,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.06714734970710717,
+         "reflected_total": 0.6904531193574942,
+         "transmitted_into_substrate": 0.20432115769669748,
+         "absorbed": 0.10522572294580831
+        },
+        "p": {
+         "efficiency": 0.12506617827748048,
+         "reflected_total": 0.4199652436914786,
+         "transmitted_into_substrate": 0.335806180977845,
+         "absorbed": 0.24422857533067643
+        },
+        "unpolarised": {
+         "efficiency": 0.09610676399229383
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.004411386977964504,
+        "p": 0.053507441592408805,
+        "unpolarised": 0.02454802730722215
+       }
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 292.283573777248,
+       "in_band": false,
+       "omitted_because": "292.3 nm is below the model's 380-780 nm band (order 2 of a 0.675 um pitch at 60 deg)"
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 194.85571585149867,
+       "in_band": false,
+       "omitted_because": "194.9 nm is below the model's 380-780 nm band (order 3 of a 0.675 um pitch at 60 deg)"
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.4,
+     "line_um": 0.27,
+     "duty": 0.4,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 584.567147554496,
+       "in_band": true,
+       "simple_efficiency": 0.08407268416531705,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.07796613738619662,
+         "reflected_total": 0.5554377670861328,
+         "transmitted_into_substrate": 0.218398965074654,
+         "absorbed": 0.2261632678392132
+        },
+        "p": {
+         "efficiency": 0.09479940049673649,
+         "reflected_total": 0.43906078392838926,
+         "transmitted_into_substrate": 0.3344092639316964,
+         "absorbed": 0.22652995213991428
+        },
+        "unpolarised": {
+         "efficiency": 0.08638276894146656
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.006106546779120425,
+        "p": 0.010726716331419445,
+        "unpolarised": 0.0023100847761495097
+       }
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 292.283573777248,
+       "in_band": false,
+       "omitted_because": "292.3 nm is below the model's 380-780 nm band (order 2 of a 0.675 um pitch at 60 deg)"
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 194.85571585149867,
+       "in_band": false,
+       "omitted_because": "194.9 nm is below the model's 380-780 nm band (order 3 of a 0.675 um pitch at 60 deg)"
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.5,
+     "line_um": 0.34,
+     "duty": 0.5037037037037037,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 584.567147554496,
+       "in_band": true,
+       "simple_efficiency": 0.09293589028328605,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.1184394733432411,
+         "reflected_total": 0.8708402138866276,
+         "transmitted_into_substrate": 0.051240932421155856,
+         "absorbed": 0.07791885369221657
+        },
+        "p": {
+         "efficiency": 0.11002562070078194,
+         "reflected_total": 0.5527870510171574,
+         "transmitted_into_substrate": 0.22233442454209734,
+         "absorbed": 0.22487852444074524
+        },
+        "unpolarised": {
+         "efficiency": 0.11423254702201152
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.02550358305995505,
+        "p": 0.017089730417495883,
+        "unpolarised": 0.021296656738725467
+       }
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 292.283573777248,
+       "in_band": false,
+       "omitted_because": "292.3 nm is below the model's 380-780 nm band (order 2 of a 0.675 um pitch at 60 deg)"
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 194.85571585149867,
+       "in_band": false,
+       "omitted_because": "194.9 nm is below the model's 380-780 nm band (order 3 of a 0.675 um pitch at 60 deg)"
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.6,
+     "line_um": 0.405,
+     "duty": 0.6,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 584.567147554496,
+       "in_band": true,
+       "simple_efficiency": 0.08407268416531705,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.10713628248427297,
+         "reflected_total": 0.8763376010131508,
+         "transmitted_into_substrate": 0.06159581545229059,
+         "absorbed": 0.06206658353455857
+        },
+        "p": {
+         "efficiency": 0.14457684085950814,
+         "reflected_total": 0.6721820280597883,
+         "transmitted_into_substrate": 0.15245657179261868,
+         "absorbed": 0.175361400147593
+        },
+        "unpolarised": {
+         "efficiency": 0.12585656167189055
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.023063598318955922,
+        "p": 0.0605041566941911,
+        "unpolarised": 0.0417838775065735
+       }
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 292.283573777248,
+       "in_band": false,
+       "omitted_because": "292.3 nm is below the model's 380-780 nm band (order 2 of a 0.675 um pitch at 60 deg)"
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 194.85571585149867,
+       "in_band": false,
+       "omitted_because": "194.9 nm is below the model's 380-780 nm band (order 3 of a 0.675 um pitch at 60 deg)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gf180mcuD-eyes",
+   "process": "gf180mcuD",
+   "ink": "eyes",
+   "layer": "Metal1",
+   "build": "art/owl/build/gf180_chip_art__owl_140.json",
+   "spec": "art/owl/owl.yaml",
+   "tuning_pitch_um": 0.699,
+   "tuning_order": 1,
+   "spec_duty": 0.5,
+   "pitch_um": 0.7000000000000001,
+   "line_um": 0.35000000000000003,
+   "stack": {
+    "nitride_nm": 600.0,
+    "oxide_over_grating_nm": 4850.0,
+    "metal_nm": 550.0,
+    "oxide_under_grating_nm": 859.9999999999999,
+    "passivation_oxide_nm": 500.0,
+    "passivation_source": "assumed",
+    "substrate": "Si",
+    "material": "Al"
+   },
+   "orders": [
+    {
+     "m": 1,
+     "wavelength_nm": 606.2177826491071,
+     "in_band": true,
+     "simple_efficiency": 0.09275579602340395,
+     "rcwa": {
+      "s": {
+       "efficiency": 0.19587230008973833,
+       "reflected_total": 0.5098774089195115,
+       "transmitted_into_substrate": 0.13711702119311234,
+       "absorbed": 0.3530055698873762
+      },
+      "p": {
+       "efficiency": 0.07482196426421514,
+       "reflected_total": 0.48997885781187434,
+       "transmitted_into_substrate": 0.27757998575186343,
+       "absorbed": 0.23244115643626223
+      },
+      "unpolarised": {
+       "efficiency": 0.13534713217697675
+      }
+     },
+     "efficiency_difference": {
+      "s": 0.10311650406633438,
+      "p": -0.017933831759188806,
+      "unpolarised": 0.0425913361535728
+     },
+     "grcwa_p_history": [
+      {
+       "N": 16,
+       "efficiency": 0.07636835743537401
+      },
+      {
+       "N": 32,
+       "efficiency": 0.07180981954141476
+      },
+      {
+       "N": 64,
+       "efficiency": 0.07471652771745553
+      }
+     ],
+     "cross_check_grcwa": {
+      "s": {
+       "rcwa1d": 0.1958681471861472,
+       "grcwa": 0.1958681471862061
+      },
+      "p": {
+       "rcwa1d": 0.07478373686735539,
+       "grcwa": 0.07471652771745553
+      }
+     },
+     "convergence": {
+      "s": {
+       "efficiencies": [
+        0.18527363912914763,
+        0.19224194980479697,
+        0.19450451324907855,
+        0.1953880301832848,
+        0.19565087791718117,
+        0.1958005766878117,
+        0.19584056900458469,
+        0.19586250593563673,
+        0.1958681471861472,
+        0.19587114251480947,
+        0.19587189078670006,
+        0.19587216072705554,
+        0.19587230008973833
+       ],
+       "final_change": 1.393626827828065e-07,
+       "final_change_relative": 7.11497658009621e-07
+      },
+      "p": {
+       "efficiencies": [
+        0.05724859530886915,
+        0.06693968255555968,
+        0.07813513433020852,
+        0.07570908259600449,
+        0.07504455903108247,
+        0.07475992036488043,
+        0.0747358726064592,
+        0.07476231254905806,
+        0.07478373686735539,
+        0.07480478513169724,
+        0.0748139046001948,
+        0.07481864842965504,
+        0.07482196426421514
+       ],
+       "final_change": 3.315834560105313e-06,
+       "final_change_relative": 4.431632599748743e-05
+      }
+     }
+    },
+    {
+     "m": 2,
+     "wavelength_nm": 303.10889132455355,
+     "in_band": false,
+     "omitted_because": "303.1 nm is below the model's 380-780 nm band (order 2 of a 0.700 um pitch at 60 deg)"
+    },
+    {
+     "m": 3,
+     "wavelength_nm": 202.07259421636903,
+     "in_band": false,
+     "omitted_because": "202.1 nm is below the model's 380-780 nm band (order 3 of a 0.700 um pitch at 60 deg)"
+    }
+   ],
+   "sweep": [
+    {
+     "duty_nominal": 0.3,
+     "line_um": 0.23,
+     "duty": 0.32857142857142857,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": true,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 606.2177826491071,
+       "in_band": true,
+       "simple_efficiency": 0.06835493051081633,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.19523729868911363,
+         "reflected_total": 0.7240516726779913,
+         "transmitted_into_substrate": 0.18390650244675447,
+         "absorbed": 0.09204182487525422
+        },
+        "p": {
+         "efficiency": 0.067864452685091,
+         "reflected_total": 0.32234439118606717,
+         "transmitted_into_substrate": 0.38374588810219296,
+         "absorbed": 0.2939097207117399
+        },
+        "unpolarised": {
+         "efficiency": 0.13155087568710233
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.1268823681782973,
+        "p": -0.0004904778257253245,
+        "unpolarised": 0.063195945176286
+       }
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 303.10889132455355,
+       "in_band": false,
+       "omitted_because": "303.1 nm is below the model's 380-780 nm band (order 2 of a 0.700 um pitch at 60 deg)"
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 202.07259421636903,
+       "in_band": false,
+       "omitted_because": "202.1 nm is below the model's 380-780 nm band (order 3 of a 0.700 um pitch at 60 deg)"
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.4,
+     "line_um": 0.28,
+     "duty": 0.4,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 606.2177826491071,
+       "in_band": true,
+       "simple_efficiency": 0.08389840566655696,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.1877232468504717,
+         "reflected_total": 0.3882477925213298,
+         "transmitted_into_substrate": 0.2901244760408508,
+         "absorbed": 0.3216277314378194
+        },
+        "p": {
+         "efficiency": 0.05808567390749441,
+         "reflected_total": 0.37093785993327844,
+         "transmitted_into_substrate": 0.3852751472812459,
+         "absorbed": 0.24378699278547566
+        },
+        "unpolarised": {
+         "efficiency": 0.12290446037898306
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.10382484118391475,
+        "p": -0.025812731759062547,
+        "unpolarised": 0.0390060547124261
+       }
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 303.10889132455355,
+       "in_band": false,
+       "omitted_because": "303.1 nm is below the model's 380-780 nm band (order 2 of a 0.700 um pitch at 60 deg)"
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 202.07259421636903,
+       "in_band": false,
+       "omitted_because": "202.1 nm is below the model's 380-780 nm band (order 3 of a 0.700 um pitch at 60 deg)"
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.5,
+     "line_um": 0.35000000000000003,
+     "duty": 0.5,
+     "is_committed_geometry": true,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 606.2177826491071,
+       "in_band": true,
+       "simple_efficiency": 0.09275579602340395,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.19587216072705554,
+         "reflected_total": 0.509876094756368,
+         "transmitted_into_substrate": 0.13711704184445578,
+         "absorbed": 0.35300686339917625
+        },
+        "p": {
+         "efficiency": 0.07481864842965504,
+         "reflected_total": 0.48993084069027487,
+         "transmitted_into_substrate": 0.2775495744292093,
+         "absorbed": 0.23251958488051577
+        },
+        "unpolarised": {
+         "efficiency": 0.13534540457835528
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.1031163647036516,
+        "p": -0.01793714759374891,
+        "unpolarised": 0.042589608554951336
+       }
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 303.10889132455355,
+       "in_band": false,
+       "omitted_because": "303.1 nm is below the model's 380-780 nm band (order 2 of a 0.700 um pitch at 60 deg)"
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 202.07259421636903,
+       "in_band": false,
+       "omitted_because": "202.1 nm is below the model's 380-780 nm band (order 3 of a 0.700 um pitch at 60 deg)"
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.6,
+     "line_um": 0.42,
+     "duty": 0.5999999999999999,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 606.2177826491071,
+       "in_band": true,
+       "simple_efficiency": 0.08389840566655699,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.06937875944519913,
+         "reflected_total": 0.6291425829133348,
+         "transmitted_into_substrate": 0.18203066628839368,
+         "absorbed": 0.18882675079827152
+        },
+        "p": {
+         "efficiency": 0.06273909579686023,
+         "reflected_total": 0.553987194077106,
+         "transmitted_into_substrate": 0.2228896282285402,
+         "absorbed": 0.22312317769435386
+        },
+        "unpolarised": {
+         "efficiency": 0.06605892762102968
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.01451964622135786,
+        "p": -0.02115930986969676,
+        "unpolarised": -0.01783947804552731
+       }
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 303.10889132455355,
+       "in_band": false,
+       "omitted_because": "303.1 nm is below the model's 380-780 nm band (order 2 of a 0.700 um pitch at 60 deg)"
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 202.07259421636903,
+       "in_band": false,
+       "omitted_because": "202.1 nm is below the model's 380-780 nm band (order 3 of a 0.700 um pitch at 60 deg)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sg13cmos5l-cyan",
+   "process": "sg13cmos5l",
+   "ink": "cyan",
+   "layer": "Metal2",
+   "build": "art/owl/build/sg13cmos5l_owl.json",
+   "spec": "art/owl/sg13cmos5l.yaml",
+   "tuning_pitch_um": 1.129,
+   "tuning_order": 2,
+   "spec_duty": 0.4,
+   "pitch_um": 1.1300000000000001,
+   "line_um": 0.45,
+   "stack": {
+    "nitride_nm": 400.0,
+    "oxide_over_grating_nm": 6410.0,
+    "metal_nm": 490.0,
+    "oxide_under_grating_nm": 2000.0,
+    "passivation_oxide_nm": 1500.0,
+    "passivation_source": "nominal",
+    "substrate": "Si",
+    "material": "Al"
+   },
+   "orders": [
+    {
+     "m": 1,
+     "wavelength_nm": 978.6087062764158,
+     "in_band": false,
+     "omitted_because": "978.6 nm is above the model's 380-780 nm band (order 1 of a 1.130 um pitch at 60 deg)"
+    },
+    {
+     "m": 2,
+     "wavelength_nm": 489.3043531382079,
+     "in_band": true,
+     "simple_efficiency": 0.008331152458562203,
+     "rcwa": {
+      "s": {
+       "efficiency": 0.0535813121574504,
+       "reflected_total": 0.41487042379149375,
+       "transmitted_into_substrate": 0.4765178848894473,
+       "absorbed": 0.10861169131905896
+      },
+      "p": {
+       "efficiency": 0.016152727413122982,
+       "reflected_total": 0.2476776856069383,
+       "transmitted_into_substrate": 0.5099039919284151,
+       "absorbed": 0.24241832246464667
+      },
+      "unpolarised": {
+       "efficiency": 0.03486701978528669
+      }
+     },
+     "efficiency_difference": {
+      "s": 0.045250159698888195,
+      "p": 0.007821574954560779,
+      "unpolarised": 0.026535867326724485
+     },
+     "grcwa_p_history": [
+      {
+       "N": 16,
+       "efficiency": 0.0006583968588910888
+      },
+      {
+       "N": 32,
+       "efficiency": 0.003315103072137682
+      },
+      {
+       "N": 64,
+       "efficiency": 0.011508522173949655
+      }
+     ],
+     "cross_check_grcwa": {
+      "s": {
+       "rcwa1d": 0.05358486876046297,
+       "grcwa": 0.05358486876048429
+      },
+      "p": {
+       "rcwa1d": 0.01602967553866713,
+       "grcwa": 0.011508522173949655
+      }
+     },
+     "convergence": {
+      "s": {
+       "efficiencies": [
+        0.04969001350782008,
+        0.060204801268081226,
+        0.05617870708930445,
+        0.053997680423550326,
+        0.0538902854621574,
+        0.053657561386598274,
+        0.05360728928573813,
+        0.05358858176577262,
+        0.05358486876046297,
+        0.053582155699251496,
+        0.053581586262626095,
+        0.05358141371956844,
+        0.0535813121574504
+       ],
+       "final_change": 1.0156211804196458e-07,
+       "final_change_relative": 1.8954765001558947e-06
+      },
+      "p": {
+       "efficiencies": [
+        0.02024020969341747,
+        0.008747904325633566,
+        0.016140825587533537,
+        0.015121543402875474,
+        0.015594022177401756,
+        0.015769490145333822,
+        0.0157107947732584,
+        0.015894892017346656,
+        0.01602967553866713,
+        0.01606455490067171,
+        0.016107597868112066,
+        0.016135836843380682,
+        0.016152727413122982
+       ],
+       "final_change": 1.689056974230052e-05,
+       "final_change_relative": 0.0010456791172355259
+      }
+     }
+    },
+    {
+     "m": 3,
+     "wavelength_nm": 326.2029020921386,
+     "in_band": false,
+     "omitted_because": "326.2 nm is below the model's 380-780 nm band (order 3 of a 1.130 um pitch at 60 deg)"
+    }
+   ],
+   "sweep": [
+    {
+     "duty_nominal": 0.3,
+     "line_um": 0.34,
+     "duty": 0.30088495575221236,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 978.6087062764158,
+       "in_band": false,
+       "omitted_because": "978.6 nm is above the model's 380-780 nm band (order 1 of a 1.130 um pitch at 60 deg)"
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 489.3043531382079,
+       "in_band": true,
+       "simple_efficiency": 0.021084109089875847,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.018340794250826242,
+         "reflected_total": 0.6310247625267003,
+         "transmitted_into_substrate": 0.3241517569564173,
+         "absorbed": 0.04482348051688245
+        },
+        "p": {
+         "efficiency": 0.01617880848473526,
+         "reflected_total": 0.3279932379909092,
+         "transmitted_into_substrate": 0.5001145371436742,
+         "absorbed": 0.17189222486541667
+        },
+        "unpolarised": {
+         "efficiency": 0.017259801367780752
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.0027433148390496043,
+        "p": -0.004905300605140585,
+        "unpolarised": -0.0038243077220950945
+       }
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 326.2029020921386,
+       "in_band": false,
+       "omitted_because": "326.2 nm is below the model's 380-780 nm band (order 3 of a 1.130 um pitch at 60 deg)"
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.4,
+     "line_um": 0.45,
+     "duty": 0.3982300884955752,
+     "is_committed_geometry": true,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 978.6087062764158,
+       "in_band": false,
+       "omitted_because": "978.6 nm is above the model's 380-780 nm band (order 1 of a 1.130 um pitch at 60 deg)"
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 489.3043531382079,
+       "in_band": true,
+       "simple_efficiency": 0.008331152458562203,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.05358141371956844,
+         "reflected_total": 0.4148764180344408,
+         "transmitted_into_substrate": 0.47650985453167893,
+         "absorbed": 0.1086137274338802
+        },
+        "p": {
+         "efficiency": 0.016135836843380682,
+         "reflected_total": 0.24765574480419691,
+         "transmitted_into_substrate": 0.5097637029647657,
+         "absorbed": 0.24258055223103736
+        },
+        "unpolarised": {
+         "efficiency": 0.03485862528147456
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.04525026126100624,
+        "p": 0.007804684384818478,
+        "unpolarised": 0.02652747282291236
+       }
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 326.2029020921386,
+       "in_band": false,
+       "omitted_because": "326.2 nm is below the model's 380-780 nm band (order 3 of a 1.130 um pitch at 60 deg)"
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.5,
+     "line_um": 0.5650000000000001,
+     "duty": 0.5,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": [
+      "min_space"
+     ],
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 978.6087062764158,
+       "in_band": false,
+       "omitted_because": "978.6 nm is above the model's 380-780 nm band (order 1 of a 1.130 um pitch at 60 deg)"
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 489.3043531382079,
+       "in_band": true,
+       "simple_efficiency": 3.508717624983604e-34,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.01287891728333931,
+         "reflected_total": 0.6550415543931193,
+         "transmitted_into_substrate": 0.283781870871229,
+         "absorbed": 0.06117657473565169
+        },
+        "p": {
+         "efficiency": 0.003425817791408305,
+         "reflected_total": 0.48763574814792154,
+         "transmitted_into_substrate": 0.24838561451704566,
+         "absorbed": 0.2639786373350328
+        },
+        "unpolarised": {
+         "efficiency": 0.008152367537373808
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.01287891728333931,
+        "p": 0.003425817791408305,
+        "unpolarised": 0.008152367537373808
+       }
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 326.2029020921386,
+       "in_band": false,
+       "omitted_because": "326.2 nm is below the model's 380-780 nm band (order 3 of a 1.130 um pitch at 60 deg)"
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.6,
+     "line_um": 0.68,
+     "duty": 0.6017699115044247,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": [
+      "min_space"
+     ],
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 978.6087062764158,
+       "in_band": false,
+       "omitted_because": "978.6 nm is above the model's 380-780 nm band (order 1 of a 1.130 um pitch at 60 deg)"
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 489.3043531382079,
+       "in_band": true,
+       "simple_efficiency": 0.008331152458562188,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.013170024220246376,
+         "reflected_total": 0.5995787165560563,
+         "transmitted_into_substrate": 0.3198841019534871,
+         "absorbed": 0.08053718149045658
+        },
+        "p": {
+         "efficiency": 0.016192037898151615,
+         "reflected_total": 0.561618631564549,
+         "transmitted_into_substrate": 0.11960579100198225,
+         "absorbed": 0.3187755774334687
+        },
+        "unpolarised": {
+         "efficiency": 0.014681031059198995
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.004838871761684188,
+        "p": 0.007860885439589427,
+        "unpolarised": 0.006349878600636807
+       }
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 326.2029020921386,
+       "in_band": false,
+       "omitted_because": "326.2 nm is below the model's 380-780 nm band (order 3 of a 1.130 um pitch at 60 deg)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sg13cmos5l-orange",
+   "process": "sg13cmos5l",
+   "ink": "orange",
+   "layer": "Metal2",
+   "build": "art/owl/build/sg13cmos5l_owl.json",
+   "spec": "art/owl/sg13cmos5l.yaml",
+   "tuning_pitch_um": 1.349,
+   "tuning_order": 2,
+   "spec_duty": 0.4,
+   "pitch_um": 1.35,
+   "line_um": 0.54,
+   "stack": {
+    "nitride_nm": 400.0,
+    "oxide_over_grating_nm": 6410.0,
+    "metal_nm": 490.0,
+    "oxide_under_grating_nm": 2000.0,
+    "passivation_oxide_nm": 1500.0,
+    "passivation_source": "nominal",
+    "substrate": "Si",
+    "material": "Al"
+   },
+   "orders": [
+    {
+     "m": 1,
+     "wavelength_nm": 1169.134295108992,
+     "in_band": false,
+     "omitted_because": "1169.1 nm is above the model's 380-780 nm band (order 1 of a 1.350 um pitch at 60 deg)"
+    },
+    {
+     "m": 2,
+     "wavelength_nm": 584.567147554496,
+     "in_band": true,
+     "simple_efficiency": 0.00802822695642901,
+     "rcwa": {
+      "s": {
+       "efficiency": 0.01295356691175838,
+       "reflected_total": 0.7685713793461592,
+       "transmitted_into_substrate": 0.11714693007720162,
+       "absorbed": 0.11428169057663923
+      },
+      "p": {
+       "efficiency": 0.024495470767230368,
+       "reflected_total": 0.13057920130887343,
+       "transmitted_into_substrate": 0.6823841129690134,
+       "absorbed": 0.18703668572211318
+      },
+      "unpolarised": {
+       "efficiency": 0.018724518839494372
+      }
+     },
+     "efficiency_difference": {
+      "s": 0.00492533995532937,
+      "p": 0.016467243810801356,
+      "unpolarised": 0.010696291883065362
+     },
+     "grcwa_p_history": [
+      {
+       "N": 16,
+       "efficiency": 0.004028500001632722
+      },
+      {
+       "N": 32,
+       "efficiency": 0.017359843533473154
+      },
+      {
+       "N": 64,
+       "efficiency": 0.021001350568322117
+      }
+     ],
+     "cross_check_grcwa": {
+      "s": {
+       "rcwa1d": 0.012934259579421702,
+       "grcwa": 0.01293425957941523
+      },
+      "p": {
+       "rcwa1d": 0.024510448470861097,
+       "grcwa": 0.021001350568322117
+      }
+     },
+     "convergence": {
+      "s": {
+       "efficiencies": [
+        0.007800909717663046,
+        0.001173308257442844,
+        0.00947240939019889,
+        0.01133129799470402,
+        0.012130127096053822,
+        0.012648207074150958,
+        0.012810322106869361,
+        0.012908705269717088,
+        0.012934259579421702,
+        0.012948097934601534,
+        0.012951597241529984,
+        0.012952889912576947,
+        0.01295356691175838
+       ],
+       "final_change": 6.769991814335741e-07,
+       "final_change_relative": 5.226353374675817e-05
+      },
+      "p": {
+       "efficiencies": [
+        0.02179581460058453,
+        0.02174176187183645,
+        0.02491714443443171,
+        0.026711446808914626,
+        0.02458042732019864,
+        0.024807002945491066,
+        0.024635705879896077,
+        0.024494151909364256,
+        0.024510448470861097,
+        0.02450718248719283,
+        0.024499365742365886,
+        0.024492253383171576,
+        0.024495470767230368
+       ],
+       "final_change": 3.217384058791517e-06,
+       "final_change_relative": 0.00013134607982695642
+      }
+     }
+    },
+    {
+     "m": 3,
+     "wavelength_nm": 389.71143170299734,
+     "in_band": true,
+     "simple_efficiency": 0.003602157766834459,
+     "rcwa": {
+      "s": {
+       "efficiency": 0.004086676462052398,
+       "reflected_total": 0.8137086708587191,
+       "transmitted_into_substrate": 0.1325768322085536,
+       "absorbed": 0.053714496932727285
+      },
+      "p": {
+       "efficiency": 0.011714220350249972,
+       "reflected_total": 0.32100327365060044,
+       "transmitted_into_substrate": 0.4937279516929406,
+       "absorbed": 0.18526877465645897
+      },
+      "unpolarised": {
+       "efficiency": 0.007900448406151185
+      }
+     },
+     "efficiency_difference": {
+      "s": 0.00048451869521793896,
+      "p": 0.008112062583415514,
+      "unpolarised": 0.004298290639316726
+     },
+     "grcwa_p_history": [
+      {
+       "N": 16,
+       "efficiency": 0.0005353964780496299
+      },
+      {
+       "N": 32,
+       "efficiency": 0.014294982767330825
+      },
+      {
+       "N": 64,
+       "efficiency": 0.01474562342638185
+      }
+     ],
+     "cross_check_grcwa": {
+      "s": {
+       "rcwa1d": 0.004087718677971467,
+       "grcwa": 0.004087718677971924
+      },
+      "p": {
+       "rcwa1d": 0.011519569138899339,
+       "grcwa": 0.01474562342638185
+      }
+     },
+     "convergence": {
+      "s": {
+       "efficiencies": [
+        0.01181591692884091,
+        0.009020697373065292,
+        0.0040103286004843945,
+        0.004182684040042036,
+        0.004133152454296386,
+        0.00410707631722283,
+        0.004096368937201136,
+        0.0040892641077848,
+        0.004087718677971467,
+        0.004086962351648905,
+        0.004086782130338206,
+        0.004086713070216213,
+        0.004086676462052398
+       ],
+       "final_change": 3.660816381458043e-08,
+       "final_change_relative": 8.957930522396967e-06
+      },
+      "p": {
+       "efficiencies": [
+        0.007428997483276135,
+        0.01543814053944034,
+        0.0033163981938390645,
+        0.009537079490994112,
+        0.008737358546105882,
+        0.010249669791606304,
+        0.011038343252485603,
+        0.011480427403026882,
+        0.011519569138899339,
+        0.011620556119199255,
+        0.011663342490026743,
+        0.011700926791093653,
+        0.011714220350249972
+       ],
+       "final_change": 1.3293559156319495e-05,
+       "final_change_relative": 0.001134822357685616
+      }
+     }
+    }
+   ],
+   "sweep": [
+    {
+     "duty_nominal": 0.3,
+     "line_um": 0.405,
+     "duty": 0.3,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 1169.134295108992,
+       "in_band": false,
+       "omitted_because": "1169.1 nm is above the model's 380-780 nm band (order 1 of a 1.350 um pitch at 60 deg)"
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 584.567147554496,
+       "in_band": true,
+       "simple_efficiency": 0.02101817104132926,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.002211387281437995,
+         "reflected_total": 0.7891405354009131,
+         "transmitted_into_substrate": 0.16883227576426052,
+         "absorbed": 0.04202718883482637
+        },
+        "p": {
+         "efficiency": 0.03933709384445591,
+         "reflected_total": 0.20844375263047016,
+         "transmitted_into_substrate": 0.6496203396781469,
+         "absorbed": 0.14193590769138298
+        },
+        "unpolarised": {
+         "efficiency": 0.020774240562946952
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.01880678375989127,
+        "p": 0.01831892280312665,
+        "unpolarised": -0.0002439304783823093
+       }
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 389.71143170299734,
+       "in_band": true,
+       "simple_efficiency": 0.0009956119201851618,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.0004633867833036068,
+         "reflected_total": 0.7234479549170025,
+         "transmitted_into_substrate": 0.2191109304423875,
+         "absorbed": 0.05744111464060997
+        },
+        "p": {
+         "efficiency": 0.00276032957088563,
+         "reflected_total": 0.307564583259883,
+         "transmitted_into_substrate": 0.5304985432432283,
+         "absorbed": 0.16193687349688868
+        },
+        "unpolarised": {
+         "efficiency": 0.0016118581770946186
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.000532225136881555,
+        "p": 0.0017647176507004684,
+        "unpolarised": 0.0006162462569094568
+       }
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.4,
+     "line_um": 0.54,
+     "duty": 0.4,
+     "is_committed_geometry": true,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 1169.134295108992,
+       "in_band": false,
+       "omitted_because": "1169.1 nm is above the model's 380-780 nm band (order 1 of a 1.350 um pitch at 60 deg)"
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 584.567147554496,
+       "in_band": true,
+       "simple_efficiency": 0.00802822695642901,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.012952889912576947,
+         "reflected_total": 0.7685719780115627,
+         "transmitted_into_substrate": 0.11714608033334907,
+         "absorbed": 0.11428194165508819
+        },
+        "p": {
+         "efficiency": 0.024492253383171576,
+         "reflected_total": 0.13057474843361194,
+         "transmitted_into_substrate": 0.6823095062795832,
+         "absorbed": 0.18711574528680486
+        },
+        "unpolarised": {
+         "efficiency": 0.01872257164787426
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.004924662956147937,
+        "p": 0.016464026426742565,
+        "unpolarised": 0.010694344691445251
+       }
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 389.71143170299734,
+       "in_band": true,
+       "simple_efficiency": 0.003602157766834459,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.004086713070216213,
+         "reflected_total": 0.8137023955687002,
+         "transmitted_into_substrate": 0.13257926767887313,
+         "absorbed": 0.05371833675242671
+        },
+        "p": {
+         "efficiency": 0.011700926791093653,
+         "reflected_total": 0.3209446575552522,
+         "transmitted_into_substrate": 0.49372285233051816,
+         "absorbed": 0.1853324901142297
+        },
+        "unpolarised": {
+         "efficiency": 0.007893819930654933
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.00048455530338175354,
+        "p": 0.008098769024259194,
+        "unpolarised": 0.0042916621638204745
+       }
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.5,
+     "line_um": 0.675,
+     "duty": 0.5,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 1169.134295108992,
+       "in_band": false,
+       "omitted_because": "1169.1 nm is above the model's 380-780 nm band (order 1 of a 1.350 um pitch at 60 deg)"
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 584.567147554496,
+       "in_band": true,
+       "simple_efficiency": 3.4850095638582204e-34,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.006022480460464661,
+         "reflected_total": 0.8205631849508077,
+         "transmitted_into_substrate": 0.11418392801600287,
+         "absorbed": 0.06525288703318942
+        },
+        "p": {
+         "efficiency": 0.005452179886982577,
+         "reflected_total": 0.34100784641354986,
+         "transmitted_into_substrate": 0.4658740915285048,
+         "absorbed": 0.19311806205794535
+        },
+        "unpolarised": {
+         "efficiency": 0.005737330173723619
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.006022480460464661,
+        "p": 0.005452179886982577,
+        "unpolarised": 0.005737330173723619
+       }
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 389.71143170299734,
+       "in_band": true,
+       "simple_efficiency": 0.010426183386597199,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.0031075333171516496,
+         "reflected_total": 0.8650314014125655,
+         "transmitted_into_substrate": 0.08034333049293126,
+         "absorbed": 0.05462526809450323
+        },
+        "p": {
+         "efficiency": 0.014731520382671375,
+         "reflected_total": 0.35591316459008154,
+         "transmitted_into_substrate": 0.429121439520005,
+         "absorbed": 0.21496539588991354
+        },
+        "unpolarised": {
+         "efficiency": 0.008919526849911513
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.0073186500694455495,
+        "p": 0.004305336996074176,
+        "unpolarised": -0.0015066565366856858
+       }
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.6,
+     "line_um": 0.81,
+     "duty": 0.6,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": [
+      "min_space"
+     ],
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 1169.134295108992,
+       "in_band": false,
+       "omitted_because": "1169.1 nm is above the model's 380-780 nm band (order 1 of a 1.350 um pitch at 60 deg)"
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 584.567147554496,
+       "in_band": true,
+       "simple_efficiency": 0.008028226956429005,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.006977628276208473,
+         "reflected_total": 0.8969902993829444,
+         "transmitted_into_substrate": 0.03891352460882488,
+         "absorbed": 0.06409617600823073
+        },
+        "p": {
+         "efficiency": 0.006302212959423984,
+         "reflected_total": 0.2717251793105129,
+         "transmitted_into_substrate": 0.5361695317813385,
+         "absorbed": 0.1921052889081486
+        },
+        "unpolarised": {
+         "efficiency": 0.006639920617816228
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.0010505986802205316,
+        "p": -0.0017260139970050213,
+        "unpolarised": -0.0013883063386127764
+       }
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 389.71143170299734,
+       "in_band": true,
+       "simple_efficiency": 0.003602157766834463,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.0014745390941397212,
+         "reflected_total": 0.8850632393098712,
+         "transmitted_into_substrate": 0.06256671617863521,
+         "absorbed": 0.0523700445114936
+        },
+        "p": {
+         "efficiency": 0.01876116157705264,
+         "reflected_total": 0.395147100078015,
+         "transmitted_into_substrate": 0.36499489279914,
+         "absorbed": 0.239858007122845
+        },
+        "unpolarised": {
+         "efficiency": 0.01011785033559618
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.002127618672694742,
+        "p": 0.015159003810218178,
+        "unpolarised": 0.006515692568761717
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sg13cmos5l-eyes",
+   "process": "sg13cmos5l",
+   "ink": "eyes",
+   "layer": "Metal2",
+   "build": "art/owl/build/sg13cmos5l_owl.json",
+   "spec": "art/owl/sg13cmos5l.yaml",
+   "tuning_pitch_um": 1.397,
+   "tuning_order": 2,
+   "spec_duty": 0.4,
+   "pitch_um": 1.395,
+   "line_um": 0.56,
+   "stack": {
+    "nitride_nm": 400.0,
+    "oxide_over_grating_nm": 6410.0,
+    "metal_nm": 490.0,
+    "oxide_under_grating_nm": 2000.0,
+    "passivation_oxide_nm": 1500.0,
+    "passivation_source": "nominal",
+    "substrate": "Si",
+    "material": "Al"
+   },
+   "orders": [
+    {
+     "m": 1,
+     "wavelength_nm": 1208.1054382792918,
+     "in_band": false,
+     "omitted_because": "1208.1 nm is above the model's 380-780 nm band (order 1 of a 1.395 um pitch at 60 deg)"
+    },
+    {
+     "m": 2,
+     "wavelength_nm": 604.0527191396459,
+     "in_band": true,
+     "simple_efficiency": 0.007814943445596714,
+     "rcwa": {
+      "s": {
+       "efficiency": 0.03408493296826289,
+       "reflected_total": 0.41002046296090344,
+       "transmitted_into_substrate": 0.4686301555641947,
+       "absorbed": 0.12134938147490187
+      },
+      "p": {
+       "efficiency": 0.0028255433914815254,
+       "reflected_total": 0.2100383929984363,
+       "transmitted_into_substrate": 0.6298890436773543,
+       "absorbed": 0.16007256332420938
+      },
+      "unpolarised": {
+       "efficiency": 0.01845523817987221
+      }
+     },
+     "efficiency_difference": {
+      "s": 0.026269989522666178,
+      "p": -0.004989400054115188,
+      "unpolarised": 0.010640294734275496
+     },
+     "grcwa_p_history": [
+      {
+       "N": 16,
+       "efficiency": 0.0029914903135464114
+      },
+      {
+       "N": 32,
+       "efficiency": 0.0015780434477784017
+      },
+      {
+       "N": 64,
+       "efficiency": 0.00241471871496445
+      }
+     ],
+     "cross_check_grcwa": {
+      "s": {
+       "rcwa1d": 0.03407781185973494,
+       "grcwa": 0.03407781185974158
+      },
+      "p": {
+       "rcwa1d": 0.002811035944400014,
+       "grcwa": 0.00241471871496445
+      }
+     },
+     "convergence": {
+      "s": {
+       "efficiencies": [
+        0.030853576551333337,
+        0.029234254107920892,
+        0.033117859412100874,
+        0.033663242707475144,
+        0.033857148080140335,
+        0.03397975781454358,
+        0.034031970520925575,
+        0.03406959042016126,
+        0.03407781185973494,
+        0.03408295537408201,
+        0.034084215777858105,
+        0.03408467782199775,
+        0.03408493296826289
+       ],
+       "final_change": 2.5514626514344663e-07,
+       "final_change_relative": 7.48560266734331e-06
+      },
+      "p": {
+       "efficiencies": [
+        0.0002911672087630565,
+        0.004110040347250436,
+        0.002010538040756832,
+        0.0028352511295533737,
+        0.0024001507874637793,
+        0.0026486451192473683,
+        0.00277095619001453,
+        0.0027986641483574047,
+        0.002811035944400014,
+        0.0028197749518468775,
+        0.0028220253458315575,
+        0.002823390618596184,
+        0.0028255433914815254
+       ],
+       "final_change": 2.152772885341287e-06,
+       "final_change_relative": 0.0007618969476212918
+      }
+     }
+    },
+    {
+     "m": 3,
+     "wavelength_nm": 402.7018127597639,
+     "in_band": true,
+     "simple_efficiency": 0.0037356183841479084,
+     "rcwa": {
+      "s": {
+       "efficiency": 0.0026010702182792784,
+       "reflected_total": 0.54414993372688,
+       "transmitted_into_substrate": 0.38320220160081975,
+       "absorbed": 0.07264786467230022
+      },
+      "p": {
+       "efficiency": 0.00950812451950068,
+       "reflected_total": 0.23294246772127114,
+       "transmitted_into_substrate": 0.5380628471195372,
+       "absorbed": 0.22899468515919164
+      },
+      "unpolarised": {
+       "efficiency": 0.006054597368889979
+      }
+     },
+     "efficiency_difference": {
+      "s": -0.00113454816586863,
+      "p": 0.005772506135352772,
+      "unpolarised": 0.002318978984742071
+     },
+     "grcwa_p_history": [
+      {
+       "N": 16,
+       "efficiency": 0.01302617576050495
+      },
+      {
+       "N": 32,
+       "efficiency": 0.009028839916709335
+      },
+      {
+       "N": 64,
+       "efficiency": 0.011397558190543581
+      }
+     ],
+     "cross_check_grcwa": {
+      "s": {
+       "rcwa1d": 0.002596301087913706,
+       "grcwa": 0.0025963010879082055
+      },
+      "p": {
+       "rcwa1d": 0.009526593166924604,
+       "grcwa": 0.011397558190543581
+      }
+     },
+     "convergence": {
+      "s": {
+       "efficiencies": [
+        0.07561750788313114,
+        0.01485588062397994,
+        0.0027399417591339194,
+        0.002159763117674321,
+        0.0023710384664402304,
+        0.0025216175370130498,
+        0.0025648487810390874,
+        0.0025896671398731763,
+        0.002596301087913706,
+        0.002599728117112187,
+        0.0026005935972369908,
+        0.0026009078005519146,
+        0.0026010702182792784
+       ],
+       "final_change": 1.624177273637159e-07,
+       "final_change_relative": 6.244265388235552e-05
+      },
+      "p": {
+       "efficiencies": [
+        0.006571217605595345,
+        0.003525227092965153,
+        0.005776596031505533,
+        0.007996447904461941,
+        0.009901670256047837,
+        0.009814047078317453,
+        0.009533287862497576,
+        0.009342711206700735,
+        0.009526593166924604,
+        0.00951217605343317,
+        0.00950264884761212,
+        0.009497607038019903,
+        0.00950812451950068
+       ],
+       "final_change": 1.0517481480776941e-05,
+       "final_change_relative": 0.0011061573141165875
+      }
+     }
+    }
+   ],
+   "sweep": [
+    {
+     "duty_nominal": 0.3,
+     "line_um": 0.42,
+     "duty": 0.3010752688172043,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 1208.1054382792918,
+       "in_band": false,
+       "omitted_because": "1208.1 nm is above the model's 380-780 nm band (order 1 of a 1.395 um pitch at 60 deg)"
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 604.0527191396459,
+       "in_band": true,
+       "simple_efficiency": 0.020885488739288628,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.01954726214169509,
+         "reflected_total": 0.5931630445737067,
+         "transmitted_into_substrate": 0.3662529619395619,
+         "absorbed": 0.04058399348673136
+        },
+        "p": {
+         "efficiency": 0.004404780277648849,
+         "reflected_total": 0.21510857047895776,
+         "transmitted_into_substrate": 0.6548205494831624,
+         "absorbed": 0.13007088003787992
+        },
+        "unpolarised": {
+         "efficiency": 0.011976021209671969
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.0013382265975935385,
+        "p": -0.01648070846163978,
+        "unpolarised": -0.008909467529616659
+       }
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 402.7018127597639,
+       "in_band": true,
+       "simple_efficiency": 0.0009341022990263764,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.008176658205428384,
+         "reflected_total": 0.6442696509072778,
+         "transmitted_into_substrate": 0.316779604633588,
+         "absorbed": 0.03895074445913416
+        },
+        "p": {
+         "efficiency": 0.03421203731823218,
+         "reflected_total": 0.18864892121989837,
+         "transmitted_into_substrate": 0.5935408260451738,
+         "absorbed": 0.21781025273492782
+        },
+        "unpolarised": {
+         "efficiency": 0.02119434776183028
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.007242555906402008,
+        "p": 0.0332779350192058,
+        "unpolarised": 0.020260245462803906
+       }
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.4,
+     "line_um": 0.56,
+     "duty": 0.4014336917562724,
+     "is_committed_geometry": true,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 1208.1054382792918,
+       "in_band": false,
+       "omitted_because": "1208.1 nm is above the model's 380-780 nm band (order 1 of a 1.395 um pitch at 60 deg)"
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 604.0527191396459,
+       "in_band": true,
+       "simple_efficiency": 0.007814943445596714,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.03408467782199775,
+         "reflected_total": 0.4100143900623851,
+         "transmitted_into_substrate": 0.46862653219513617,
+         "absorbed": 0.12135907774247867
+        },
+        "p": {
+         "efficiency": 0.002823390618596184,
+         "reflected_total": 0.21001435159529336,
+         "transmitted_into_substrate": 0.6298389697206496,
+         "absorbed": 0.16014667868405708
+        },
+        "unpolarised": {
+         "efficiency": 0.018454034220296966
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.026269734376401035,
+        "p": -0.0049915528270005295,
+        "unpolarised": 0.010639090774700252
+       }
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 402.7018127597639,
+       "in_band": true,
+       "simple_efficiency": 0.0037356183841479084,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.0026009078005519146,
+         "reflected_total": 0.5441477855386079,
+         "transmitted_into_substrate": 0.38320140793246205,
+         "absorbed": 0.07265080652893008
+        },
+        "p": {
+         "efficiency": 0.009497607038019903,
+         "reflected_total": 0.23283590733482687,
+         "transmitted_into_substrate": 0.5380156407440693,
+         "absorbed": 0.2291484519211039
+        },
+        "unpolarised": {
+         "efficiency": 0.006049257419285909
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.0011347105835959937,
+        "p": 0.005761988653871995,
+        "unpolarised": 0.0023136390351380003
+       }
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.5,
+     "line_um": 0.7000000000000001,
+     "duty": 0.5017921146953406,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": null,
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 1208.1054382792918,
+       "in_band": false,
+       "omitted_because": "1208.1 nm is above the model's 380-780 nm band (order 1 of a 1.395 um pitch at 60 deg)"
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 604.0527191396459,
+       "in_band": true,
+       "simple_efficiency": 2.9405843752784532e-06,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.002950722175099016,
+         "reflected_total": 0.48975175822436035,
+         "transmitted_into_substrate": 0.424546675224579,
+         "absorbed": 0.08570156655106065
+        },
+        "p": {
+         "efficiency": 0.0077645862761497805,
+         "reflected_total": 0.3432199026420702,
+         "transmitted_into_substrate": 0.45686231380204084,
+         "absorbed": 0.19991778355588902
+        },
+        "unpolarised": {
+         "efficiency": 0.005357654225624398
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.0029477815907237373,
+        "p": 0.0077616456917745024,
+        "unpolarised": 0.00535471364124912
+       }
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 402.7018127597639,
+       "in_band": true,
+       "simple_efficiency": 0.010420149197231778,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.017105167488454646,
+         "reflected_total": 0.4372214933952046,
+         "transmitted_into_substrate": 0.4273703206822436,
+         "absorbed": 0.13540818592255183
+        },
+        "p": {
+         "efficiency": 0.024481670993997035,
+         "reflected_total": 0.3709779132898635,
+         "transmitted_into_substrate": 0.3845872076240635,
+         "absorbed": 0.24443487908607298
+        },
+        "unpolarised": {
+         "efficiency": 0.02079341924122584
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.006685018291222868,
+        "p": 0.014061521796765257,
+        "unpolarised": 0.01037327004399406
+       }
+      }
+     ]
+    },
+    {
+     "duty_nominal": 0.6,
+     "line_um": 0.835,
+     "duty": 0.5985663082437276,
+     "is_committed_geometry": false,
+     "width_clamped_to_min_width": false,
+     "rule_violation": [
+      "min_space"
+     ],
+     "orders": [
+      {
+       "m": 1,
+       "wavelength_nm": 1208.1054382792918,
+       "in_band": false,
+       "omitted_because": "1208.1 nm is above the model's 380-780 nm band (order 1 of a 1.395 um pitch at 60 deg)"
+      },
+      {
+       "m": 2,
+       "wavelength_nm": 604.0527191396459,
+       "in_band": true,
+       "simple_efficiency": 0.007814943445596708,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.10505191278998906,
+         "reflected_total": 0.3988927621191697,
+         "transmitted_into_substrate": 0.44930894150424006,
+         "absorbed": 0.15179829637659026
+        },
+        "p": {
+         "efficiency": 0.02681440744527659,
+         "reflected_total": 0.3181413909732579,
+         "transmitted_into_substrate": 0.48498410894278515,
+         "absorbed": 0.19687450008395696
+        },
+        "unpolarised": {
+         "efficiency": 0.06593316011763282
+        }
+       },
+       "efficiency_difference": {
+        "s": 0.09723696934439235,
+        "p": 0.01899946399967988,
+        "unpolarised": 0.058118216672036115
+       }
+      },
+      {
+       "m": 3,
+       "wavelength_nm": 402.7018127597639,
+       "in_band": true,
+       "simple_efficiency": 0.0037356183841479084,
+       "rcwa": {
+        "s": {
+         "efficiency": 0.0012760996295651974,
+         "reflected_total": 0.18919671707470315,
+         "transmitted_into_substrate": 0.5989130424565805,
+         "absorbed": 0.2118902404687164
+        },
+        "p": {
+         "efficiency": 0.0274719725412238,
+         "reflected_total": 0.3743849086873926,
+         "transmitted_into_substrate": 0.3427360584933665,
+         "absorbed": 0.28287903281924087
+        },
+        "unpolarised": {
+         "efficiency": 0.014374036085394499
+        }
+       },
+       "efficiency_difference": {
+        "s": -0.002459518754582711,
+        "p": 0.02373635415707589,
+        "unpolarised": 0.01063841770124659
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "brightness": {
+  "gf180mcuD": {
+   "simple": {
+    "values": {
+     "cyan": 0.019480929204866448,
+     "orange": 0.07521009754309375,
+     "eyes": 0.04900121534218028
+    },
+    "ranking": [
+     "orange",
+     "eyes",
+     "cyan"
+    ],
+    "ties": [],
+    "tie_tolerance": 5.152543719113403e-05
+   },
+   "s": {
+    "values": {
+     "cyan": 0.0031908380293672956,
+     "orange": 0.09300661260103413,
+     "eyes": 0.10347580601694888
+    },
+    "ranking": [
+     "eyes",
+     "orange",
+     "cyan"
+    ],
+    "ties": [],
+    "tie_tolerance": 5.152543719113403e-05
+   },
+   "p": {
+    "values": {
+     "cyan": 0.03502072004786684,
+     "orange": 0.08771708519681728,
+     "eyes": 0.039527095237376145
+    },
+    "ranking": [
+     "orange",
+     "eyes",
+     "cyan"
+    ],
+    "ties": [],
+    "tie_tolerance": 5.152543719113403e-05
+   },
+   "unpolarised": {
+    "values": {
+     "cyan": 0.019105779038617068,
+     "orange": 0.0903618488989257,
+     "eyes": 0.07150145062716251
+    },
+    "ranking": [
+     "orange",
+     "eyes",
+     "cyan"
+    ],
+    "ties": [],
+    "tie_tolerance": 5.152543719113403e-05
+   }
+  },
+  "sg13cmos5l": {
+   "simple": {
+    "values": {
+     "cyan": 0.0017346504250803473,
+     "orange": 0.006498648429861377,
+     "eyes": 0.004361185276012406
+    },
+    "ranking": [
+     "orange",
+     "eyes",
+     "cyan"
+    ],
+    "ties": [],
+    "tie_tolerance": 5.255687384815536e-05
+   },
+   "s": {
+    "values": {
+     "cyan": 0.011156301168725053,
+     "orange": 0.010484794192927138,
+     "eyes": 0.019002769321872382
+    },
+    "ranking": [
+     "eyes",
+     "cyan",
+     "orange"
+    ],
+    "ties": [],
+    "tie_tolerance": 5.255687384815536e-05
+   },
+   "p": {
+    "values": {
+     "cyan": 0.003363200423080045,
+     "orange": 0.019828802084461087,
+     "eyes": 0.0015878798860901877
+    },
+    "ranking": [
+     "orange",
+     "cyan",
+     "eyes"
+    ],
+    "ties": [],
+    "tie_tolerance": 5.255687384815536e-05
+   },
+   "unpolarised": {
+    "values": {
+     "cyan": 0.007259750795902549,
+     "orange": 0.015156798138694109,
+     "eyes": 0.010295324603981285
+    },
+    "ranking": [
+     "orange",
+     "eyes",
+     "cyan"
+    ],
+    "ties": [],
+    "tie_tolerance": 5.255687384815536e-05
+   }
+  }
+ },
+ "converged": true,
+ "cross_check_max_abs_difference": 0.023886304071399217,
+ "energy_conservation_passive": true,
+ "energy_check": {
+  "structure": "air / SiO2 lines (duty 0.5) in air, 0.3 um, 0.8 um pitch / SiO2, 550 nm, 60 deg",
+  "cutoff": 32,
+  "results": {
+   "s": {
+    "reflected": 0.14421628441441325,
+    "transmitted": 0.855783715585589,
+    "R_plus_T_minus_1": 2.220446049250313e-15
+   },
+   "p": {
+    "reflected": 0.016685446704550043,
+    "transmitted": 0.983314553295447,
+    "R_plus_T_minus_1": -2.886579864025407e-15
+   }
+  }
+ },
+ "runtime_s": 259.6
+}
