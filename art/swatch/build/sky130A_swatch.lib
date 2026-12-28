@@ -1,0 +1,4 @@
+library (sky130A_swatch) {
+  cell (sky130A_swatch) {
+  }
+}

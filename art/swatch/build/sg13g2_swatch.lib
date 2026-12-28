@@ -1,0 +1,4 @@
+library (sg13g2_swatch) {
+  cell (sg13g2_swatch) {
+  }
+}

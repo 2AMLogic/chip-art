@@ -1,0 +1,27 @@
+VERSION 5.7 ;
+  NOWIREEXTENSIONATPIN ON ;
+  DIVIDERCHAR "/" ;
+  BUSBITCHARS "[]" ;
+MACRO sg13g2_swatch
+  CLASS BLOCK ;
+  FOREIGN sg13g2_swatch ;
+  ORIGIN 0.000 0.000 ;
+  SIZE 609.000 BY 409.000 ;
+  OBS
+      LAYER Metal1 ;
+        RECT 0.000 0.000 609.000 409.000 ;
+      LAYER Metal2 ;
+        RECT 0.000 0.000 609.000 409.000 ;
+      LAYER Metal3 ;
+        RECT 0.000 0.000 609.000 409.000 ;
+      LAYER Metal4 ;
+        RECT 0.000 0.000 609.000 409.000 ;
+      LAYER Metal5 ;
+        RECT 0.000 0.000 609.000 409.000 ;
+      LAYER TopMetal1 ;
+        RECT 0.000 0.000 609.000 409.000 ;
+      LAYER TopMetal2 ;
+        RECT 0.000 0.000 609.000 409.000 ;
+  END
+END sg13g2_swatch
+END LIBRARY

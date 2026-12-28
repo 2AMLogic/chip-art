@@ -10,7 +10,7 @@ from gf180_chip_art.build import corner_bevel_boxes
 from gf180_chip_art.legalize import legalize, offgrid, violations
 from gf180_chip_art.patterns import Grating, Halftone, Posts, Recipe, Solid
 from gf180_chip_art.process import Process
-from gf180_chip_art.swatch import catalogue, corner_swatch_grid, swatch_grid
+from gf180_chip_art.swatch import catalogue, corner_swatch_grid, swatch_grid, swatch_pixel_um, swatch_size
 
 GF180 = Process.load("gf180mcuD")
 
@@ -60,6 +60,18 @@ def test_swatch_needs_no_removal():
     assert len(key) == len(catalogue(GF180))
     _, reports = legalize(grid, 0.8, GF180)
     assert all(r.removed == 0 for r in reports)
+
+
+@pytest.mark.parametrize("name", ["sg13g2", "sg13cmos5l", "sky130A"])
+def test_the_swatch_of_every_other_shipped_process_needs_no_removal(name):
+    proc = Process.load(name)
+    tile_px, gap_px = swatch_size(proc)
+    grid, key = swatch_grid(proc, tile_px=tile_px, gap_px=gap_px)
+    assert len(key) == len(catalogue(proc))
+    shapes, reports = legalize(grid, swatch_pixel_um(proc), proc)
+    assert all(r.removed == 0 for r in reports)
+    for layer, region in shapes.items():
+        assert violations(region, proc.layer(layer)).is_empty() and offgrid(region, proc) == 0
 
 
 def test_corner_swatch_fits_triangle_and_needs_no_removal():
