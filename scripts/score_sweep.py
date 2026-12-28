@@ -95,7 +95,7 @@ def run_one(cell, azimuth, cond, tmp):
         error = (abs(e["image_nm"] - ref["nm"])
                  if e["usable"] and not ref["reasons"] else None)
         tiles.append({"index": e["index"], "name": e["name"], "usable": e["usable"], "reasons": e["reasons"],
-                      "error_nm": None if error is None else round(float(error), 1),
+                      "error_nm": error,
                       "within_15nm": e["within_15nm"]})
     return {"cell": cell, "azimuth": azimuth, "condition": label, "tiles": tiles,
             "distinct_colours": result["distinct_colours"]["count"]}

@@ -1,11 +1,13 @@
 """``chip-art score`` against simulated photographs of the four committed swatches."""
 
 import json
+import struct
+import zlib
 from pathlib import Path
 
 import numpy as np
 import pytest
-from PIL import Image
+from PIL import Image, PngImagePlugin, TiffImagePlugin
 
 from gf180_chip_art import optics, photosim, score
 from gf180_chip_art.cli import main
@@ -15,9 +17,9 @@ from gf180_chip_art.swatch import swatch_grid, swatch_size
 BUILD = Path(__file__).resolve().parents[1] / "art" / "swatch" / "build"
 CELLS = ("gf180_chip_art__swatch", "sg13g2_swatch", "sg13cmos5l_swatch", "sky130A_swatch")
 
-# Declared reference tiles (gf180mcuD, oblique 60 deg, azimuth 0): usable, and
-# far enough apart in predicted hue that a corruption is unmistakable.
 GF180 = BUILD / "gf180_chip_art__swatch.json"
+# Metal1 at 45 degrees, with pitches 0.60 and 1.10 um, respectively.
+REFERENCE_TILES = (33, 38)
 
 
 def shoot(tmp_path, report, shot=None, recipes=None, name="photo.png"):
@@ -38,17 +40,12 @@ def matched(tmp_path_factory):
     shot = photosim.Shot(blur_px=1.0, noise=0.003, wb_gains=(1.1, 1.0, 0.85), seed=84)
     photo, corners, cap = shoot(tmp, GF180, shot)
     result = score.score(photo, GF180, corners, cap)
-    return shot, photo, corners, cap, result
-
-
-@pytest.fixture(scope="module")
-def reference(matched):
-    """Usable tiles of the matched fixture, grouped into well separated hues."""
-    usable = [e for e in matched[4]["gratings"] if e["usable"] and e["within_15nm"]]
-    low = min(usable, key=lambda e: e["model_nm"])
-    high = max(usable, key=lambda e: e["model_nm"])
+    entries = by_index(result)
+    low, high = (entries[i] for i in REFERENCE_TILES)
+    for tile in (low, high):
+        assert tile["usable"] and tile["within_15nm"] is True, tile
     assert high["model_nm"] - low["model_nm"] > 40
-    return low["index"], high["index"]
+    return shot, photo, corners, cap, result
 
 
 @pytest.mark.parametrize("cell", CELLS)
@@ -128,6 +125,14 @@ def test_incompatible_keys_are_refused(tmp_path):
 @pytest.mark.parametrize("change, message", [
     ({"white_reference": None}, "missing white_reference"),
     ({"exposure": None}, "missing exposure"),
+    ({"exposure": {"simulated_gain": 0}}, "exposure.simulated_gain"),
+    ({"exposure": {"time_s": 0.5}}, "exposure.simulated_gain"),
+    ({"provenance": "photograph", "exposure": {"time_s": None}}, "exposure.time_s"),
+    ({"provenance": "photograph", "exposure": {"simulated_gain": 1}}, "exposure.time_s"),
+    ({"provenance": "photograph", "exposure": {"time_s": True}}, "exposure.time_s"),
+    ({"provenance": "photograph", "exposure": {"time_s": 0.5, "iso": float("inf")}}, "exposure.iso"),
+    ({"provenance": "photograph", "exposure": {"time_s": 0.5, "f_number": -1}}, "exposure.f_number"),
+    ({"view": {"mode": "oblique", "elevation": 60, "azimuth": 0, "ring": "false"}}, "view.ring"),
     ({"na": None}, "missing na"),
     ({"illuminant": {"type": "led", "kelvin": 5000}}, "unsupported illuminant"),
     ({"illuminant": {"type": "planckian", "kelvin": 20000}}, "illuminant.kelvin"),
@@ -140,40 +145,105 @@ def test_unsupported_or_missing_calibration_is_refused(change, message, matched)
         score.score(matched[1], GF180, matched[2], {**matched[3], **change})
 
 
+def test_ring_capture_can_omit_azimuth():
+    cap = photosim.capture_for(photosim.Shot(), (200, 200, 200))
+    cap["view"] = {"mode": "oblique", "elevation": 60, "ring": True}
+    assert score.parse_capture(cap).view.ring is True
+    cap["view"]["ring"] = False
+    with pytest.raises(score.ScoreError, match="view.azimuth"):
+        score.parse_capture(cap)
+
+
 def test_grey_input_is_refused(tmp_path, matched):
     Image.new("L", (100, 100)).save(tmp_path / "g.png")
     with pytest.raises(score.ScoreError, match="colour input"):
         score.score(tmp_path / "g.png", GF180, matched[2], matched[3])
 
 
-def test_matched_fixture_passes(matched, reference):
+def test_native_16_bit_rgb_png_is_refused(tmp_path):
+    # Pillow presents this truecolour PNG as RGB and decodes 65280 to 255.
+    path = tmp_path / "sixteen.png"
+    with path.open("wb") as fp:
+        fp.write(b"\x89PNG\r\n\x1a\n")
+        PngImagePlugin.putchunk(fp, b"IHDR", struct.pack(">IIBBBBB", 1, 1, 16, 2, 0, 0, 0))
+        PngImagePlugin.putchunk(fp, b"IDAT", zlib.compress(struct.pack(">BHHH", 0, 65280, 30000, 0)))
+        PngImagePlugin.putchunk(fp, b"IEND")
+    with pytest.raises(score.ScoreError, match="8-bit"):
+        score.load_photo(path)
+
+
+def test_native_16_bit_rgb_tiff_is_refused(tmp_path):
+    path = tmp_path / "sixteen.tif"
+    directory = TiffImagePlugin.ImageFileDirectory_v2()
+    # One uncompressed RGB strip, one pixel, three 16-bit samples.
+    directory.update({256: 1, 257: 1, 258: (16, 16, 16), 259: 1, 262: 2,
+                      273: 0, 277: 3, 278: 1, 279: 6})
+    with path.open("wb") as fp:
+        directory.save(fp)
+        fp.write(struct.pack("<HHH", 65280, 30000, 0))
+    with pytest.raises(score.ScoreError, match="8-bit"):
+        score.load_photo(path)
+
+
+@pytest.mark.parametrize("suffix", ["png", "jpg", "tif"])
+def test_native_8_bit_photographs_are_accepted(tmp_path, suffix):
+    path = tmp_path / f"camera.{suffix}"
+    Image.new("RGB", (8, 8), (100, 120, 140)).save(path)
+    img, tagged = score.load_photo(path)
+    assert img.shape == (8, 8, 3) and img.dtype == np.uint8 and not tagged
+
+
+def test_matched_fixture_passes(matched):
     result = matched[4]
     assert result["simulated"] and result["provenance"] == "simulated"
     usable = [e for e in result["gratings"] if e["usable"]]
     assert len(usable) >= 20 and all(e["within_15nm"] for e in usable)
-    for i in reference:
-        assert by_index(result)[i]["within_15nm"] is True
+    for e in usable:
+        assert e["abs_difference_nm"] == abs(e["image_nm"] - e["model_nm"])
     for e in result["gratings"]:
         if not e["usable"]:
             assert e["reasons"] and e["within_15nm"] is None and e["abs_difference_nm"] is None
 
 
 def test_simulated_tag_overrides_the_stated_provenance(matched):
-    result = score.score(matched[1], GF180, matched[2], {**matched[3], "provenance": "photograph"})
-    assert result["simulated"]
+    cap = {**matched[3], "provenance": "photograph", "exposure": {"time_s": 0.5, "iso": 100, "f_number": 8}}
+    result = score.score(matched[1], GF180, matched[2], cap)
+    assert result["simulated"] and result["provenance"] == "simulated"
 
 
-def test_tile_swap_is_a_mismatch(tmp_path, matched, reference):
-    shot, (low, high) = matched[0], reference
+@pytest.mark.parametrize("suffix", ["jpg", "tif", ""])
+def test_simulator_refuses_non_png_paths(tmp_path, suffix):
+    path = tmp_path / (f"shot.{suffix}" if suffix else "shot")
+    with pytest.raises(ValueError, match="PNG"):
+        photosim.save(np.zeros((8, 8, 3), dtype=np.uint8), path)
+    assert not path.exists()
+
+
+def test_sweep_counts_errors_just_over_15nm(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(BUILD.parents[2] / "scripts"))
+    import score_sweep
+
+    cond = next(c for c in score_sweep.conditions() if c[0] == "noise sigma 0.1")
+    run = score_sweep.run_one("sky130A_swatch", 45, cond, tmp_path)
+    tile = next(t for t in run["tiles"] if t["index"] == 23)
+    assert 15 < tile["error_nm"] < 15.05 and tile["within_15nm"] is False
+    counts = score_sweep.summarise([run])
+    assert counts["over"] == counts["failed"] > 0
+
+
+def test_tile_swap_is_a_mismatch(tmp_path, matched):
+    shot = matched[0]
+    low, high = REFERENCE_TILES
     sw = score.load_swatch(GF180)
     photo, corners, cap = shoot(tmp_path, GF180, shot, {low: sw.recipes[high][1], high: sw.recipes[low][1]})
     got = by_index(score.score(photo, GF180, corners, cap))
-    for i in reference:
+    for i in REFERENCE_TILES:
         assert got[i]["usable"] and got[i]["within_15nm"] is False
 
 
-def test_pitch_change_is_a_mismatch(tmp_path, matched, reference):
-    shot, (low, _) = matched[0], reference
+def test_pitch_change_is_a_mismatch(tmp_path, matched):
+    shot = matched[0]
+    low = REFERENCE_TILES[0]
     sw = score.load_swatch(GF180)
     (layer, grating), = sw.recipes[low][1].items
     wrong = Recipe.of({layer: Grating(round(grating.pitch_um + 0.2, 3), grating.angle)})
@@ -193,12 +263,12 @@ def test_pitch_change_is_a_mismatch(tmp_path, matched, reference):
     ({"exposure": 6.0}, "clipped"),
     ({"exposure": 0.005}, "too_dark"),
 ])
-def test_bad_samples_cannot_pass(shot_kw, reason, tmp_path, reference):
+def test_bad_samples_cannot_pass(shot_kw, reason, tmp_path):
     photo, corners, cap = shoot(tmp_path, GF180, photosim.Shot(**shot_kw))
     got = by_index(score.score(photo, GF180, corners, cap))
     hit = [e for e in got.values() if reason in e["reasons"]]
     assert hit and all(e["within_15nm"] is None and not e["usable"] for e in hit)
-    assert any(i in [e["index"] for e in hit] for i in reference)
+    assert any(e["index"] in REFERENCE_TILES for e in hit)
 
 
 @pytest.mark.parametrize("colour, reason", [
@@ -248,3 +318,7 @@ def test_command(tmp_path, matched, capsys):
     assert "simulated" in capsys.readouterr().err
     assert main([*args[:-4], "1,1", "2,2", "3,3", "4,4"]) == 2
     assert "corners" in capsys.readouterr().err
+    invalid = tmp_path / "invalid.json"
+    assert main([*args, "--distinct-distance", "inf", "-o", str(invalid)]) == 2
+    captured = capsys.readouterr()
+    assert "min_distance" in captured.err and not captured.out and not invalid.exists()

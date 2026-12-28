@@ -57,10 +57,10 @@ def _score(a) -> int:
         result = score(a.photo, a.report, corners, load_mapping(a.capture, "capture"), rule)
         if a.out and result["simulated"] and "measurements" in a.out.resolve().parts:
             raise ScoreError("a simulated result must not be written under measurements/")
-    except ScoreError as err:
+        text = json.dumps(result, indent=2, default=str, allow_nan=False) + "\n"
+    except ValueError as err:
         print(f"chip-art score: {err}", file=sys.stderr)
         return 2
-    text = json.dumps(result, indent=2, default=str) + "\n"
     if a.out:
         a.out.write_text(text, encoding="utf-8")
         print(json.dumps({"provenance": result["provenance"], **result["summary"],
@@ -95,7 +95,7 @@ def main(argv=None) -> int:
     _process_arg(cat, DEFAULT_PROCESS)
     sc = sub.add_parser("score", help="compare a photographed swatch with the optics model",
                         description="A per-tile diagnostic; see README, 'Scoring a photograph'.")
-    sc.add_argument("photo", type=Path, help="8-bit RGB photograph")
+    sc.add_argument("photo", type=Path, help="8-bit RGB photograph (PNG, JPEG or TIFF)")
     sc.add_argument("report", type=Path, help="a rectangular swatch build report, art/swatch/build/<cell>.json")
     sc.add_argument("--corners", nargs=4, required=True, metavar="X,Y",
                     help="macro outline corners in the photo: top-left, top-right, bottom-right, "

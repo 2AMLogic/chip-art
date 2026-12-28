@@ -101,6 +101,8 @@ def capture_for(shot: Shot, card) -> dict:
 
 def save(img: np.ndarray, path: str | Path) -> None:
     """Write ``img`` as a PNG tagged as simulated."""
+    if Path(path).suffix.lower() != ".png":
+        raise ValueError("simulated photographs require a .png filename for tagged PNG output")
     info = PngImagePlugin.PngInfo()
     info.add_text(SIMULATED_TAG, "simulated photograph from the optics model; not a measurement")
-    Image.fromarray(img).save(path, pnginfo=info)
+    Image.fromarray(img).save(path, format="PNG", pnginfo=info)

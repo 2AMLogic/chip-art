@@ -413,16 +413,20 @@ provenance: photograph          # or simulated
 view: {mode: oblique, elevation: 60, azimuth: 0}   # or ring: true; or mode: brightfield
 na: 0.05                        # numerical aperture of the camera
 illuminant: {type: planckian, kelvin: 5600}        # 2500 to 7500 K
-exposure: {time_s: 0.5, iso: 100, f_number: 8}     # recorded as given
+exposure: {time_s: 0.5, iso: 100, f_number: 8}
 encoding: srgb                  # or linear
 white_reference: {rgb: [228, 225, 219]}            # or region: [x0, y0, x1, y1]
 ```
 
 - **View.** Elevation is from the normal. Azimuth is in the macro's frame,
   0 = +x (towards the design's right edge), not in the photograph's.
-- **Camera input.** 8-bit, 3-channel RGB with the sRGB primaries, sRGB-encoded
-  or linear. Other modes, non-sRGB colour profiles and EXIF rotations are
-  refused. Use a fixed white balance and no picture style or tone curve.
+- **Exposure.** Record `time_s` for a photograph or `simulated_gain` for a
+  simulation. Include `iso` and `f_number` when known. These settings must be
+  positive finite numbers.
+- **Camera input.** Supply a PNG, JPEG or TIFF with three 8-bit channels and
+  sRGB primaries, encoded as sRGB or linear RGB. Use an upright image with
+  fixed white balance and no picture style or tone curve. The scorer checks
+  the source bit depth, embedded colour profile and EXIF orientation.
 - **White reference.** A neutral, spectrally flat card under the same lamp,
   either as a region of the photograph or as its RGB from a separate shot with
   the same white balance. Its exposure may differ.
@@ -456,10 +460,10 @@ minutes) repeats the sweep over the four swatches at azimuths 0° and 45°,
 elevation 60°, 5600 K and NA 0.05. The baseline is 1400 px wide, with 1 px blur,
 noise 0.003 (of linear full scale) and the brightest tile channel at 80%.
 
-*Error* is the image wavelength minus the model for what was **really**
-photographed. *Scored over* counts tiles whose difference from the model for the
-**stated** setup exceeds 15 nm. The 480 tile-views are every grating tile at
-both azimuths.
+*Error* is the absolute difference between the image wavelength and the model
+for what was **really** photographed. *Scored over* counts tiles whose
+difference from the model for the **stated** setup exceeds 15 nm. Both counts
+use full precision. The 480 tile-views cover every grating tile at both azimuths.
 
 | Simulated condition | Usable tile-views | Max error nm | Error over 15 nm | Scored over |
 |---|---|---|---|---|
@@ -469,13 +473,13 @@ both azimuths.
 | blur σ 3, 6, 10 px | 156 | 2.0 | 0 | 0 |
 | noise σ 0.01 | 156 | 3.9 | 0 | 0 |
 | noise σ 0.03 | 166 | 15.1 | 1 | 1 |
-| noise σ 0.1 | 138 | 17.8 | 4 | 5 |
+| noise σ 0.1 | 138 | 17.8 | 5 | 5 |
 | image 700, 350, 200 px wide | 156 | 3.5 | 0 | 0 |
 | camera white balance gains 1.3, 1, 0.7, card agreeing | 142 | 2.3 | 0 | 0 |
 | white card wrong by ±5%, ±10%, ±20% in red and blue | 156 | 3.8 | 0 | 0 |
 | corners off by up to 4, 10, 20 px | 156 | 2.1 | 0 | 0 |
 | lamp really 4500 K, 3200 K, stated 5600 K | 156, 108 | 2.0 | 0 | 0 |
-| elevation really 62°, 65°, stated 60° | 160, 142 | 2.5 | 0 | 0, 34 |
+| elevation really 62°, 65°, stated 60° | 160, 142 | 2.6 | 0 | 0, 34 |
 | azimuth really 5°, 10° off | 128, 113 | 2.7 | 0 | 50, 59 |
 | NA really 0.15, 0.25, stated 0.05 | 155, 97 | 1.1 | 0 | 90, 91 |
 
@@ -506,8 +510,9 @@ works, not that silicon will match. The sweep assumes an ideal sRGB camera,
 uniform collimated light, uniform tiles and no glare, scatter, dust, lens
 distortion, chromatic aberration, compression or demosaicing. A real camera's
 colour response differs from sRGB, by an amount this sweep does not estimate.
-The passivation stack is still an assumption. Simulated files are tagged,
-reported as `simulated`, and never belong in `measurements/`.
+The passivation stack is still an assumption. The simulator saves tagged PNGs.
+The scorer reports these as `simulated` even if the capture metadata says
+`photograph`. Simulated files belong outside `measurements/`.
 
 ## Use
 

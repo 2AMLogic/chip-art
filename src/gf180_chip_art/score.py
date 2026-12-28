@@ -270,6 +270,10 @@ def _num(value, where, lo, hi):
     return float(value)
 
 
+def _positive_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value < math.inf
+
+
 def parse_capture(raw: dict) -> Capture:
     """Every field is required: nothing about the setup is guessed."""
     provenance = _need(raw, "provenance", "")
@@ -279,11 +283,14 @@ def parse_capture(raw: dict) -> Capture:
     mode = _need(v, "mode", "view.")
     if mode not in ("oblique", "brightfield"):
         raise ScoreError("capture: view.mode must be 'oblique' or 'brightfield'")
+    ring = v.get("ring", False)
+    if not isinstance(ring, bool):
+        raise ScoreError("capture: view.ring must be a boolean (true or false)")
     kw = {"mode": mode, "na": _num(_need(raw, "na", ""), "na", 1e-3, 0.95)}
     if mode == "oblique":
         kw["elevation"] = _num(_need(v, "elevation", "view."), "view.elevation", 1, 89)
-        kw["ring"] = bool(v.get("ring", False))
-        if not kw["ring"]:
+        kw["ring"] = ring
+        if not ring:
             kw["azimuth"] = _num(_need(v, "azimuth", "view."), "view.azimuth", -360, 360)
     ill = _need(raw, "illuminant", "")
     if _need(ill, "type", "illuminant.") != "planckian":
@@ -291,8 +298,10 @@ def parse_capture(raw: dict) -> Capture:
                          "{type: planckian, kelvin: ...}; LED and other measured spectra are not supported")
     kelvin = _num(_need(ill, "kelvin", "illuminant."), "illuminant.kelvin", *KELVIN_RANGE)
     exposure = _need(raw, "exposure", "")
-    if not isinstance(exposure, dict) or not exposure:
-        raise ScoreError("capture: exposure must record the camera's settings, e.g. {time_s, iso, f_number}")
+    _need(exposure, "time_s" if provenance == "photograph" else "simulated_gain", "exposure.")
+    for field in ("time_s", "iso", "f_number", "simulated_gain"):
+        if field in exposure and not _positive_number(exposure[field]):
+            raise ScoreError(f"capture: exposure.{field} must be a positive finite number")
     encoding = _need(raw, "encoding", "")
     if encoding not in ENCODINGS:
         raise ScoreError(f"capture: unsupported encoding {encoding!r}; supported: {', '.join(ENCODINGS)}")
@@ -302,26 +311,46 @@ def parse_capture(raw: dict) -> Capture:
     return Capture(provenance, optics.View(**kw), kelvin, exposure, encoding, white, raw)
 
 
+def _check_source_rgb(img):
+    """Check the source samples while the decoder still has its input layout."""
+    if img.mode != "RGB":
+        raise ScoreError(f"photograph: unsupported colour input {img.mode!r}: give a 3-channel 8-bit RGB image")
+    if img.format == "PNG":
+        # Both 8- and 16-bit truecolour open as RGB. The PNG decoder's raw
+        # mode distinguishes RGB from RGB;16B until load() consumes the tile.
+        eight_bit = bool(img.tile) and img.tile[0][3] == "RGB"
+    elif img.format == "JPEG":
+        eight_bit = img.bits == 8
+    elif img.format == "TIFF":
+        eight_bit = img.tag_v2.get(258) == (8, 8, 8)  # BitsPerSample
+    else:
+        raise ScoreError(f"photograph: cannot verify source depth for {img.format!r}; give an 8-bit RGB "
+                         "PNG, JPEG or TIFF")
+    if not eight_bit:
+        raise ScoreError("photograph: source must have 8-bit RGB samples in each channel")
+
+
 def load_photo(path: str | Path) -> tuple[np.ndarray, bool]:
     """(8-bit RGB array, whether the simulator made it)."""
     try:
-        img = Image.open(path)
-        img.load()
+        with Image.open(path) as img:
+            _check_source_rgb(img)
+            img.load()
+            icc = img.info.get("icc_profile")
+            if icc:
+                from PIL import ImageCms
+
+                name = ImageCms.getProfileDescription(ImageCms.ImageCmsProfile(io.BytesIO(icc)))
+                if "srgb" not in name.lower():
+                    raise ScoreError(f"photograph: embedded colour profile {name.strip()!r} is not sRGB; "
+                                     "convert the image to sRGB first")
+            if img.getexif().get(274, 1) != 1:
+                raise ScoreError("photograph: it carries an EXIF rotation; save it upright and re-read the corners")
+            return np.asarray(img), SIMULATED_TAG in img.info
+    except ScoreError:
+        raise
     except (OSError, ValueError) as err:
         raise ScoreError(f"photograph: cannot read {path}: {err}") from None
-    if img.mode != "RGB":
-        raise ScoreError(f"photograph: unsupported colour input {img.mode!r}: give a 3-channel 8-bit RGB image")
-    icc = img.info.get("icc_profile")
-    if icc:
-        from PIL import ImageCms
-
-        name = ImageCms.getProfileDescription(ImageCms.ImageCmsProfile(io.BytesIO(icc)))
-        if "srgb" not in name.lower():
-            raise ScoreError(f"photograph: embedded colour profile {name.strip()!r} is not sRGB; "
-                             "convert the image to sRGB first")
-    if img.getexif().get(274, 1) != 1:
-        raise ScoreError("photograph: it carries an EXIF rotation; save it upright and re-read the corners")
-    return np.asarray(img), SIMULATED_TAG in img.info
 
 
 def _decode(px, encoding):
@@ -381,8 +410,10 @@ def distinct_rule(spec: dict | None = None) -> dict:
                          f"{', '.join(DISTINCT_RULES)}")
     rule = {"metric": metric, "min_distance": DISTINCT_RULES[metric], "min_tiles": 1, **spec}
     d, n = rule["min_distance"], rule["min_tiles"]
-    if not (isinstance(d, (int, float)) and d > 0 and isinstance(n, int) and n >= 1):
-        raise ScoreError("distinct rule: min_distance must be positive and min_tiles at least 1")
+    if not _positive_number(d):
+        raise ScoreError("distinct rule: min_distance must be a positive finite number")
+    if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+        raise ScoreError("distinct rule: min_tiles must be an integer of at least 1")
     return rule
 
 
@@ -458,9 +489,7 @@ def score(photo: str | Path, report: str | Path, corners, capture: dict,
         entries.append({
             "index": i, "name": name, "row": k["row"], "col": k["col"],
             "usable": usable, "reasons": reasons,
-            "image_nm": None if nm is None else round(nm, 1),
-            "model_nm": None if model["nm"] is None else round(model["nm"], 1),
-            "abs_difference_nm": None if diff is None else round(diff, 1),
+            "image_nm": nm, "model_nm": model["nm"], "abs_difference_nm": diff,
             "within_15nm": None if diff is None else bool(diff <= LIMIT_NM),
             "image_purity": None if purity is None else round(purity, 3),
             "model_purity": round(model["purity"], 3),
