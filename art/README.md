@@ -6,8 +6,10 @@ predicted-appearance previews. Rebuild with `chip-art build <folder>/<name>.yaml
 
 - `metal_steps/` — one reference bar on every metal of SG13G2, SG13CMOS5L or
   sky130A, ascending from left to right. Apache-2.0.
-- `swatch/` — the calibration swatch, one tile per catalogue recipe
-  (`chip-art swatch`). Apache-2.0.
+- `swatch/` — the calibration swatch, one tile per catalogue recipe, one
+  per process (`chip-art swatch --process NAME`): `gf180_chip_art__swatch`,
+  `sg13g2_swatch`, `sg13cmos5l_swatch` and `sky130A_swatch`, each at the
+  pixel and tile its process's rules call for. Apache-2.0.
 - `corner_swatch/` — the calibration swatch arranged as a 15-step upper-right
   triangular staircase (`176 × 176 µm`, `x + y >= 180.8 µm`) to sit inside the
   hollow pocket of the wafer.space NE corner indicator `gf180mcu_ws_ip__marker`

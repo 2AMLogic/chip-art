@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check that the committed macros are exactly what the specs generate (T3).
 
-Every spec (``art/*/*.yaml``) and both swatches are built into a temporary
+Every spec (``art/*/*.yaml``) and every swatch (``chip-art swatch`` on each
+shipped process, and the corner swatch) are built into a temporary
 directory, and the GDS, LEF, Verilog and Liberty files there are compared with
 the ones git tracks under ``art/``: the two sets of paths must be equal and
 each pair byte-identical. Previews and JSON reports are not compared.
@@ -21,17 +22,24 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SUFFIXES = (".gds", ".lef", ".v", ".lib")
-SWATCHES = {"swatch": "art/swatch/build", "corner-swatch": "art/corner_swatch/build"}
+SWATCHES = [("swatch", "art/swatch/build", "--process", name)
+            for name in ("gf180mcuD", "sg13g2", "sg13cmos5l", "sky130A")]
+SWATCHES.append(("corner-swatch", "art/corner_swatch/build"))
+
+
+def jobs(root: Path, out: Path) -> list[list[str]]:
+    """Every generator invocation that rebuilds ``root`` into ``out``, each
+    as the command line ``check_committed_macros`` runs."""
+    built = [["build", str(spec), "-o", str(out / spec.parent.relative_to(root) / "build")]
+             for spec in sorted(root.glob("art/*/*.yaml"))]
+    return built + [[command, "-o", str(out / rel), *rest] for command, rel, *rest in SWATCHES]
 
 
 def generate(root: Path, out: Path) -> None:
     """Build every artwork of ``root`` under ``out``, at its path in the repo."""
-    jobs = [["build", str(spec), "-o", str(out / spec.parent.relative_to(root) / "build")]
-            for spec in sorted(root.glob("art/*/*.yaml"))]
-    jobs += [[command, "-o", str(out / rel)] for command, rel in SWATCHES.items()]
     # The generator beside this script, whatever copy is installed.
     path = os.pathsep.join(filter(None, [str(REPO_ROOT / "src"), os.environ.get("PYTHONPATH")]))
-    for job in jobs:
+    for job in jobs(root, out):
         subprocess.run([sys.executable, "-m", "gf180_chip_art.cli", *job], cwd=root,
                        env={**os.environ, "PYTHONPATH": path}, check=True,
                        stdout=subprocess.DEVNULL)

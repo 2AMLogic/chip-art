@@ -1,0 +1,23 @@
+VERSION 5.7 ;
+  NOWIREEXTENSIONATPIN ON ;
+  DIVIDERCHAR "/" ;
+  BUSBITCHARS "[]" ;
+MACRO sky130A_swatch
+  CLASS BLOCK ;
+  FOREIGN sky130A_swatch ;
+  ORIGIN 0.000 0.000 ;
+  SIZE 296.800 BY 176.800 ;
+  OBS
+      LAYER met1 ;
+        RECT 0.000 0.000 296.800 176.800 ;
+      LAYER met2 ;
+        RECT 0.000 0.000 296.800 176.800 ;
+      LAYER met3 ;
+        RECT 0.000 0.000 296.800 176.800 ;
+      LAYER met4 ;
+        RECT 0.000 0.000 296.800 176.800 ;
+      LAYER met5 ;
+        RECT 0.000 0.000 296.800 176.800 ;
+  END
+END sky130A_swatch
+END LIBRARY

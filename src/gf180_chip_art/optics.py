@@ -46,6 +46,7 @@ from .patterns import Grating, Halftone, Posts
 from .process import Layer, Process
 
 WL = np.arange(380.0, 781.0, 5.0)  # nm
+ORDERS = (1, 2, 3)  # the diffraction orders the oblique model traces; higher ones are faint
 
 
 # -- colour science ------------------------------------------------------------
@@ -277,7 +278,7 @@ def _oblique(top, pat, view, proc: Process):
     al = np.abs((metal - 1) / (metal + 1)) ** 2
     for psi in psis:
         for phi in phis:
-            for m in (1, 2, 3):
+            for m in ORDERS:
                 lam = p * 1000.0 * s * abs(math.cos(phi - psi)) / m
                 if lam < WL[0] - 40 or lam > WL[-1] + 40:
                     continue

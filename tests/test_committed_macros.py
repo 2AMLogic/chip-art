@@ -23,6 +23,7 @@ import yaml
 from gf180_chip_art.build import GDS2_MAX_RECORD_BYTES, GDS2_MAX_VERTEX_COUNT, write_macro
 from gf180_chip_art.compose import ArtSpec
 from gf180_chip_art.process import FILL_EXCLUSION, Process
+from gf180_chip_art.swatch import COLS, catalogue, swatch_size
 
 GF180 = Process.load("gf180mcuD")
 CMOS5L = Process.load("sg13cmos5l")
@@ -37,6 +38,8 @@ OWL_SIZES = {"owl_140": (140, 140), "owl_200": (200, 200), "owl_300": (300, 300)
 STAIRCASE = {"owl_166", "wafer_space_171", "wafer_space_v2_171", "deepai_166", "corner_swatch"}
 TT_OWL = REPO / "art/owl/build/sg13cmos5l_owl.gds"  # the owl on Tiny Tapeout's CMOS5L allowlist
 TT_ALLOWLIST = REPO / "tests/data/tinytapeout_sg13cmos5l_valid_layers.yaml"
+SWATCHES = sorted(REPO.glob("art/swatch/build/*.gds"))
+OTHER_SWATCHES = [gds for gds in SWATCHES if gds.stem != PREFIX + "swatch"]
 _XY_RECORD = 0x10
 COMMITTED = sorted(REPO.glob("art/*/build/*.gds"))
 CELL = PREFIX + "probe"
@@ -602,6 +605,57 @@ def test_reference_bars_draw_every_routing_metal(name, records):
     for layer in proc.layers.values():
         bar = _region(layout, layer.gds)
         assert bar.count() == 1 and next(bar.each()).is_box(), layer.name
+
+
+def _swatch_tiles(gds: Path) -> tuple[Process, list[tuple[str, dict, db.Box]]]:
+    """A committed swatch as its build JSON and GDS place it: the process,
+    and per key entry the tile's name, its catalogue recipe's layer-to-pattern
+    map, and the tile's box in database units. A committed swatch is built at
+    its process's own pixel and tile (the rebuild check holds it to that)."""
+    report = _load(gds.with_suffix(".json"))
+    proc = Process.load(report["process"])
+    pixel_um, (h, w) = report["pixel_um"], report["pixels"]
+    px, margin = proc.snap(pixel_um), proc.snap((report["size_um"][0] - w * pixel_um) / 2)
+    tile_px, gap_px = swatch_size(proc, pixel_um=pixel_um)
+    step = tile_px + gap_px
+    tiles = []
+    for entry, (name, rec) in zip(report["key"], catalogue(proc)):
+        y0 = margin + (h - gap_px - entry["row"] * step - tile_px) * px
+        x0 = margin + (gap_px + entry["col"] * step) * px
+        tiles.append((name, rec.layers(), db.Box(x0, y0, x0 + tile_px * px, y0 + tile_px * px)))
+    return proc, tiles
+
+
+def _undrawn_tile_layers(gds: Path) -> list[tuple[int, str, str]]:
+    """Every (index, tile, layer) of a committed swatch whose recipe asks for
+    the layer but the tile holds none of its geometry: the legaliser's
+    minimum-area filter drops a pattern too small for the layer without
+    counting a removal, so zero removals alone does not prove a tile is drawn."""
+    proc, tiles = _swatch_tiles(gds)
+    layout = _read(gds)
+    return [(i, name, layer) for i, (name, layers, box) in enumerate(tiles) for layer in layers
+            if (_region(layout, proc.layer(layer).gds) & db.Region(box)).is_empty()]
+
+
+@pytest.mark.parametrize("gds", SWATCHES, ids=_short)
+def test_every_swatch_tile_names_its_process_catalogue_in_order(gds):
+    report = _load(gds.with_suffix(".json"))
+    proc = Process.load(report["process"])
+    assert gds.stem == (PREFIX + "swatch" if proc.name == "gf180mcuD" else f"{proc.name}_swatch")
+    assert [entry["name"] for entry in report["key"]] == [name for name, _ in catalogue(proc)]
+    assert [(e["index"], e["row"], e["col"]) for e in report["key"]] == [
+        (i, *divmod(i, COLS)) for i in range(len(report["key"]))]
+
+
+def test_the_gf180_swatch_keeps_its_one_blank_tile():
+    # Frozen since it was committed: its removal would change the gf180mcuD swatch (#78).
+    assert _undrawn_tile_layers(REPO / "art/swatch/build" / f"{PREFIX}swatch.gds") == [
+        (104, "Metal1 posts 0.60 um", "Metal1")]
+
+
+@pytest.mark.parametrize("gds", OTHER_SWATCHES, ids=_short)
+def test_every_swatch_tile_draws_every_layer_of_its_recipe(gds):
+    assert _undrawn_tile_layers(gds) == []
 
 
 @pytest.mark.parametrize("name, size", OWL_SIZES.items(), ids=list(OWL_SIZES))

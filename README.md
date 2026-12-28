@@ -16,7 +16,7 @@ from). Strategies mix freely, pixel by pixel and layer by layer.
 ## Status
 
 ```
-Area (measured, post-layout): 0.00225–0.09 mm² (PR-boundary area, min–max over 19 macros; layout/area.json)
+Area (measured, post-layout): 0.00225–0.249081 mm² (PR-boundary area, min–max over 22 macros; layout/area.json)
 Design stage: layout-DRC-LVS-clean
 ```
 
@@ -53,7 +53,7 @@ Design stage: layout-DRC-LVS-clean
      No LVS comparison was performed. A macro with a net is not covered: it
      takes this rung only with an LVS match against its own schematic. -->
 
-The table lists all 19 macros. For the 15 gf180mcuD cells, prepend
+The table lists all 22 macros. For the 15 gf180mcuD cells, prepend
 `gf180_chip_art__` to the name shown. The remaining rows give the full IHP
 and sky130A cell names. Each GDS filename matches its top cell.
 
@@ -64,6 +64,9 @@ and sky130A cell names. Each GDS filename matches its top cell.
 | wafer.space v2 | `wafer_space_v2_140`, `wafer_space_v2_171`, `wafer_space_v2_200` | 140 × 140, 171 × 142, 200 × 200 |
 | DeepAI | `deepai_140`, `deepai_166`, `deepai_200` | 140 × 140, 166 × 142, 200 × 200 |
 | Calibration swatch | `swatch` | 296.8 × 248.8 |
+| Calibration swatch (SG13G2) | `sg13g2_swatch` | 609 × 409 |
+| Calibration swatch (SG13CMOS5L) | `sg13cmos5l_swatch` | 304.12 × 181.12 |
+| Calibration swatch (sky130A) | `sky130A_swatch` | 296.8 × 176.8 |
 | Corner swatch | `corner_swatch` | 176 × 176 |
 | Metal steps (SG13G2) | `sg13g2_steps` | 105 × 40 |
 | Metal steps (SG13CMOS5L) | `sg13cmos5l_steps` | 75 × 30 |
@@ -71,7 +74,9 @@ and sky130A cell names. Each GDS filename matches its top cell.
 | Owl on Tiny Tapeout's SG13CMOS5L layers | `sg13cmos5l_owl` | 140 × 140 |
 
 Every macro reserves its whole outline. The PR-boundary area ranges from
-0.00225 mm² for `sg13cmos5l_steps` to 0.09 mm² for `owl_300`. The
+0.00225 mm² for `sg13cmos5l_steps` to 0.249081 mm² for `sg13g2_swatch`, which
+is the largest because TopMetal2's 5 µm minimum space sets a 5 µm pixel and a
+45 µm tile ([the calibration swatch](#the-calibration-swatch)). The
 [area record](layout/area.json) holds it for each macro, bound to the clean
 DRC record for the GDS's SHA-256. On `owl_166`, `deepai_166`,
 `wafer_space_171`, `wafer_space_v2_171` and `corner_swatch` the PMNDMY
@@ -95,10 +100,10 @@ The control has the same outline as the artwork. For gf180mcuD’s nine whole-di
 and coverage rules (DCF.1a, DCF.1b, M1.4 to M5.4, MT.3, PL.8), only
 counts above the control's count against the artwork. All other artwork
 findings count in full, and any other rule firing on the control fails the
-check. The three IHP layouts pass their own main, antenna, density and maximal
+check. The five IHP layouts pass their own main, antenna, density and maximal
 decks. Each IHP control trips only the global minimum-density rules for
 that stack, listed in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md).
-The sky130A layout passes the PDK's whole magic-rules deck
+The two sky130A layouts pass the PDK's whole magic-rules deck
 (`sky130A_mr.drc`: front-end, back-end and off-grid groups on, the
 floating-metal switch off because artwork metal floats by design), with
 nothing on its control and no eligible whole-die rule: the deck has no
@@ -251,11 +256,37 @@ The wafer.space name and logo are wafer.space's marks: see
 ## The calibration swatch
 
 `art/swatch` holds one tile per catalogue recipe: every metal as an
-interference tone, Metal5 halftones over each tone, line gratings on Metal1
-and Metal5 at four orientations across the visible band, 2-D post lattices,
-and gratings over tones. The tile key is in the build JSON. Photographed on a
-real die under each view, it turns the model's guesses into measured colours
-per recipe.
+interference tone, the top metal's halftones over each tone, line gratings on
+the finest and the top metal at four orientations across the visible band,
+2-D post lattices, and gratings over tones. The tile key is in the build JSON.
+Photographed on a real die under each view, it turns the model's guesses into
+measured colours per recipe.
+
+There is one per process, and each is built for its process's own rules:
+`gf180_chip_art__swatch` (296.8 × 248.8 µm), `sg13g2_swatch` (609 × 409 µm),
+`sg13cmos5l_swatch` (304.12 × 181.12 µm) and `sky130A_swatch`
+(296.8 × 176.8 µm). The catalogue is the same set of families on every
+process, with every pitch on a 0.1 µm lattice that starts where the layer's
+own rules let the pattern draw (1.3 µm for SG13G2's Metal1, whose 0.6 µm
+space leaves no finer grating; 0.3 µm for sky130A's met1 and met2), and with
+gratings only up to the longest pitch the swatch's views still show in colour
+(2.7 µm: the third order at the edge of the visible band from 60° oblique
+light), so a coarse top metal contributes tones and halftones but no
+grating tiles. A halftone tile is named for the coverage it draws, which a
+wide space can cap below the level asked for (`TM2 41% over field` on SG13G2).
+
+The pixel is the largest minimum width or space of the stack (0.8 µm on
+gf180mcuD, where the swatch's default is finer than any rule needs; 5 µm on
+SG13G2; 1.64 µm on SG13CMOS5L; 1.6 µm on sky130A) and the tile holds three
+periods of the catalogue's coarsest recipe, the top metal's halftone screen
+(19.2 µm on gf180mcuD and sky130A, 19.68 µm on SG13CMOS5L and 45 µm on
+SG13G2, whose TopMetal2 screen is 14 µm). That is why `sg13g2_swatch` is the
+largest macro in the repository: TopMetal2's 2 µm lines and 5 µm spaces need
+both the coarse pixel and the large tile, and its 90 tiles at a 50 µm pitch
+cover 0.249 mm². Every tile of the three newer swatches draws every layer of
+its recipe; the gf180mcuD swatch keeps one tile its committed geometry has
+always left blank (`Metal1 posts 0.60 um`, whose dots cannot meet Metal1's
+minimum area), and a test holds each to that.
 
 ## Use
 
@@ -263,8 +294,10 @@ per recipe.
 pip install -e '.[test]'
 chip-art build art/owl/owl.yaml     # -> art/owl/build/
 chip-art swatch -o art/swatch/build
+chip-art swatch --process sg13g2    # the swatch for another process
 chip-art corner-swatch -o art/corner_swatch/build
 chip-art catalogue                  # every recipe the swatch measures
+chip-art catalogue --process sky130A
 pytest -q
 python3 scripts/check_committed_macros.py  # committed macros == what the specs make
 ```
@@ -318,7 +351,9 @@ chip-art build art/metal_steps/sky130A.yaml
 ```
 
 Every command takes `--process NAME_OR_FILE`, and an artwork spec may name
-its own with `process:`. An exact shipped name selects the package
+its own with `process:`. The swatch takes its cell name, pixel and tile from
+that process (`sg13g2_swatch`, ...; `--tile-um` and `--pixel-um` override the
+sizes). An exact shipped name selects the package
 description. Relative paths in a spec start in the spec's directory, and
 relative paths passed to `--process` start in the current directory. Use
 `./NAME` to select a local file that shares a shipped name. The build JSON records the

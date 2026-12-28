@@ -2,12 +2,16 @@
 
     chip-art build art/owl/owl.yaml                   # GDS + LEF + views + previews
     chip-art swatch -o art/swatch/build               # the calibration swatch
+    chip-art swatch --process sg13g2                  # ... for another process
     chip-art corner-swatch -o art/corner_swatch/build # NE corner marker-pocket swatch
     chip-art catalogue                                # list catalogue recipes
 
 Every command builds for a process: the spec's own (``process:`` in the
 YAML, else gf180mcuD) for ``build``, else ``--process``, which takes a
-shipped name or the path of a description file.
+shipped name or the path of a description file. The swatch is named after
+its process (``gf180_chip_art__swatch``, ``sg13g2_swatch``, ...) and, unless
+``--tile-um`` or ``--pixel-um`` says otherwise, takes the pixel and tile the
+process's rules call for.
 """
 
 from __future__ import annotations
@@ -29,6 +33,12 @@ def _process_arg(parser, default: str | None) -> None:
                         help=help_ + (f" (default: {default})" if default else ", instead of the spec's own"))
 
 
+def _size_arg(parser, name: str, what: str) -> None:
+    """``--<name>-um``: the swatch's own for the process unless given."""
+    parser.add_argument(f"--{name}-um", type=float, default=None, metavar="UM",
+                        help=f"{what} (default: the swatch's own for the process)")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="chip-art", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -40,8 +50,8 @@ def main(argv=None) -> int:
     s = sub.add_parser("swatch", help="build the calibration swatch")
     s.add_argument("-o", "--out", type=Path, default=Path("art/swatch/build"))
     _process_arg(s, DEFAULT_PROCESS)
-    s.add_argument("--tile-um", type=float, default=19.2)
-    s.add_argument("--pixel-um", type=float, default=0.8)
+    _size_arg(s, "tile", "tile side")
+    _size_arg(s, "pixel", "pixel")
     cs = sub.add_parser("corner-swatch", help="build the NE corner marker-pocket calibration swatch")
     cs.add_argument("-o", "--out", type=Path, default=Path("art/corner_swatch/build"))
     _process_arg(cs, DEFAULT_PROCESS)
@@ -79,20 +89,19 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "swatch":
         from .build import build
-        from .swatch import swatch_grid
+        from .swatch import swatch_cell, swatch_grid, swatch_pixel_um, swatch_size, swatch_views
 
         proc = Process.load(a.process)
-        tile = max(1, round(a.tile_um / a.pixel_um))
-        grid, key = swatch_grid(proc, tile_px=tile, gap_px=max(1, round(4.8 / a.pixel_um)))
-        views = [optics.View(), optics.View(mode="oblique", elevation=60, azimuth=0),
-                 optics.View(mode="oblique", elevation=60, azimuth=45)]
-        info = build(grid, "gf180_chip_art__swatch", a.pixel_um, 2.0, views, optics.Stack(proc),
+        pixel = a.pixel_um or swatch_pixel_um(proc)
+        tile_px, gap_px = swatch_size(proc, a.tile_um, pixel)
+        grid, key = swatch_grid(proc, tile_px=tile_px, gap_px=gap_px)
+        info = build(grid, swatch_cell(proc), pixel, 2.0, swatch_views(), optics.Stack(proc),
                      a.out, proc, extra={"key": key})
         print(json.dumps({k: info[k] for k in ("cell", "size_um", "gds")}))
         return 0
     if a.cmd == "corner-swatch":
         from .build import build
-        from .swatch import corner_swatch_grid
+        from .swatch import corner_swatch_grid, swatch_views
 
         proc = Process.load(a.process)
         size_px = max(1, round(a.size_um / a.pixel_um))
@@ -107,14 +116,12 @@ def main(argv=None) -> int:
             margin_px=margin_px,
             pixel_um=a.pixel_um,
         )
-        views = [optics.View(), optics.View(mode="oblique", elevation=60, azimuth=0),
-                 optics.View(mode="oblique", elevation=60, azimuth=45)]
         info = build(
             grid,
             "gf180_chip_art__corner_swatch",
             a.pixel_um,
             0.0,
-            views,
+            swatch_views(),
             optics.Stack(proc),
             a.out,
             proc,

@@ -74,6 +74,17 @@ def test_previews_and_reports_are_not_compared(trees):
     assert check.compare(repo, out) == []
 
 
+def test_every_shipped_process_gets_its_swatch_rebuilt_under_its_path(trees):
+    repo, out = trees
+    swatches = [job for job in check.jobs(repo, out) if job[0] in ("swatch", "corner-swatch")]
+    assert sorted(job[0] for job in swatches) == ["corner-swatch", "swatch", "swatch", "swatch", "swatch"]
+    for job in swatches:
+        assert job[1] == "-o" and job[2].startswith(str(out) + "/art/") and job[2].endswith("/build")
+    assert sorted(job[4] for job in swatches if job[0] == "swatch") == ["gf180mcuD", "sg13cmos5l", "sg13g2", "sky130A"]
+    assert all(job[3] == "--process" for job in swatches if job[0] == "swatch")
+    assert all(job[2] == str(out / "art/swatch/build") for job in swatches if job[0] == "swatch")
+
+
 def test_ci_runs_the_script():
     workflow = SCRIPT.parents[1] / ".github/workflows/ci.yml"
     assert "python3 scripts/check_committed_macros.py" in workflow.read_text()

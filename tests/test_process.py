@@ -9,6 +9,7 @@ import ast
 import importlib
 import inspect
 import json
+import math
 import re
 from importlib.resources import files
 from pathlib import Path
@@ -24,9 +25,10 @@ from gf180_chip_art import cli, optics
 from gf180_chip_art.build import build
 from gf180_chip_art.compose import ArtSpec
 from gf180_chip_art.legalize import legalize, violations
-from gf180_chip_art.patterns import Grating, Halftone, Recipe, Solid
+from gf180_chip_art.patterns import Grating, Halftone, Posts, Recipe, Solid
 from gf180_chip_art.process import LAYER_KEYS, PROCESS_KEYS, DESCRIPTIONS, Process, shipped
-from gf180_chip_art.swatch import catalogue, corner_swatch_grid, swatch_grid
+from gf180_chip_art.swatch import (LATTICE_UM, catalogue, corner_swatch_grid, first_pitch, longest_pitch, swatch_cell,
+                                   swatch_grid, swatch_pixel_um, swatch_size, swatch_tile_um)
 
 GF180 = Process.load("gf180mcuD")
 
@@ -260,6 +262,84 @@ def test_the_catalogue_is_built_on_the_process_layers(tmp_path, capsys):
     assert cli.main(["catalogue", "--process", str(_write(tmp_path))]) == 0
     listed = capsys.readouterr().out
     assert "LinB: halftone" in listed and "Metal" not in listed and "45 deg" not in listed
+
+
+OTHER_PROCESSES = ("sg13g2", "sg13cmos5l", "sky130A")
+
+
+@pytest.mark.parametrize("name", ["gf180mcuD", *OTHER_PROCESSES])
+def test_every_catalogue_pitch_is_one_its_layer_can_draw_and_the_swatch_can_show(name):
+    proc = Process.load(name)
+    pitches = [(layer, pat) for _, rec in catalogue(proc) for layer, pat in rec.items if isinstance(pat, (Grating, Posts))]
+    assert pitches
+    for layer, pat in pitches:
+        lay = proc.layer(layer)
+        assert math.isclose(pat.pitch_um / LATTICE_UM, round(pat.pitch_um / LATTICE_UM), abs_tol=1e-6), (layer, pat)
+        assert first_pitch(lay, [0]) <= pat.pitch_um <= longest_pitch(), (layer, pat)
+        if isinstance(pat, Grating):
+            p, w = pat.actual(lay)
+            assert w >= lay.min_width - 1e-9 and p - w >= lay.min_space - 1e-9, (layer, pat)
+        elif (name, layer, pat.pitch_um) != FROZEN_BLANK_POST:
+            _, cell, size = pat._ht(lay)._geometry(lay)
+            assert (size * proc.dbu_um) ** 2 >= lay.min_area and cell - size >= proc.snap_up(lay.min_space), (layer, pat)
+
+
+FROZEN_BLANK_POST = ("gf180mcuD", "Metal1", 0.6)  # the committed gf180mcuD swatch's blank tile, kept as is (#78)
+
+
+@pytest.mark.parametrize("name, fine, top, recipes, top_gratings", [
+    ("gf180mcuD", "Metal1", "Metal5", 118, 36),  # unchanged: the committed swatch
+    ("sg13g2", "Metal1", "TopMetal2", 90, 0),  # no top-metal pitch is fine enough to show colour
+    ("sg13cmos5l", "Metal1", "TopMetal1", 82, 0),
+    ("sky130A", "met2", "met5", 82, 0),  # met1 ties met2 on line and gap; met2 draws the smaller dot
+])
+def test_the_catalogue_has_the_same_families_on_every_process(name, fine, top, recipes, top_gratings):
+    proc = Process.load(name)
+    cat = catalogue(proc)
+    assert len(cat) == recipes
+    assert [n for n, _ in cat[:len(proc.layers)]] == [f"solid {layer}" for layer in proc.layers]
+    assert sum(" posts " in n for n, _ in cat) == 11
+    assert sum(" over " in n and "grating" not in n for n, _ in cat) == 3 * len(proc.layers)
+    assert sum(" over " in n and "grating" in n for n, _ in cat) == 3
+    gratings = [n for n, _ in cat if re.fullmatch(r"\S+ grating \d\.\d\d um \d+ deg", n)]
+    assert len([n for n in gratings if n.startswith(fine + " ")]) == 48
+    assert len([n for n in gratings if n.startswith(top + " ")]) == top_gratings
+
+
+def test_a_halftone_tile_is_named_for_the_coverage_it_draws():
+    names = {n for n, _ in catalogue(Process.load("sg13g2"))}
+    assert "TM2 41% over field" in names and "TM2 50% over field" not in names  # capped by the 5 um space
+    assert "M5 50% over field" in {n for n, _ in catalogue(GF180)} and longest_pitch() == pytest.approx(2.702, abs=1e-3)
+
+
+@pytest.mark.parametrize("name, cell, pixel, tile, size", [
+    ("gf180mcuD", "gf180_chip_art__swatch", 0.8, 19.2, (24, 6)),
+    ("sg13g2", "sg13g2_swatch", 5.0, 42.0, (9, 1)),  # TopMetal2's 5 um space sets the pixel, its 14 um screen the tile
+    ("sg13cmos5l", "sg13cmos5l_swatch", 1.64, 19.68, (12, 3)),
+    ("sky130A", "sky130A_swatch", 1.6, 19.2, (12, 3)),
+])
+def test_the_swatch_takes_its_cell_pixel_and_tile_from_the_process(name, cell, pixel, tile, size):
+    proc = Process.load(name)
+    assert swatch_cell(proc) == cell
+    assert swatch_pixel_um(proc) == pixel and swatch_tile_um(proc) == tile
+    assert swatch_size(proc) == size
+    assert swatch_pixel_um(proc) >= max(max(l.min_width, l.min_space) for l in proc.layers.values())
+    assert swatch_size(proc, tile_um=30.0, pixel_um=1.0) == (30, 5)  # given sizes are honoured; the gap stays 4.8 um
+
+
+@pytest.mark.parametrize("name", OTHER_PROCESSES)
+def test_the_command_line_builds_the_swatch_and_lists_the_catalogue_for_every_shipped_process(name, tmp_path, capsys):
+    cat = catalogue(Process.load(name))
+    assert cli.main(["catalogue", "--process", name]) == 0
+    listed = capsys.readouterr().out.splitlines()
+    assert len(listed) == len(cat) and all(n in line for (n, _), line in zip(cat, listed))
+    assert cli.main(["swatch", "--process", name, "-o", str(tmp_path)]) == 0
+    cell = f"{name}_swatch"
+    ly = db.Layout()
+    ly.read(str(tmp_path / f"{cell}.gds"))
+    assert [c.name for c in ly.top_cells()] == [cell]
+    report = json.loads((tmp_path / f"{cell}.json").read_text(encoding="utf-8"))
+    assert report["process"] == name and [e["name"] for e in report["key"]] == [n for n, _ in cat]
 
 
 def test_a_spec_names_its_process_and_the_command_line_overrides_it(tmp_path):

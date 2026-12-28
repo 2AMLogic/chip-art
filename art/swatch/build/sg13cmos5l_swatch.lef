@@ -1,0 +1,23 @@
+VERSION 5.7 ;
+  NOWIREEXTENSIONATPIN ON ;
+  DIVIDERCHAR "/" ;
+  BUSBITCHARS "[]" ;
+MACRO sg13cmos5l_swatch
+  CLASS BLOCK ;
+  FOREIGN sg13cmos5l_swatch ;
+  ORIGIN 0.000 0.000 ;
+  SIZE 304.120 BY 181.120 ;
+  OBS
+      LAYER Metal1 ;
+        RECT 0.000 0.000 304.120 181.120 ;
+      LAYER Metal2 ;
+        RECT 0.000 0.000 304.120 181.120 ;
+      LAYER Metal3 ;
+        RECT 0.000 0.000 304.120 181.120 ;
+      LAYER Metal4 ;
+        RECT 0.000 0.000 304.120 181.120 ;
+      LAYER TopMetal1 ;
+        RECT 0.000 0.000 304.120 181.120 ;
+  END
+END sg13cmos5l_swatch
+END LIBRARY
