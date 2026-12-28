@@ -385,6 +385,130 @@ its recipe; the gf180mcuD swatch keeps one tile its committed geometry has
 always left blank (`Metal1 posts 0.60 um`, whose dots cannot meet Metal1's
 minimum area), and a test holds each to that.
 
+### Scoring a photograph
+
+`chip-art score` reads a photograph of one of the four rectangular swatches and
+compares each line-grating tile, mixed recipes included, with the optics model
+for the same recipe and view. It is a per-tile diagnostic. It does not score or
+ratify T6 or T7: those need a silicon photograph and its viewing setup under
+`measurements/`, and the counting rules are still open.
+
+```sh
+chip-art score photo.png art/swatch/build/gf180_chip_art__swatch.json \
+  --corners 98,117 1274,59 1344,1091 56,1020 \
+  --capture capture.yaml -o result.json
+```
+
+`--corners` gives the four corners of the **macro outline** (not of the tile
+grid) in image pixels, x right and y down, (0, 0) at the outer corner of the
+first pixel. Their order is the design's top-left, top-right, bottom-right,
+bottom-left, where design top-left is tile 0. Mirrored or crossed orders are
+refused. A rotated order cannot be detected, so check `sample_centre_px` in the
+result. Lens distortion is not corrected.
+
+`capture.yaml` states the whole setup:
+
+```yaml
+provenance: photograph          # or simulated
+view: {mode: oblique, elevation: 60, azimuth: 0}   # or ring: true; or mode: brightfield
+na: 0.05                        # numerical aperture of the camera
+illuminant: {type: planckian, kelvin: 5600}        # 2500 to 7500 K
+exposure: {time_s: 0.5, iso: 100, f_number: 8}     # recorded as given
+encoding: srgb                  # or linear
+white_reference: {rgb: [228, 225, 219]}            # or region: [x0, y0, x1, y1]
+```
+
+- **View.** Elevation is from the normal. Azimuth is in the macro's frame,
+  0 = +x (towards the design's right edge), not in the photograph's.
+- **Camera input.** 8-bit, 3-channel RGB with the sRGB primaries, sRGB-encoded
+  or linear. Other modes, non-sRGB colour profiles and EXIF rotations are
+  refused. Use a fixed white balance and no picture style or tone curve.
+- **White reference.** A neutral, spectrally flat card under the same lamp,
+  either as a region of the photograph or as its RGB from a separate shot with
+  the same white balance. Its exposure may differ.
+- **Colour basis.** Image and model are both taken as linear sRGB with negative
+  channels clipped, divided by the white reference (which puts white at D65),
+  and converted to CIE xy. The dominant wavelength is measured from D65, between
+  400 and 660 nm. Exposure drops out of the comparison.
+- **Illuminants.** Only a Planckian source is modelled. LEDs and measured
+  spectra are refused, as is a missing field or a clipped or dark white
+  reference: no result is written.
+- **Unusable tiles** stay in the result with their reasons and a null
+  `within_15nm`: `undersampled` (under 25 pixels in the central 60% of the
+  tile), `clipped` (1% of samples at full scale), `too_dark` (brightest mean
+  linear channel under 0.02), `low_purity` (under 0.15), `non_spectral` (a
+  purple), `gamut_primary` (two channels under 3% of the third, so that a range
+  of wavelengths records identically), and the `model_` forms of the last three
+  plus `model_no_light`.
+- **Distinct colours** (oblique views only) are counted over every tile that is
+  not undersampled, clipped or too dark. The provisional rule takes tiles in
+  index order: one joins the first colour whose first tile is within 0.04 in
+  CIE 1976 u'v', else it starts a new colour. `--distinct-metric`,
+  `--distinct-distance`, `--distinct-min-tiles` or `--distinct-rule FILE`
+  change it, and the result records the rule used.
+
+### What simulated photographs show
+
+**Everything in this section is simulated.** `photosim.py` paints each tile the
+model's colour, then applies perspective, exposure, white balance, Gaussian
+blur and seeded Gaussian noise. `python3 scripts/score_sweep.py` (about 8
+minutes) repeats the sweep over the four swatches at azimuths 0° and 45°,
+elevation 60°, 5600 K and NA 0.05. The baseline is 1400 px wide, with 1 px blur,
+noise 0.003 (of linear full scale) and the brightest tile channel at 80%.
+
+*Error* is the image wavelength minus the model for what was **really**
+photographed. *Scored over* counts tiles whose difference from the model for the
+**stated** setup exceeds 15 nm. The 480 tile-views are every grating tile at
+both azimuths.
+
+| Simulated condition | Usable tile-views | Max error nm | Error over 15 nm | Scored over |
+|---|---|---|---|---|
+| baseline | 156 | 2.0 | 0 | 0 |
+| exposure ×0.1, ×0.25, ×0.5 | 116, 128, 138 | 2.9 | 0 | 0 |
+| exposure ×1.5, ×3 | 142, 62 | 2.6 | 0 | 0 |
+| blur σ 3, 6, 10 px | 156 | 2.0 | 0 | 0 |
+| noise σ 0.01 | 156 | 3.9 | 0 | 0 |
+| noise σ 0.03 | 166 | 15.1 | 1 | 1 |
+| noise σ 0.1 | 138 | 17.8 | 4 | 5 |
+| image 700, 350, 200 px wide | 156 | 3.5 | 0 | 0 |
+| camera white balance gains 1.3, 1, 0.7, card agreeing | 142 | 2.3 | 0 | 0 |
+| white card wrong by ±5%, ±10%, ±20% in red and blue | 156 | 3.8 | 0 | 0 |
+| corners off by up to 4, 10, 20 px | 156 | 2.1 | 0 | 0 |
+| lamp really 4500 K, 3200 K, stated 5600 K | 156, 108 | 2.0 | 0 | 0 |
+| elevation really 62°, 65°, stated 60° | 160, 142 | 2.5 | 0 | 0, 34 |
+| azimuth really 5°, 10° off | 128, 113 | 2.7 | 0 | 50, 59 |
+| NA really 0.15, 0.25, stated 0.05 | 155, 97 | 1.1 | 0 | 90, 91 |
+
+- **The viewing setup matters most.** A 5° error in elevation or azimuth, or a
+  much wider aperture than stated, moves dozens of tiles past 15 nm although the
+  image is read correctly.
+- **Noise** is the only tested image fault that pushes the reading itself past
+  15 nm, from σ 0.03.
+- **Indeterminate comparisons** grow with under- and over-exposure and with a
+  warm lamp. Noise can also lift a marginal tile over the dark threshold, which
+  is why σ 0.03 has more usable tiles than the baseline.
+- At the baseline, 156 of 480 tile-views are usable: 23 of 87 gratings per
+  azimuth on gf180mcuD, 21 of 51 on SG13G2 and SG13CMOS5L, and 13 of 51 on
+  sky130A. The rest are predicted to send no light or a gamut primary, or are
+  too dark at this exposure.
+
+Gratings with no usable wavelength at either azimuth in the baseline:
+
+| Swatch | Count | Tiles (pitch in µm, line angle) |
+|---|---|---|
+| gf180mcuD | 43 | Metal1 and Metal5: every pitch from 1.2 at 0° and 45°, 1.2 to 1.4 at 90° and 135°; Metal1 0.5 and 0.7 at 0° and 45°; all three mixed |
+| SG13G2, SG13CMOS5L | 17 each | Metal1: 1.3 to 1.7 and 2.1 at 0° and 45°; 1.3 at 90° and 135°; all three mixed |
+| sky130A | 27 | met2: 0.3, 0.4 and 1.2 to 1.4 at every angle; 0.5 and 0.7 at 0° and 45°; all three mixed |
+
+**These results do not carry over to a physical camera as they stand.** The
+image and the prediction share one model, so a 2 nm error says the reading code
+works, not that silicon will match. The sweep assumes an ideal sRGB camera,
+uniform collimated light, uniform tiles and no glare, scatter, dust, lens
+distortion, chromatic aberration, compression or demosaicing. A real camera's
+colour response differs from sRGB, by an amount this sweep does not estimate.
+The passivation stack is still an assumption. Simulated files are tagged,
+reported as `simulated`, and never belong in `measurements/`.
+
 ## Use
 
 ```sh
@@ -395,6 +519,7 @@ chip-art swatch --process sg13g2    # the swatch for another process
 chip-art corner-swatch -o art/corner_swatch/build
 chip-art catalogue                  # every recipe the swatch measures
 chip-art catalogue --process sky130A
+chip-art score PHOTO REPORT --corners X,Y X,Y X,Y X,Y --capture capture.yaml  # "Scoring a photograph"
 pytest -q
 python3 scripts/check_committed_macros.py  # committed macros == what the specs make
 ```

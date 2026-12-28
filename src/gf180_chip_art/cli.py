@@ -5,6 +5,8 @@
     chip-art swatch --process sg13g2                  # ... for another process
     chip-art corner-swatch -o art/corner_swatch/build # NE corner marker-pocket swatch
     chip-art catalogue                                # list catalogue recipes
+    chip-art score PHOTO REPORT --corners ... --capture capture.yaml
+                                                      # read a photographed swatch
 
 Every command builds for a process: the spec's own (``process:`` in the
 YAML, else gf180mcuD) for ``build``, else ``--process``, which takes a
@@ -39,6 +41,35 @@ def _size_arg(parser, name: str, what: str) -> None:
                         help=f"{what} (default: the swatch's own for the process)")
 
 
+def _score(a) -> int:
+    from .score import ScoreError, load_mapping, score
+
+    try:
+        rule = load_mapping(a.distinct_rule, "distinct rule") if a.distinct_rule else {}
+        for key, value in (("metric", a.distinct_metric), ("min_distance", a.distinct_distance),
+                           ("min_tiles", a.distinct_min_tiles)):
+            if value is not None:
+                rule[key] = value
+        try:
+            corners = [[float(n) for n in pair.split(",")] for pair in a.corners]
+        except ValueError:
+            raise ScoreError("corners: give each as X,Y in pixels") from None
+        result = score(a.photo, a.report, corners, load_mapping(a.capture, "capture"), rule)
+        if a.out and result["simulated"] and "measurements" in a.out.resolve().parts:
+            raise ScoreError("a simulated result must not be written under measurements/")
+    except ScoreError as err:
+        print(f"chip-art score: {err}", file=sys.stderr)
+        return 2
+    text = json.dumps(result, indent=2, default=str) + "\n"
+    if a.out:
+        a.out.write_text(text, encoding="utf-8")
+        print(json.dumps({"provenance": result["provenance"], **result["summary"],
+                          "distinct_colours": result["distinct_colours"]["count"]}))
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="chip-art", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -62,6 +93,19 @@ def main(argv=None) -> int:
     cs.add_argument("--pixel-um", type=float, default=0.8)
     cat = sub.add_parser("catalogue", help="list the catalogue recipes")
     _process_arg(cat, DEFAULT_PROCESS)
+    sc = sub.add_parser("score", help="compare a photographed swatch with the optics model",
+                        description="A per-tile diagnostic; see README, 'Scoring a photograph'.")
+    sc.add_argument("photo", type=Path, help="8-bit RGB photograph")
+    sc.add_argument("report", type=Path, help="a rectangular swatch build report, art/swatch/build/<cell>.json")
+    sc.add_argument("--corners", nargs=4, required=True, metavar="X,Y",
+                    help="macro outline corners in the photo: top-left, top-right, bottom-right, "
+                         "bottom-left of the design (pixels, x right, y down)")
+    sc.add_argument("--capture", type=Path, required=True, help="capture metadata, YAML or JSON")
+    sc.add_argument("--distinct-rule", type=Path, help="YAML or JSON overriding the provisional counting rule")
+    sc.add_argument("--distinct-metric", choices=("uv", "xy"))
+    sc.add_argument("--distinct-distance", type=float)
+    sc.add_argument("--distinct-min-tiles", type=int)
+    sc.add_argument("-o", "--out", type=Path, help="result JSON (default: stdout)")
     a = ap.parse_args(argv)
 
     if a.cmd == "build":
@@ -131,6 +175,8 @@ def main(argv=None) -> int:
         )
         print(json.dumps({k: info[k] for k in ("cell", "size_um", "gds")}))
         return 0
+    if a.cmd == "score":
+        return _score(a)
     if a.cmd == "catalogue":
         from .swatch import catalogue
 
