@@ -131,10 +131,14 @@ operator ratification.
   gf180mcuD and IHP macros write one marker as before, so their GDS, LEF,
   Verilog and Liberty are byte-identical; the area record names the sky130
   keep-out `fill_block` and lists its layers.
-- The legaliser's wide-metal test is unchanged: it holds a polygon wide
-  when no edge of it is 3 µm or shorter, which is the deck's rule for the
-  shapes the artwork draws (solids without thin protrusions, bars, gratings
-  and dots) and looser than the deck for a solid with a thin protrusion or a
-  notch, whose core still needs the wide space to a near neighbour. The full
-  deck remains the acceptance test and fails such a macro.
+- The legaliser's wide-metal test follows the deck's derivation, as the
+  description's `wide_rule` says: the edges of the part of a polygon that
+  survives a 1.5 µm erosion on every side need the wide space, so a solid
+  with a thin protrusion or a notch is held to it beside its core, as
+  `m1.3ab` and its sisters hold it; met5 has no wide metal to find, and the
+  floor of its own spacing decides. #79 replaced the earlier whole-polygon
+  test, which let such a solid keep a near neighbour the deck flags.
+  `tests/test_wide_spacing.py` compares the check with the pinned deck on a
+  plain, an armed and a notched block. The full deck remains the acceptance
+  test.
 - A build that forbids `fill_exclusion` on sky130 leaves all six blocks out.

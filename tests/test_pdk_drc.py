@@ -211,6 +211,18 @@ def test_run_deck_fails_unless_the_cli_succeeds_and_reports(drc, tmp_path, monke
         drc.run_deck(tmp_path / "gf180mcu.drc", tmp_path / "art.gds", tmp_path / "art.drc.lyrdb")
 
 
+def test_deck_runs_names_every_deck_with_its_report_and_switches(drc, tmp_path):
+    root, report = tmp_path / "pdk", tmp_path / "art.drc.lyrdb"
+    assert drc.deck_runs(drc.GF180, root, report) == [(root / drc.DECK, report, ("variant=D",))]
+    assert drc.deck_runs(drc.SKY130, root, report) == [(root / drc.SKY130.deck, report, drc.SKY130_SWITCHES)]
+    ihp = drc.RUNSETS["sg13g2"]
+    runs = drc.deck_runs(ihp, root, report)
+    assert [r[0].relative_to(root) for r in runs] == [ihp.deck, *ihp.extra_decks]
+    assert [r[1].name for r in runs] == ["art.drc.lyrdb", "art.drc.antenna.lyrdb", "art.drc.density.lyrdb",
+                                         "art.drc.sg13g2_maximal.lyrdb"]
+    assert len({r[2] for r in runs}) == 1 and runs[0][2][0].startswith("drc_json_default=")
+
+
 @pytest.mark.parametrize("dbu", [0.001, 0.0005])
 def test_control_keeps_only_the_boundary_layers_of_the_top_cell(drc, tmp_path, dbu):
     drc.control_for(_artwork(tmp_path / "art.gds", dbu=dbu), tmp_path / "control.gds")

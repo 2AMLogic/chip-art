@@ -14,7 +14,10 @@ The order of operations is what makes mixing strategies pixel by pixel safe:
    (30 x 30 um, MSLOT.1, on gf180mcuD).
 5. Check width, space, wide-metal space, minimum area, grid and angle with
    the same primitives the PDK deck uses, and remove whatever still
-   violates. Removal is reported, never silent.
+   violates. Removal is reported, never silent. The wide-metal space is
+   asked of the edges the deck asks it of (:func:`wide_edges`): on most
+   metals the part of a polygon that is wide keeps its edges subject to the
+   rule even when a thin arm or a notch elsewhere on the same polygon is not.
 
 Every rule, the grid and the legal edge angles are the process's
 (:class:`~gf180_chip_art.process.Process`): each layer arrives bound to it,
@@ -101,6 +104,27 @@ def slot(region: db.Region, lay, period_um: float = 20.0) -> tuple[db.Region, in
     return region - cuts, n
 
 
+def wide_edges(shapes: db.Region, lay) -> db.Edges:
+    """The edges of ``shapes`` the deck holds to ``wide_space``, found the way
+    the layer's ``wide_rule`` says. An opening keeps the edges of the part of a
+    polygon that is wide, so a thin arm or a notch elsewhere on it does not
+    excuse the wide part's own edges; the polygon rule drops the whole polygon."""
+    proc = lay.process
+    if lay.wide_rule == "polygon":
+        # with_length has an exclusive upper bound in DBU. Exclude edges at
+        # or below the threshold, including when it falls between grid steps.
+        short_limit = math.floor(proc.wide_um / proc.dbu_um + 1e-9) + 1
+        region = shapes.not_interacting(shapes.edges().with_length(None, short_limit, False))
+    else:
+        half = int(round(proc.wide_um / (2 * proc.dbu_um)))
+        if lay.wide_rule == "square":
+            region = shapes.sized(-half, 0, 2).sized(0, -half, 2).sized(half, 0, 2).sized(0, half, 2)
+        else:
+            region = shapes.sized(-half).sized(half)
+        region = region & shapes
+    return shapes.edges() & region
+
+
 def violations(shapes: db.Region, lay) -> db.Region:
     """Polygons of ``shapes`` that a deck-equivalent check flags."""
     proc = lay.process
@@ -110,15 +134,11 @@ def violations(shapes: db.Region, lay) -> db.Region:
     bad = db.Region()
     bad += shapes.width_check(w, False, euclid).polygons(1)
     bad += shapes.space_check(s, False, euclid).polygons(1)
-    # with_length has an exclusive upper bound in DBU. Exclude edges at
-    # or below the threshold, including when it falls between grid steps.
-    short_limit = math.floor(proc.wide_um / proc.dbu_um + 1e-9) + 1
-    wide = shapes.not_interacting(shapes.edges().with_length(None, short_limit, False))
+    wide = wide_edges(shapes, lay)
     if not wide.is_empty():
         wide_space = proc.snap_up(lay.wide_space)
-        others = shapes - wide
-        bad += others.separation_check(wide, wide_space, False, euclid).polygons(1)
-        bad += wide.isolated_check(wide_space, False, euclid).polygons(1)
+        bad += wide.separation_check(shapes.edges() - wide, wide_space, False, euclid).polygons(1)
+        bad += wide.space_check(wide_space, False, euclid).polygons(1)
     min_area = int(math.ceil(lay.min_area / proc.dbu_um**2))
     bad += shapes.with_area(None, min_area, False)
     # Illegal angles: every edge not at one of the process's legal angles.
@@ -285,4 +305,4 @@ def clean_masks(layer_masks, lay, gutter_px: int):
     return out
 
 
-__all__ = ["legalize", "violations", "offgrid", "slot", "LayerReport", "Solid"]
+__all__ = ["legalize", "violations", "wide_edges", "offgrid", "slot", "LayerReport", "Solid"]

@@ -125,6 +125,8 @@ jobs:
         run: |
           pip install -e '.[test]'
           PDK_ROOT=~/pdk pytest -q tests/test_pdk_facts.py tests/test_ihp_pdk_facts.py tests/test_sky130_pdk_facts.py
+      - name: The final geometry check agrees with the pinned decks on wide-metal fixtures
+        run: PDK_ROOT=~/pdk pytest -q tests/test_wide_spacing.py
       - name: Full PDK DRC deck on every committed macro (with empty-cell control)
         run: |
           rc=0
