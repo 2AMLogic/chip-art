@@ -136,22 +136,29 @@ def run_deck(deck: Path, gds: Path, report: Path, switches=(f"variant={VARIANT}"
     return read_report(report)
 
 
-def run_suite(runset: Runset, pdk_root: Path, gds: Path, report: Path) -> tuple[Counter, dict]:
-    deck = pdk_root / runset.deck
+def deck_runs(runset: Runset, pdk_root: Path, report: Path) -> list[tuple[Path, Path, tuple[str, ...]]]:
+    """Every deck the runset runs on one GDS: its path, the report it writes
+    and the switches it takes. The IHP runsets take the same rule files and
+    defaults as the PDK's single-worker run_drc.py with antenna checking
+    enabled; the others take their one deck."""
     if not runset.extra_decks:
-        return run_deck(deck, gds, report, runset.switches or (f"variant={VARIANT}",))
-    # Same rule files and defaults as the PDK's single-worker run_drc.py
-    # with antenna checking enabled. Keep every report and require success
-    # from every invocation before combining the counts.
+        return [(pdk_root / runset.deck, report, runset.switches or (f"variant={VARIANT}",))]
     name = runset.name
+    deck = pdk_root / runset.deck
     drc_rules = deck.parent / "rule_decks" / f"{name}_tech_default.json"
     tech_rules = deck.parents[2] / f"python/{name}_pycell_lib/{name}_tech_mod.json"
+    switches = (f"drc_json_default={drc_rules}", f"drc_json={tech_rules}",
+                "density_sanity=true", "threads=1", f"log={os.devnull}")
+    return [(pdk_root / path, report if path == runset.deck else report.with_suffix(f".{path.stem}.lyrdb"), switches)
+            for path in (runset.deck, *runset.extra_decks)]
+
+
+def run_suite(runset: Runset, pdk_root: Path, gds: Path, report: Path) -> tuple[Counter, dict]:
+    # Keep every report and require success from every invocation before
+    # combining the counts.
     counts, descriptions = Counter(), {}
-    for path in (runset.deck, *runset.extra_decks):
-        out = report if path == runset.deck else report.with_suffix(f".{path.stem}.lyrdb")
-        switches = (f"drc_json_default={drc_rules}", f"drc_json={tech_rules}",
-                    "density_sanity=true", "threads=1", f"log={os.devnull}")
-        found, desc = run_deck(pdk_root / path, gds, out, switches)
+    for deck, out, switches in deck_runs(runset, pdk_root, report):
+        found, desc = run_deck(deck, gds, out, switches)
         counts.update(found)
         descriptions.update(desc)
     return counts, descriptions

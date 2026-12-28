@@ -29,9 +29,13 @@ passivation_nm: [600, 0]
 # Width, spacing, area and the wide spacing are the deck's rules for each
 # metal; z_top and thickness come from the cross section. met5 has no wide
 # rule, so its wide spacing is its spacing. Al is the optical model.
+# wide_rule: m1.3ab, m2.3ab, m3.3cd and m4.5ab take the edges of the part of
+# a polygon that survives a 1.5 um erosion on every side (sized(-1.5)
+# .sized(1.5)), whatever thin arm or notch the rest of it carries; met5 has
+# no wide metal to find, and the floor of its own spacing decides.
 layers:
-  met1: {gds: [68, 20], min_width: 0.14, min_space: 0.14, wide_space: 0.28, min_area: 0.083, z_top: 1.730, thickness: 0.360, material: Al, display_name: met1}
-  met2: {gds: [69, 20], min_width: 0.14, min_space: 0.14, wide_space: 0.28, min_area: 0.0676, z_top: 2.360, thickness: 0.360, material: Al, display_name: met2}
-  met3: {gds: [70, 20], min_width: 0.30, min_space: 0.30, wide_space: 0.40, min_area: 0.24, z_top: 3.625, thickness: 0.845, material: Al, display_name: met3}
-  met4: {gds: [71, 20], min_width: 0.30, min_space: 0.30, wide_space: 0.40, min_area: 0.24, z_top: 4.860, thickness: 0.845, material: Al, display_name: met4}
-  met5: {gds: [72, 20], min_width: 1.60, min_space: 1.60, wide_space: 1.60, min_area: 4.0, z_top: 6.625, thickness: 1.260, material: Al, display_name: met5}
+  met1: {gds: [68, 20], min_width: 0.14, min_space: 0.14, wide_space: 0.28, wide_rule: isotropic, min_area: 0.083, z_top: 1.730, thickness: 0.360, material: Al, display_name: met1}
+  met2: {gds: [69, 20], min_width: 0.14, min_space: 0.14, wide_space: 0.28, wide_rule: isotropic, min_area: 0.0676, z_top: 2.360, thickness: 0.360, material: Al, display_name: met2}
+  met3: {gds: [70, 20], min_width: 0.30, min_space: 0.30, wide_space: 0.40, wide_rule: isotropic, min_area: 0.24, z_top: 3.625, thickness: 0.845, material: Al, display_name: met3}
+  met4: {gds: [71, 20], min_width: 0.30, min_space: 0.30, wide_space: 0.40, wide_rule: isotropic, min_area: 0.24, z_top: 4.860, thickness: 0.845, material: Al, display_name: met4}
+  met5: {gds: [72, 20], min_width: 1.60, min_space: 1.60, wide_space: 1.60, wide_rule: isotropic, min_area: 4.0, z_top: 6.625, thickness: 1.260, material: Al, display_name: met5}

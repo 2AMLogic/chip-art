@@ -15,14 +15,17 @@ passivation_nm: [1500, 400]  # oxide and nitride, PDK xsect t_passi1/2
 
 # Conservative pattern dimensions from the deck's tech_default.json.
 # M1/Mn.g covers bends; .f covers long parallel runs. Apply their maxima
-# even to short, straight patterns. TM2.bR covers wide parallel runs.
+# even to short, straight patterns. TM2.bR covers wide parallel runs. The
+# .f and .bR rules find wide metal with sized(-w/2).sized(w/2) and need a
+# long parallel run; the floor on every gap (0.60 um, 5.00 um on TM2) covers
+# them, so wide_rule only names the form.
 # Ordinary metal area is M1/Mn.d; top metal uses its minimum-width square.
 # z_top and thickness come from the PDK's d25 view. Al is the optical model.
 layers:
-  Metal1: {gds: [8, 0], min_width: 0.2, min_space: 0.6, wide_space: 0.6, min_area: 0.09, z_top: 1.460, thickness: 0.420, material: Al, display_name: M1}
-  Metal2: {gds: [10, 0], min_width: 0.24, min_space: 0.6, wide_space: 0.6, min_area: 0.144, z_top: 2.490, thickness: 0.490, material: Al, display_name: M2}
-  Metal3: {gds: [30, 0], min_width: 0.24, min_space: 0.6, wide_space: 0.6, min_area: 0.144, z_top: 3.520, thickness: 0.490, material: Al, display_name: M3}
-  Metal4: {gds: [50, 0], min_width: 0.24, min_space: 0.6, wide_space: 0.6, min_area: 0.144, z_top: 4.550, thickness: 0.490, material: Al, display_name: M4}
-  Metal5: {gds: [67, 0], min_width: 0.24, min_space: 0.6, wide_space: 0.6, min_area: 0.144, z_top: 5.580, thickness: 0.490, material: Al, display_name: M5}
-  TopMetal1: {gds: [126, 0], min_width: 1.64, min_space: 1.64, wide_space: 1.64, min_area: 2.6896, z_top: 8.430, thickness: 2.000, material: Al, display_name: TM1}
-  TopMetal2: {gds: [134, 0], min_width: 2.0, min_space: 5.0, wide_space: 5.0, min_area: 4.00, z_top: 14.230, thickness: 3.000, material: Al, display_name: TM2}
+  Metal1: {gds: [8, 0], min_width: 0.2, min_space: 0.6, wide_space: 0.6, wide_rule: isotropic, min_area: 0.09, z_top: 1.460, thickness: 0.420, material: Al, display_name: M1}
+  Metal2: {gds: [10, 0], min_width: 0.24, min_space: 0.6, wide_space: 0.6, wide_rule: isotropic, min_area: 0.144, z_top: 2.490, thickness: 0.490, material: Al, display_name: M2}
+  Metal3: {gds: [30, 0], min_width: 0.24, min_space: 0.6, wide_space: 0.6, wide_rule: isotropic, min_area: 0.144, z_top: 3.520, thickness: 0.490, material: Al, display_name: M3}
+  Metal4: {gds: [50, 0], min_width: 0.24, min_space: 0.6, wide_space: 0.6, wide_rule: isotropic, min_area: 0.144, z_top: 4.550, thickness: 0.490, material: Al, display_name: M4}
+  Metal5: {gds: [67, 0], min_width: 0.24, min_space: 0.6, wide_space: 0.6, wide_rule: isotropic, min_area: 0.144, z_top: 5.580, thickness: 0.490, material: Al, display_name: M5}
+  TopMetal1: {gds: [126, 0], min_width: 1.64, min_space: 1.64, wide_space: 1.64, wide_rule: isotropic, min_area: 2.6896, z_top: 8.430, thickness: 2.000, material: Al, display_name: TM1}
+  TopMetal2: {gds: [134, 0], min_width: 2.0, min_space: 5.0, wide_space: 5.0, wide_rule: isotropic, min_area: 4.00, z_top: 14.230, thickness: 3.000, material: Al, display_name: TM2}

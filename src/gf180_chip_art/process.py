@@ -41,8 +41,17 @@ FILL_EXCLUSION = "fill_exclusion"  # how a build names the process's fill-exclus
 
 PROCESS_KEYS = ("name", "dbu_um", "grid_um", "legal_angles", "max_unslotted_um", "wide_um",
                 "pr_boundary", "fill_exclusion", "surface_z_um", "substrate", "layers")
-LAYER_KEYS = ("gds", "min_width", "min_space", "wide_space", "min_area", "z_top", "thickness",
+LAYER_KEYS = ("gds", "min_width", "min_space", "wide_space", "wide_rule", "min_area", "z_top", "thickness",
               "material", "display_name")
+
+# How a deck finds the metal that needs wide_space (legalize.violations):
+#   square    the edges of the part of a polygon that holds an axis-aligned
+#             wide_um x wide_um square (gf180mcu metal.rb M#.2b)
+#   isotropic the edges of the part that survives erosion by wide_um / 2 on
+#             every side (sky130A mN.3ab; IHP M#.f, without its parallel run)
+#   polygon   every edge of a polygon none of whose edges is wide_um long or
+#             shorter, and nothing of any other polygon (gf180mcu MT.2b)
+WIDE_RULES = ("square", "isotropic", "polygon")
 
 
 @dataclass(frozen=True)
@@ -58,6 +67,7 @@ class Layer:
     min_width: float  # um
     min_space: float  # um
     wide_space: float  # um, spacing to a wide (over wide_um x wide_um) feature
+    wide_rule: str  # one of WIDE_RULES: how the deck finds the wide metal
     min_area: float  # um^2
     z_top: float  # z of the layer's top surface, um
     thickness: float  # um
@@ -273,10 +283,17 @@ def _layer(name: str, rec) -> Layer:
     return Layer(
         name, _pair(where, "gds", rec["gds"]),
         _number(where, "min_width", rec["min_width"]), _number(where, "min_space", rec["min_space"]),
-        _number(where, "wide_space", rec["wide_space"]), _number(where, "min_area", rec["min_area"]),
+        _number(where, "wide_space", rec["wide_space"]), _wide_rule(where, rec["wide_rule"]),
+        _number(where, "min_area", rec["min_area"]),
         _number(where, "z_top", rec["z_top"], positive=False),
         _number(where, "thickness", rec["thickness"]), _text(where, "material", rec["material"]),
         _text(where, "display_name", rec["display_name"]))
+
+
+def _wide_rule(where: str, value) -> str:
+    if value not in WIDE_RULES:
+        raise ValueError(f"{where}: 'wide_rule' must be one of {', '.join(WIDE_RULES)}, not {value!r}")
+    return value
 
 
 def shipped() -> list[str]:

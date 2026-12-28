@@ -44,8 +44,8 @@ fill_exclusion: [[101, 7]]
 surface_z_um: 3.0
 substrate: Si
 layers:
-  LinA: {gds: [1, 10], min_width: 0.2, min_space: 0.2, wide_space: 0.3, min_area: 0.1, z_top: 1.0, thickness: 0.3, material: Al, display_name: A}
-  LinB: {gds: [2, 10], min_width: 0.3, min_space: 0.3, wide_space: 0.4, min_area: 0.2, z_top: 2.0, thickness: 0.3, material: Al, display_name: B}
+  LinA: {gds: [1, 10], min_width: 0.2, min_space: 0.2, wide_space: 0.3, wide_rule: isotropic, min_area: 0.1, z_top: 1.0, thickness: 0.3, material: Al, display_name: A}
+  LinB: {gds: [2, 10], min_width: 0.3, min_space: 0.3, wide_space: 0.4, wide_rule: polygon, min_area: 0.2, z_top: 2.0, thickness: 0.3, material: Al, display_name: B}
 """
 
 
@@ -125,6 +125,7 @@ def test_no_default_replaces_a_made_up_value(tmp_path):
     assert lina.process is proc
     assert (lina.gds, lina.min_width, lina.min_space, lina.wide_space) == ((1, 10), 0.2, 0.2, 0.3)
     assert (lina.min_area, lina.z_top, lina.thickness, lina.material) == (0.1, 1.0, 0.3, "Al")
+    assert (lina.wide_rule, proc.layer("LinB").wide_rule) == ("isotropic", "polygon")
 
 
 def test_the_grid_follows_the_process(tmp_path):
@@ -159,6 +160,14 @@ def test_a_misspelled_key_is_refused(tmp_path):
     path = _write(tmp_path, MADE_UP.replace("wide_um: 8.0", "wideum: 8.0"))
     with pytest.raises(ValueError, match="missing 'wide_um'"):
         Process.load(path)
+
+
+@pytest.mark.parametrize("rule", ["round", "Square", "polygon ", "", 1])
+def test_an_unknown_wide_rule_is_refused(tmp_path, rule):
+    raw = yaml.safe_load(MADE_UP)
+    raw["layers"]["LinA"]["wide_rule"] = rule
+    with pytest.raises(ValueError, match=r"LinA.*'wide_rule' must be one of square, isotropic, polygon"):
+        Process.load(_write(tmp_path, yaml.safe_dump(raw)))
 
 
 def test_an_unknown_key_is_refused(tmp_path):
@@ -383,11 +392,12 @@ def test_orthogonal_gratings_do_not_cross_an_empty_band(tmp_path, angle, pitch):
     assert (shapes["LinA"] & db.Region(band)).is_empty()
 
 
+@pytest.mark.parametrize("rule", ["isotropic", "square", "polygon"])  # an opening, an axis-aligned one, and the whole polygon
 @pytest.mark.parametrize("wide_um,expected", [(1.016, 2), (1.02, 0)])
-def test_wide_spacing_at_the_first_grid_size_above_the_limit(tmp_path, wide_um, expected):
+def test_wide_spacing_at_the_first_grid_size_above_the_limit(tmp_path, rule, wide_um, expected):
     raw = yaml.safe_load(MADE_UP)
     raw.update(grid_um=0.02, wide_um=wide_um)
-    raw["layers"]["LinA"].update(min_space=0.1, wide_space=0.3)
+    raw["layers"]["LinA"].update(min_space=0.1, wide_space=0.3, wide_rule=rule)
     proc = Process.load(_write(tmp_path, yaml.safe_dump(raw)))
     shapes = db.Region()
     shapes.insert(db.Box(0, 0, 1020, 1020))

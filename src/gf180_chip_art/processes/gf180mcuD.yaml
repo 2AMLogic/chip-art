@@ -39,12 +39,17 @@ substrate: Si
 
 # The metals, bottom to top. The last is the top metal, the one the
 # passivation covers directly. wide_space is the spacing to a wide (over
-# 10 x 10 um) feature; z_top is the height of the layer's top surface.
-# display_name is the short name used in the calibration keys.
+# 10 x 10 um) feature, and wide_rule is how the deck finds that metal:
+# metal.rb M#.2b takes the edges of the part of a polygon that holds an
+# axis-aligned 10 x 10 um square (sized(-5,0).sized(0,-5).sized(5,0)
+# .sized(0,5)), so a thin arm or notch elsewhere on it changes nothing;
+# metaltop.rb MT.2b drops a whole polygon that has any edge of 10 um or
+# shorter. z_top is the height of the layer's top surface. display_name is
+# the short name used in the calibration keys.
 layers:
-  Metal1: {gds: [34, 0], min_width: 0.23, min_space: 0.23, wide_space: 0.30, min_area: 0.1444, z_top: 1.41, thickness: 0.55, material: Al, display_name: M1}
-  Metal2: {gds: [36, 0], min_width: 0.28, min_space: 0.28, wide_space: 0.30, min_area: 0.1444, z_top: 2.56, thickness: 0.55, material: Al, display_name: M2}
-  Metal3: {gds: [42, 0], min_width: 0.28, min_space: 0.28, wide_space: 0.30, min_area: 0.1444, z_top: 3.71, thickness: 0.55, material: Al, display_name: M3}
-  Metal4: {gds: [46, 0], min_width: 0.28, min_space: 0.28, wide_space: 0.30, min_area: 0.1444, z_top: 4.86, thickness: 0.55, material: Al, display_name: M4}
+  Metal1: {gds: [34, 0], min_width: 0.23, min_space: 0.23, wide_space: 0.30, wide_rule: square, min_area: 0.1444, z_top: 1.41, thickness: 0.55, material: Al, display_name: M1}
+  Metal2: {gds: [36, 0], min_width: 0.28, min_space: 0.28, wide_space: 0.30, wide_rule: square, min_area: 0.1444, z_top: 2.56, thickness: 0.55, material: Al, display_name: M2}
+  Metal3: {gds: [42, 0], min_width: 0.28, min_space: 0.28, wide_space: 0.30, wide_rule: square, min_area: 0.1444, z_top: 3.71, thickness: 0.55, material: Al, display_name: M3}
+  Metal4: {gds: [46, 0], min_width: 0.28, min_space: 0.28, wide_space: 0.30, wide_rule: square, min_area: 0.1444, z_top: 4.86, thickness: 0.55, material: Al, display_name: M4}
   # Top metal of a 5LM stack: metaltop.rb 11K section (MT.1/2a/2b/4).
-  Metal5: {gds: [81, 0], min_width: 0.44, min_space: 0.46, wide_space: 0.60, min_area: 0.5625, z_top: 6.9525, thickness: 1.1925, material: Al, display_name: M5}
+  Metal5: {gds: [81, 0], min_width: 0.44, min_space: 0.46, wide_space: 0.60, wide_rule: polygon, min_area: 0.5625, z_top: 6.9525, thickness: 1.1925, material: Al, display_name: M5}

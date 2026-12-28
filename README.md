@@ -148,9 +148,16 @@ image ──► inks (nearest colour, CIE Lab) ──► a recipe per pixel
   Diagonal corner-kisses are broken, and one-pixel notches in solids are
   closed. Each pattern then draws only whole features inside its pixels. A
   final pass checks width, space, wide-metal space, area, grid and angle the
-  way the PDK deck does. It would remove anything left over and report it,
-  but for committed artwork and for the randomized stress tests that count
-  is zero.
+  way the PDK deck does. The wide-metal space is asked of the edges the deck
+  asks it of, which each description says per metal (`wide_rule`): on
+  gf180mcuD Metal1 to Metal4 and on every sky130A and IHP metal that is the
+  part of a polygon that is wide, so a thin arm or a notch elsewhere on the
+  same polygon does not excuse the wide part beside a neighbour; on
+  gf180mcuD Metal5 the deck drops a whole polygon that has a short edge, and
+  so does the generator. The pass would remove anything left over and report
+  it, but for committed artwork and for the randomized stress tests that
+  count is zero. [tests/test_wide_spacing.py](tests/test_wide_spacing.py)
+  holds the check to the pinned decks on those fixtures.
 - **The optics model** (`optics.py`) gives bright field (a transfer-matrix
   thin-film stack over each reflector, averaged over thickness variation)
   and oblique / dark-field light (grating equation with per-order binary
@@ -297,7 +304,8 @@ description of what it needs to know: the database unit and grid, the edge
 angles a polygon may have, the slotting and wide-metal rules, the boundary
 and fill-exclusion layers, and the planarised surface below the assumed
 passivation. It also gives each metal's rules, height, material and short
-display name for the calibration key.
+display name for the calibration key, and `wide_rule`, how the deck finds the
+metal that needs the wide spacing.
 The [shipped descriptions](src/gf180_chip_art/processes) are `gf180mcuD`
 (the default), `sg13g2`, `sg13cmos5l` and `sky130A`. Required geometry and
 stack keys are validated on load. A process can also supply `passivation_nm`,
