@@ -1,0 +1,17 @@
+# One isolated bar per metal, ordered by increasing height in the stack.
+name: metal_steps
+cell: sky130A_steps
+process: sky130A
+image: sky130A.pgm
+crop: none
+resample: nearest
+pixel_um: 5
+width_um: 70
+margin_um: 2.5
+inks:
+  - {name: field, match: ["#000000"], layers: {}}
+  - {name: met1, match: ["#202020"], layers: {met1: solid}}
+  - {name: met2, match: ["#404040"], layers: {met2: solid}}
+  - {name: met3, match: ["#606060"], layers: {met3: solid}}
+  - {name: met4, match: ["#808080"], layers: {met4: solid}}
+  - {name: met5, match: ["#a0a0a0"], layers: {met5: solid}}

@@ -60,7 +60,7 @@ def test_a_forbidden_metal_is_neither_drawn_nor_obstructed_and_the_marker_is_gon
 
 def test_nothing_forbidden_keeps_every_marker_and_obstruction(tmp_path, proc):
     info = write_macro("probe", {"LinB": db.Region([db.Box(0, 0, 1000, 1000)])}, (2, 2), 0.5, 1.0, tmp_path, proc)
-    assert _drawn(tmp_path / "probe.gds") == {proc.pr_boundary, proc.fill_exclusion, proc.layer("LinB").gds}
+    assert _drawn(tmp_path / "probe.gds") == {proc.pr_boundary, *proc.fill_exclusion, proc.layer("LinB").gds}
     assert _obstructed(tmp_path / "probe.lef") == ["LinA", "LinB"]
     assert info["forbidden_layers"] == []
 

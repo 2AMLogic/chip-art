@@ -1,0 +1,4 @@
+library (sky130A_steps) {
+  cell (sky130A_steps) {
+  }
+}

@@ -40,7 +40,7 @@ legal_angles: [0, 90]
 max_unslotted_um: 20.0
 wide_um: 8.0
 pr_boundary: [100, 0]
-fill_exclusion: [101, 7]
+fill_exclusion: [[101, 7]]
 surface_z_um: 3.0
 substrate: Si
 layers:
@@ -69,7 +69,7 @@ def _remove(key: str):
 
 # -- loading by name or from a path ----------------------------------------------
 def test_the_shipped_process_loads_by_name_and_by_its_path():
-    assert shipped() == ["gf180mcuD", "sg13cmos5l", "sg13g2"]
+    assert shipped() == ["gf180mcuD", "sg13cmos5l", "sg13g2", "sky130A"]
     path = files("gf180_chip_art").joinpath(DESCRIPTIONS, "gf180mcuD.yaml")
     by_path = Process.load(path)
     assert by_path.name == "gf180mcuD"
@@ -90,6 +90,16 @@ def test_nominal_passivation_is_used_by_default_and_artwork_can_override_it(tmp_
     assert ArtSpec.load_all(path)[0].passivation == (100, 50)
 
 
+def test_a_passivation_film_the_process_does_not_model_is_zero_and_nothing_less(tmp_path):
+    assert Process.load("sky130A").passivation_nm == (600, 0)
+    assert optics.Stack(Process.load("sky130A")).passivation == (600, 0)
+    for films in ([600, -1], [-1, 0], [600], [600, 0, 1], [600, "0"], [float("inf"), 0], "600"):
+        raw = yaml.safe_load(MADE_UP)
+        raw["passivation_nm"] = films
+        with pytest.raises(ValueError, match=r"'passivation_nm' must give \[oxide_nm, nitride_nm\]"):
+            Process.load(_write(tmp_path, yaml.safe_dump(raw)))
+
+
 def test_an_unknown_name_names_what_is_shipped():
     with pytest.raises(ValueError, match="unknown_proc.*gf180mcuD"):
         Process.load("unknown_proc")
@@ -107,7 +117,7 @@ def test_no_default_replaces_a_made_up_value(tmp_path):
     assert (proc.dbu_um, proc.grid_um, proc.grid_dbu) == (0.001, 0.01, 10)
     assert proc.legal_angles == (0, 90)
     assert (proc.max_unslotted_um, proc.wide_um) == (20.0, 8.0)
-    assert proc.pr_boundary == (100, 0) and proc.fill_exclusion == (101, 7)
+    assert proc.pr_boundary == (100, 0) and proc.fill_exclusion == ((101, 7),)
     assert (proc.surface_z_um, proc.substrate) == (3.0, "Si")
     assert list(proc.layers) == ["LinA", "LinB"] and proc.top == "LinB"
     assert proc.top_down == ("LinB", "LinA")
@@ -304,8 +314,8 @@ def test_process_names_and_paths_have_distinct_lookup_locations(tmp_path, monkey
     "key,pair",
     [
         ("LinA", [-1, 0]), ("LinB", [0, 65536]),
-        ("pr_boundary", [65536, 0]), ("fill_exclusion", [101, -1]),
-        ("LinA", [2, 10]), ("LinA", [101, 7]), ("pr_boundary", [101, 7]),
+        ("pr_boundary", [65536, 0]), ("fill_exclusion", [[101, -1]]), ("fill_exclusion", [101, 7]),
+        ("fill_exclusion", []), ("LinA", [2, 10]), ("LinA", [101, 7]), ("pr_boundary", [101, 7]),
     ],
 )
 def test_invalid_or_colliding_gds_mappings_fail_at_load(tmp_path, key, pair):

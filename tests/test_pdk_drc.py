@@ -109,8 +109,8 @@ def _deck(drc, monkeypatch, tmp_path, art, ctl, ctl_desc=None):
     reports = iter([(Counter(art), DESC), (Counter(ctl), ctl_desc or DESC)])
     calls = []
 
-    def run_deck(deck, gds, report):
-        calls.append((deck, gds, report))
+    def run_deck(deck, gds, report, switches=()):
+        calls.append((deck, gds, report, switches))
         return next(reports)
 
     monkeypatch.setattr(drc, "run_deck", run_deck)
@@ -241,8 +241,8 @@ def test_main_passes_when_the_control_explains_everything(drc, tmp_path, monkeyp
     assert ("  also on the empty control (die-level fill and coverage rules): "
             + ", ".join(f"{rule} x1" for rule in sorted(ctl))) in out
     deck = tmp_path / "gf180mcuD/libs.tech/klayout/tech/drc/gf180mcu.drc"
-    assert calls[0] == (deck, gds, gds.with_suffix(".drc.lyrdb"))
-    assert calls[1][0] == deck
+    assert calls[0] == (deck, gds, gds.with_suffix(".drc.lyrdb"), ("variant=D",))
+    assert calls[1][0] == deck and calls[1][3] == ("variant=D",)
     assert calls[1][1].name == gds.name and calls[1][1] != gds
     assert calls[1][2].name == "control.lyrdb"
 
@@ -381,3 +381,98 @@ def test_ihp_control_preserves_the_ihp_outline_and_fill_exclusion(drc, tmp_path)
     assert {(info.layer, info.datatype) for info in ctl.layer_infos()} == {(189, 0), (160, 0)}
     for layer in (189, 160):
         assert _same(_region(ctl, layer, 0), _boxes((0, 0, 140000, 10000), (51000, 51000, 61000, 61000)))
+
+
+SKY130_FILL_BLOCKS = {(layer, 98) for layer in range(67, 73)}
+SKY130_BOUNDARY = ((235, 4), *sorted(SKY130_FILL_BLOCKS))
+
+
+def _sky130_deck(drc, monkeypatch, tmp_path, found):
+    """Stand in for the sky130 deck on a GDS whose report names the process:
+    the artwork's run answers ``found`` and the control's nothing. Returns the
+    macro and what the runner asked for; ``--summary`` writes a live row."""
+    calls = []
+
+    def run_deck(deck, gds, report, switches=()):
+        calls.append((deck, gds, report, switches))
+        _lyrdb(report, items=found if len(calls) == 1 else ())  # the control is clean
+        return drc.read_report(report)
+
+    monkeypatch.setattr(drc, "run_deck", run_deck)
+    steps = tmp_path / "art/sky130/build/steps.gds"
+    steps.parent.mkdir(parents=True)
+    gds = _artwork(steps, boundary=SKY130_BOUNDARY).resolve()
+    gds.with_suffix(".json").write_text(json.dumps({"process": "sky130A"}))
+    monkeypatch.setattr(drc, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["pdk_drc.py", str(gds), "--summary", str(tmp_path / "live.jsonl")])
+    return gds, calls
+
+
+def test_sky130_takes_the_whole_deck_and_excuses_nothing(drc):
+    runset = drc.SKY130
+    assert drc.RUNSETS["sky130A"] is runset and runset.die_rules == frozenset()
+    assert runset.deck == Path("mpw_precheck/checks/tech-files/sky130A_mr.drc") and runset.extra_decks == ()
+    assert runset.deck_fields() == {"deck": "mpw_precheck/checks/tech-files/sky130A_mr.drc", "variant": "A",
+                                    "switches": list(drc.SKY130_SWITCHES)}
+    assert {"beol=true", "offgrid=true", "feol=true", "floating_met=false"} <= set(runset.switches)
+    for rule in ("m1.1", "m1.3ab", "m3_OFFGRID", "m2_angle", "M1.4"):
+        assert drc.verdict({rule: 1}, {rule: 1}, runset.die_rules) == ({rule: 1}, [rule])
+        assert drc.verdict({rule: 2}, {rule: 1}, runset.die_rules) == ({rule: 2}, [rule])
+    assert drc.verdict(Counter(), Counter()) == (Counter(), [])
+
+
+def test_sky130_control_preserves_the_outline_and_every_fill_block(drc, tmp_path):
+    gds = _artwork(tmp_path / "art.gds", boundary=SKY130_BOUNDARY)
+    out = tmp_path / "control.gds"
+    with pytest.raises(ValueError, match="missing gf180mcuD PR boundary"):
+        drc.control_for(gds, out)
+    drc.control_for(gds, out, "sky130A")
+    ctl = db.Layout()
+    ctl.read(str(out))
+    assert {(info.layer, info.datatype) for info in ctl.layer_infos()} == set(SKY130_BOUNDARY)
+    for layer, datatype in SKY130_BOUNDARY:
+        assert _same(_region(ctl, layer, datatype),
+                     _boxes((0, 0, 140000, 10000), (51000, 51000, 61000, 61000)))
+    assert ctl.find_layer(34, 0) is None and ctl.find_layer(68, 20) is None
+
+
+def test_sky130_run_passes_the_switches_and_binds_the_record_to_the_checkout(drc, tmp_path, monkeypatch):
+    root = tmp_path / "sky130"
+    deck = root / drc.SKY130.deck
+    deck.parent.mkdir(parents=True)
+    deck.write_text("# the deck, as committed\n")
+
+    def git(*args):  # through Popen: the fixture's stand-in answers subprocess.run
+        proc = subprocess.Popen(["git", *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        out, err = proc.communicate()
+        if proc.returncode:
+            raise subprocess.CalledProcessError(proc.returncode, ["git", *args], out, err)
+        return out
+
+    repo = ["-C", str(root / "mpw_precheck")]
+    git("init", "-q", str(root / "mpw_precheck"))
+    git(*repo, "add", "checks")
+    git(*repo, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "deck")
+    head = git(*repo, "rev-parse", "HEAD").strip()
+    monkeypatch.setenv("SKY130_PDK_ROOT", str(root))
+
+    def version_or_git(cmd, **kwargs):
+        assert cmd[0] in ("klayout", "git"), cmd
+        return subprocess.CompletedProcess(cmd, 0, stdout="KLayout 0.30.14\n" if cmd[0] == "klayout" else git(*cmd[1:]))
+
+    monkeypatch.setattr(subprocess, "run", version_or_git)
+    gds, calls = _sky130_deck(drc, monkeypatch, tmp_path, ("m1.3ab",))
+    assert drc.main() == 1
+    row = json.loads((tmp_path / "live.jsonl").read_text().strip().splitlines()[-1])
+    assert row["verdict"] == "failed" and row["artwork_violations"] == 1
+    assert row["pdk_commit"] == head and row["klayout_version"] == "0.30.14"
+    assert (row["deck"], row["variant"], row["switches"]) == (
+        "mpw_precheck/checks/tech-files/sky130A_mr.drc", "A", list(drc.SKY130_SWITCHES))
+    assert row["die_rules"] == [] and row["artwork_counts"] == {"m1.3ab": 1} and row["control_counts"] == {}
+    assert len(calls) == 2 and {c[3] for c in calls} == {drc.SKY130_SWITCHES}
+    assert calls[0][0] == deck and calls[0][1] == gds and calls[0][2] == gds.with_suffix(".drc.lyrdb")
+    assert calls[1][0] == deck and calls[1][1].name == gds.name and calls[1][1] != gds
+    assert calls[1][2].name == "control.lyrdb"
+    deck.write_text("# edited after commit\n")
+    with pytest.raises(subprocess.CalledProcessError):
+        drc.summary_inputs(gds, root, drc.SKY130)

@@ -82,6 +82,14 @@ def _region(ly: db.Layout, layer: tuple[int, int]) -> db.Region:
     return db.Region(ly.top_cell().begin_shapes_rec(ly.layer(*layer)))
 
 
+def _fill_exclusion(ly: db.Layout, proc: Process) -> db.Region:
+    """What the top cell has on every fill-exclusion layer of ``proc``, merged."""
+    keepout = db.Region()
+    for pair in proc.fill_exclusion:
+        keepout += _region(ly, pair)
+    return keepout
+
+
 _LEF_KEYWORDS = {"MACRO", "OBS", "END", "PIN"}
 _COMMENT = re.compile(r"//[^\n]*|/\*.*?(?:\*/|\Z)", re.S)
 
@@ -246,10 +254,10 @@ def _gds_problems(cell: str, ly: db.Layout, staircase: bool, proc: Process = GF1
     drawn = _drawn(ly, proc)
     metals = {lay.gds: name for name, lay in proc.layers.items() if name not in forbid}
     markers = {proc.pr_boundary: "pr_boundary"} if FILL_EXCLUSION in forbid else {
-        proc.pr_boundary: "pr_boundary", proc.fill_exclusion: FILL_EXCLUSION}
+        proc.pr_boundary: "pr_boundary", **dict.fromkeys(proc.fill_exclusion, FILL_EXCLUSION)}
     forbidden = {lay.gds: name for name, lay in proc.layers.items() if name in forbid}
-    if FILL_EXCLUSION in forbid:
-        forbidden[proc.fill_exclusion] = FILL_EXCLUSION
+    for pair in proc.fill_exclusion if FILL_EXCLUSION in forbid else ():
+        forbidden[pair] = FILL_EXCLUSION
     for (layer, datatype), wrongs in sorted(drawn.items()):
         where = f"{layer}/{datatype}"
         if (layer, datatype) in forbidden:
@@ -257,7 +265,7 @@ def _gds_problems(cell: str, ly: db.Layout, staircase: bool, proc: Process = GF1
         elif (layer, datatype) not in set(markers) | set(metals):
             problems.append(f"{cell}: draws on {where}, outside the allowed layer set")
         problems += [f"{cell}: carries {wrong} on {where}" for wrong in sorted(wrongs)]
-    boundary, keepout = _region(ly, proc.pr_boundary), _region(ly, proc.fill_exclusion)
+    boundary, keepout = _region(ly, proc.pr_boundary), _fill_exclusion(ly, proc)
     for layer, name in markers.items():
         if layer not in drawn:
             problems.append(f"{cell}: carries nothing on {layer[0]}/{layer[1]}")
@@ -318,7 +326,7 @@ def _lef_problems(cell: str, lef: dict, ly: db.Layout, proc: Process = GF180,
     problems += [f"{cell}: LEF OBS holds a {word} statement, which this check does not read"
                  for word in sorted(set(lef["unsupported"]))]
     reference = "fill exclusion" if FILL_EXCLUSION not in forbid else "the PR boundary"
-    keepout = _region(ly, proc.fill_exclusion) if FILL_EXCLUSION not in forbid else _region(ly, proc.pr_boundary)
+    keepout = _fill_exclusion(ly, proc) if FILL_EXCLUSION not in forbid else _region(ly, proc.pr_boundary)
     dbu_nm = Decimal(str(ly.dbu)) * 1000
     for layer, rects in lef["obs"].items():
         if layer in forbid:
@@ -575,7 +583,7 @@ def test_a_forbidden_layer_drawn_or_obstructed_fails(withheld):
     strict = _lef_problems(CELL, _lef(withheld["lef"]), _read(withheld["gds"]))
     assert f"{CELL}: LEF obstruction on Metal3 differs from fill exclusion" in strict and len(strict) == len(GF180.layers)
     assert not any("forbids" in problem for problem in strict)
-    _redraw(withheld["gds"], lambda ly, top: top.shapes(ly.layer(*GF180.fill_exclusion)).insert(db.Box(0, 0, 4000, 3000)))
+    _redraw(withheld["gds"], lambda ly, top: top.shapes(ly.layer(*GF180.fill_exclusion[0])).insert(db.Box(0, 0, 4000, 3000)))
     assert _gds_problems(CELL, _read(withheld["gds"]), staircase=False, forbid=frozenset({FILL_EXCLUSION})) == [
         f"{CELL}: draws on 152/5 (fill_exclusion), which this build forbids"]
 
@@ -585,8 +593,8 @@ def test_committed_views_and_readme_agree_on_the_size(gds, table, records):
     assert _size_problems(gds.stem, _views(gds), table.get(_short(gds)), records.runset_for(gds).geometry) == []
 
 
-@pytest.mark.parametrize("name", ["sg13g2", "sg13cmos5l"])
-def test_ihp_reference_bars_draw_every_routing_metal(name, records):
+@pytest.mark.parametrize("name", ["sg13g2", "sg13cmos5l", "sky130A"])
+def test_reference_bars_draw_every_routing_metal(name, records):
     gds = REPO / f"art/metal_steps/build/{name}_steps.gds"
     proc = records.runset_for(gds).geometry
     assert proc.name == name
@@ -620,7 +628,7 @@ def test_every_record_of_a_committed_gds_fits_a_signed_record_length(gds):
 
 
 def test_t4_layer_ids_are_what_the_process_holds():
-    assert T4_LAYERS == {GF180.pr_boundary, GF180.fill_exclusion, *(m.gds for m in GF180.layers.values())}
+    assert T4_LAYERS == {GF180.pr_boundary, *GF180.fill_exclusion, *(m.gds for m in GF180.layers.values())}
 
 
 def test_rows_t2_t4_and_t5_cite_this_suite(gfm):
@@ -700,7 +708,7 @@ def _offgrid(ly, top):
 
 
 def _outside(ly, top):
-    top.shapes(ly.layer(*GF180.fill_exclusion)).insert(db.Box(0, 0, 5000, 100))
+    top.shapes(ly.layer(*GF180.fill_exclusion[0])).insert(db.Box(0, 0, 5000, 100))
 
 
 def _placed(*instances):
@@ -775,7 +783,7 @@ def test_a_pr_boundary_that_is_not_one_box_fails(probe):
 
 
 def test_a_gds_without_pmndmy_fails(probe):
-    _redraw(probe["gds"], lambda ly, top: top.shapes(ly.layer(*GF180.fill_exclusion)).clear())
+    _redraw(probe["gds"], lambda ly, top: top.shapes(ly.layer(*GF180.fill_exclusion[0])).clear())
     assert _gds_problems(CELL, _read(probe["gds"]), staircase=False) == [
         f"{CELL}: carries nothing on 152/5", f"{CELL}: fill exclusion does not cover the whole boundary"]
 
@@ -1405,8 +1413,8 @@ def test_a_staircase_reports_its_keep_out_area_inside_the_reserved_area(steps, r
 
 def test_an_area_is_converted_exactly_from_its_database_units(probe, records, area, tmp_path):
     def draw(ly, top):
-        top.shapes(ly.layer(*GF180.fill_exclusion)).clear()
-        top.shapes(ly.layer(*GF180.fill_exclusion)).insert(db.Box(0, 0, 1000, 1505))
+        top.shapes(ly.layer(*GF180.fill_exclusion[0])).clear()
+        top.shapes(ly.layer(*GF180.fill_exclusion[0])).insert(db.Box(0, 0, 1000, 1505))
 
     gds = probe["gds"]
     _redraw(gds, draw)

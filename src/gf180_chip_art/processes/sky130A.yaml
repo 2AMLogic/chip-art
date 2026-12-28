@@ -1,0 +1,37 @@
+# SkyWater sky130A, checked against the CI pins by tests/test_sky130_pdk_facts.py.
+# Geometry: the magic-rules deck open_pdks installs as sky130A's own
+# (mpw_precheck, checks/tech-files/sky130A_mr.drc, Al back-end flow).
+# Heights, the planarised surface and the passivation: the PDK's KLayout
+# cross section (sky130_klayout_pdk, tech/sky130/xsect/sky130.xs).
+name: sky130A
+dbu_um: 0.001
+grid_um: 0.005
+legal_angles: [0, 45, 90, 135]
+# The deck's Al flow has no unslotted-width rule (its slotting checks sit in
+# the Cu flow it does not run), so slotting never triggers: the limit is set
+# beyond any macro rather than guessed from a rule.
+max_unslotted_um: 1000.0
+# m1.3ab / m2.3ab / m3.3cd / m4.5ab: a metal that survives a 1.5 um erosion on
+# every side holds a 3 x 3 um square, and needs the wide spacing around it.
+wide_um: 3.0
+# Boundary layers written around every artwork cell: prBoundary (235/4) and
+# the fill-block purpose (/98) on li1 and every metal, which magic's fill
+# generator reads back as its obstruction layers. Datatype 20 is drawing.
+pr_boundary: [235, 4]
+fill_exclusion: [[67, 98], [68, 98], [69, 98], [70, 98], [71, 98], [72, 98]]
+# The cross section planarises the last inter-level dielectric to the bottom
+# of met5, on which met5 sits; the passivation (one 600 nm film, taken as
+# oxide) is deposited on it. The 6.1 um polyimide above is not modelled.
+surface_z_um: 5.365
+substrate: Si
+passivation_nm: [600, 0]
+
+# Width, spacing, area and the wide spacing are the deck's rules for each
+# metal; z_top and thickness come from the cross section. met5 has no wide
+# rule, so its wide spacing is its spacing. Al is the optical model.
+layers:
+  met1: {gds: [68, 20], min_width: 0.14, min_space: 0.14, wide_space: 0.28, min_area: 0.083, z_top: 1.730, thickness: 0.360, material: Al, display_name: met1}
+  met2: {gds: [69, 20], min_width: 0.14, min_space: 0.14, wide_space: 0.28, min_area: 0.0676, z_top: 2.360, thickness: 0.360, material: Al, display_name: met2}
+  met3: {gds: [70, 20], min_width: 0.30, min_space: 0.30, wide_space: 0.40, min_area: 0.24, z_top: 3.625, thickness: 0.845, material: Al, display_name: met3}
+  met4: {gds: [71, 20], min_width: 0.30, min_space: 0.30, wide_space: 0.40, min_area: 0.24, z_top: 4.860, thickness: 0.845, material: Al, display_name: met4}
+  met5: {gds: [72, 20], min_width: 1.60, min_space: 1.60, wide_space: 1.60, min_area: 4.0, z_top: 6.625, thickness: 1.260, material: Al, display_name: met5}

@@ -1,0 +1,89 @@
+{
+  "cell": "sky130A_steps",
+  "forbidden_layers": [],
+  "gds": "sky130A_steps.gds",
+  "grating_tuning": [],
+  "ink_pixels": {
+    "field": 40,
+    "met1": 2,
+    "met2": 4,
+    "met3": 6,
+    "met4": 8,
+    "met5": 10
+  },
+  "layers": [
+    {
+      "area_removed_by_legaliser_um2": 0.0,
+      "coverage_of_used_area": 1.0,
+      "layer": "met1",
+      "patterns": {
+        "solid": 2
+      },
+      "polygons_removed_by_legaliser": 0,
+      "slot_cuts": 0
+    },
+    {
+      "area_removed_by_legaliser_um2": 0.0,
+      "coverage_of_used_area": 1.0,
+      "layer": "met2",
+      "patterns": {
+        "solid": 4
+      },
+      "polygons_removed_by_legaliser": 0,
+      "slot_cuts": 0
+    },
+    {
+      "area_removed_by_legaliser_um2": 0.0,
+      "coverage_of_used_area": 1.0,
+      "layer": "met3",
+      "patterns": {
+        "solid": 6
+      },
+      "polygons_removed_by_legaliser": 0,
+      "slot_cuts": 0
+    },
+    {
+      "area_removed_by_legaliser_um2": 0.0,
+      "coverage_of_used_area": 1.0,
+      "layer": "met4",
+      "patterns": {
+        "solid": 8
+      },
+      "polygons_removed_by_legaliser": 0,
+      "slot_cuts": 0
+    },
+    {
+      "area_removed_by_legaliser_um2": 0.0,
+      "coverage_of_used_area": 1.0,
+      "layer": "met5",
+      "patterns": {
+        "solid": 10
+      },
+      "polygons_removed_by_legaliser": 0,
+      "slot_cuts": 0
+    }
+  ],
+  "passivation_assumed_nm": [
+    600.0,
+    0.0
+  ],
+  "pixel_um": 5.0,
+  "pixels": [
+    5,
+    14
+  ],
+  "previews": [
+    {
+      "covering_metal": [],
+      "exposure_gain": 1.0,
+      "file": "sky130A_steps.preview-0.png",
+      "prediction": true,
+      "view": "bright field"
+    }
+  ],
+  "process": "sky130A",
+  "size_um": [
+    75.0,
+    30.0
+  ]
+}

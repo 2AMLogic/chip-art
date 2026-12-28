@@ -8,7 +8,7 @@ legal_angles: [0, 45, 90, 135]
 max_unslotted_um: 30.0
 wide_um: 10.0
 pr_boundary: [189, 0]
-fill_exclusion: [160, 0]  # NoMetFiller
+fill_exclusion: [[160, 0]]  # NoMetFiller
 surface_z_um: 11.23  # last planarised dielectric in the PDK xsect
 substrate: Si
 passivation_nm: [1500, 400]  # oxide and nitride, PDK xsect t_passi1/2

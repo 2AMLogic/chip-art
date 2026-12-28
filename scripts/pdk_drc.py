@@ -2,11 +2,13 @@
 """Run the process's complete PDK DRC suite on a macro and its empty control.
 
     scripts/pdk_drc.py art/owl/build/gf180_chip_art__owl_140.gds
-    scripts/pdk_drc.py art/metal_steps/build/sg13g2_steps.gds
+    scripts/pdk_drc.py art/metal_steps/build/sky130A_steps.gds
 
 The build JSON selects the process. Legacy reports and standalone GDS default
 to gf180mcuD; --process selects the runset for a standalone GDS. PDK_ROOT
-holds the Ciel gf180 install, IHP_PDK_ROOT the pinned IHP-Open-PDK checkout.
+holds the Ciel gf180 install, IHP_PDK_ROOT the pinned IHP-Open-PDK checkout,
+and SKY130_PDK_ROOT a directory holding the pinned checkouts the installed
+sky130A takes its KLayout files from (see SKY130 below).
 
 Only the process's listed whole-die rules may be explained by findings on
 an empty cell with identical boundary and metal-fill exclusion geometry.
@@ -43,6 +45,8 @@ class Runset:
     die_rules: frozenset[str]
     pdk_env: str  # prefix of the installation root and CI commit variables
     extra_decks: tuple[Path, ...] = ()
+    switches: tuple[str, ...] = ()  # -rd arguments the deck's rule groups are chosen with
+    commit_env: str = ""  # the CI variable holding the commit the ledger binds to, if not <pdk_env>_COMMIT
 
     @cached_property
     def geometry(self) -> Process:
@@ -50,12 +54,16 @@ class Runset:
 
     @property
     def pin_key(self) -> str:
-        return self.pdk_env + "_COMMIT"
+        return self.commit_env or self.pdk_env + "_COMMIT"
 
     def deck_fields(self) -> dict:
+        """What a ledger record says about the runset, compared field for field
+        with a live run."""
         fields = {"deck": self.deck.as_posix(), "variant": self.variant}
         if self.extra_decks:
             fields["extra_decks"] = [path.as_posix() for path in self.extra_decks]
+        if self.switches:
+            fields["switches"] = list(self.switches)
         return fields
 
 
@@ -72,8 +80,24 @@ def ihp_runset(name: str, rules: set[str]) -> Runset:
 # Global minimum density only: Activ, GatPoly, ordinary and thick metals.
 # Local density windows and maximum density rules are always charged in full.
 IHP_MIN_DENSITY = {"AFil.g", "GFil.g", "M1.j", "M2.j", "M3.j", "M4.j", "TM1.c"}
+
+# sky130A: the magic-rules deck open_pdks installs as sky130A's own, from the
+# pinned mpw_precheck checkout under SKY130_PDK_ROOT, beside the open_pdks and
+# sky130_klayout_pdk checkouts at the commits its reference file names (the
+# magic technology the fill blocks are read back by, and the d25 view and cross
+# section the optical facts come from). Every rule group runs.
+# The deck reads datatypes 20 (drawing), 44 (via) and 13 (res) only, so it has
+# no density or coverage rule, and the PR boundary (235/4) and the fill blocks
+# (/98) fire nothing: the empty control must be clean and no artwork finding is
+# excused. floating_met stays off, the deck's default: artwork metal is
+# floating by design, and that switch would flag every shape of it.
+SKY130_PRECHECK = Path("mpw_precheck")
+SKY130_SWITCHES = ("feol=true", "beol=true", "offgrid=true", "floating_met=false", "seal=false", "sram_exclude=false")
+SKY130 = Runset("sky130A", "A", SKY130_PRECHECK / "checks/tech-files/sky130A_mr.drc", frozenset(), "SKY130_PDK",
+                switches=SKY130_SWITCHES, commit_env="SKY130_PRECHECK_COMMIT")
+
 RUNSETS = {r.name: r for r in (GF180, ihp_runset("sg13cmos5l", IHP_MIN_DENSITY),
-                               ihp_runset("sg13g2", IHP_MIN_DENSITY | {"M5.j", "TM2.c"}))}
+                               ihp_runset("sg13g2", IHP_MIN_DENSITY | {"M5.j", "TM2.c"}), SKY130)}
 
 
 def runset_for(gds: Path, requested: str | None = None) -> Runset:
@@ -115,7 +139,7 @@ def run_deck(deck: Path, gds: Path, report: Path, switches=(f"variant={VARIANT}"
 def run_suite(runset: Runset, pdk_root: Path, gds: Path, report: Path) -> tuple[Counter, dict]:
     deck = pdk_root / runset.deck
     if not runset.extra_decks:
-        return run_deck(deck, gds, report)
+        return run_deck(deck, gds, report, runset.switches or (f"variant={VARIANT}",))
     # Same rule files and defaults as the PDK's single-worker run_drc.py
     # with antenna checking enabled. Keep every report and require success
     # from every invocation before combining the counts.
@@ -144,7 +168,7 @@ def control_for(gds: Path, out: Path, process: str = DEFAULT_PROCESS) -> str:
     ly.dbu = src.dbu
     c = ly.create_cell(top.name)
     geometry = RUNSETS[process].geometry
-    for pair in (geometry.pr_boundary, geometry.fill_exclusion):
+    for pair in (geometry.pr_boundary, *geometry.fill_exclusion):
         li_src = src.find_layer(*pair)
         shapes = db.Region(top.begin_shapes_rec(li_src)) if li_src is not None else db.Region()
         if shapes.is_empty():
@@ -170,11 +194,13 @@ def verdict(art: Mapping[str, int], ctl: Mapping[str, int], die_rules=DIE_RULES)
 
 
 def summary_inputs(gds: Path, pdk_root: Path, runset: Runset) -> dict:
-    if runset.extra_decks:
+    if runset.extra_decks or runset == SKY130:
         # Bind evidence to the installed sources, independently of the CI pin.
-        commit = subprocess.check_output(["git", "-C", pdk_root, "rev-parse", "HEAD"], text=True).strip()
-        subprocess.run(["git", "-C", pdk_root, "diff", "--quiet", "HEAD", "--",
-                        f"ihp-{runset.name}/libs.tech/klayout"], check=True)
+        checkout = pdk_root if runset.extra_decks else pdk_root / runset.deck.parts[0]
+        commit = subprocess.check_output(["git", "-C", checkout, "rev-parse", "HEAD"], text=True).strip()
+        paths = ([f"ihp-{runset.name}/libs.tech/klayout"] if runset.extra_decks
+                 else [Path(*runset.deck.parts[1:]).as_posix()])  # the deck, as the checkout names it
+        subprocess.run(["git", "-C", checkout, "diff", "--quiet", "HEAD", "--", *paths], check=True)
     else:
         metadata = json.loads((pdk_root / "gf180mcuD/.config/nodeinfo.json").read_text())
         commit = metadata["commit"]["open_pdks"]
