@@ -61,7 +61,7 @@ def render(sw: Swatch, shot: Shot, recipes: dict | None = None):
     height = round(w * hu / wu)
     corners = np.array(shot.corners) * (w, height)
     h = homography([(0, 0), (wu, 0), (wu, hu), (0, hu)], corners)
-    stack = optics.Stack(sw.process, passivation=tuple(sw.report["passivation_assumed_nm"]))
+    stack = sw.stack()
     colours = np.array([model_rgb(optics.recipe_spectrum((recipes or {}).get(i, rec), shot.view, stack),
                                   shot.kelvin)[0] for i, (_, rec) in enumerate(sw.recipes)])
     # Exposure is set on the swatch as designed, so corrupting a tile cannot change it.

@@ -19,7 +19,16 @@ instance. :meth:`Process.load` takes a process by name, one shipped in the
 package, or by the path of a description outside it, so a process this
 repository cannot publish can supply its own data. Geometry and stack values
 are required. A description may also supply nominal oxide and nitride
-passivation thicknesses for previews.
+passivation thicknesses for previews, and one more film above the nitride
+(``top_film``, such as a polyimide) with its thickness and index.
+
+A rule a process does not have is written ``none`` (:data:`NO_RULE`), and held
+as ``None``: ``max_unslotted_um`` (no slots), ``wide_um`` with every layer's
+``wide_space`` and ``wide_rule`` (no wide-metal spacing) and ``min_area``. The
+key is still required, and no other key accepts it. A layer's ``wide_space``
+and ``wide_rule`` are ``none`` together, and a layer with a wide rule needs the
+process's ``wide_um``; a ``wide_um`` that no layer uses is allowed and does
+nothing.
 """
 
 from __future__ import annotations
@@ -38,6 +47,7 @@ DESCRIPTIONS = "processes"  # the package directory the shipped descriptions liv
 DEFAULT_PROCESS = "gf180mcuD"
 ASSUMED_PASSIVATION_NM = (500.0, 600.0)  # historical preview assumption
 FILL_EXCLUSION = "fill_exclusion"  # how a build names the process's fill-exclusion marker when it forbids it
+NO_RULE = "none"  # how a description says a rule does not exist
 
 PROCESS_KEYS = ("name", "dbu_um", "grid_um", "legal_angles", "max_unslotted_um", "wide_um",
                 "pr_boundary", "fill_exclusion", "surface_z_um", "substrate", "layers")
@@ -55,6 +65,36 @@ WIDE_RULES = ("square", "isotropic", "polygon")
 
 
 @dataclass(frozen=True)
+class Film:
+    """A dielectric film above the passivation nitride: its thickness in nm
+    and its real, non-dispersive refractive index."""
+
+    thickness_nm: float
+    index: float
+
+    def __post_init__(self):
+        for name, low, kind in (("thickness_nm", 0.0, "a number from 0 up"), ("index", 1.0, "a number from 1 up")):
+            value = getattr(self, name)
+            if (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)
+                    or value < low):
+                raise ValueError(f"'top_film': {name!r} must be {kind}, not {value!r}")
+            object.__setattr__(self, name, float(value))
+
+    @staticmethod
+    def from_dict(raw, source: str) -> "Film":
+        """The film a ``top_film`` mapping describes, as a description and a
+        build report both write it."""
+        _check_keys(raw, ("thickness_nm", "index"), f"{source}: 'top_film'")
+        try:
+            return Film(raw["thickness_nm"], raw["index"])
+        except ValueError as err:
+            raise ValueError(f"{source}: {err}") from None
+
+    def as_dict(self) -> dict:
+        return {"thickness_nm": self.thickness_nm, "index": self.index}
+
+
+@dataclass(frozen=True)
 class Layer:
     """One metal of a process: its GDSII layer, the rules the legaliser keeps,
     and what it is made of and where its top surface sits (um), for the optics
@@ -66,14 +106,25 @@ class Layer:
     gds: tuple[int, int]
     min_width: float  # um
     min_space: float  # um
-    wide_space: float  # um, spacing to a wide (over wide_um x wide_um) feature
-    wide_rule: str  # one of WIDE_RULES: how the deck finds the wide metal
-    min_area: float  # um^2
+    wide_space: float | None  # um, spacing to a wide (over wide_um x wide_um) feature; None = no rule
+    wide_rule: str | None  # one of WIDE_RULES: how the deck finds the wide metal; None = no rule
+    min_area: float | None  # um^2; None = no rule
     z_top: float  # z of the layer's top surface, um
     thickness: float  # um
     material: str  # what it looks like from above: the reflector at its top surface
     display_name: str  # short name used in mixed swatch labels
     process: "Process | None" = field(default=None, compare=False, hash=False, repr=False)
+
+    @property
+    def separation(self) -> float:
+        """um between slots' edges and between differently patterned pixels:
+        the wide-metal spacing, or ``min_space`` where there is no wide rule."""
+        return self.min_space if self.wide_space is None else self.wide_space
+
+    @property
+    def min_area_um2(self) -> float:
+        """The smallest area a shape may have: 0 where there is no rule."""
+        return 0.0 if self.min_area is None else self.min_area
 
 
 @dataclass(frozen=True)
@@ -82,8 +133,8 @@ class Process:
     dbu_um: float  # the design database unit the rules are written against
     grid_um: float  # every vertex lands on this grid
     legal_angles: tuple[int, ...]  # edge directions a polygon may have, degrees in [0, 180)
-    max_unslotted_um: float  # no metal may contain a square of this side without slots
-    wide_um: float  # a feature is wide when its length and width exceed this
+    max_unslotted_um: float | None  # no metal may contain a square of this side without slots; None = no rule
+    wide_um: float | None  # a feature is wide when its length and width exceed this; None = no rule
     pr_boundary: tuple[int, int]  # the boundary layer written around a macro
     fill_exclusion: tuple[tuple[int, int], ...]  # the layers that keep the flow's dummy fill out of a macro
     surface_z_um: float  # the planarised dielectric surface under the passivation
@@ -91,6 +142,7 @@ class Process:
     layers: dict[str, Layer]  # bottom to top; the last is the top metal
     # Optical assumption for descriptions predating nominal passivation data.
     passivation_nm: tuple[float, float] = ASSUMED_PASSIVATION_NM
+    top_film: Film | None = None  # a film above the nitride
     grid_dbu: int = field(init=False)  # the grid in database units
 
     def __post_init__(self):
@@ -126,6 +178,11 @@ class Process:
                 raise ValueError(f"{self.name}: legal angle {angle} is not in [0, 180)")
         for name, lay in self.layers.items():
             _material(f"{self.name}: layer {name!r}", "material", lay.material)
+            if (lay.wide_space is None) != (lay.wide_rule is None):
+                raise ValueError(f"{self.name}: layer {name!r}: 'wide_space' and 'wide_rule' are "
+                                 f"{NO_RULE!r} together or not at all")
+            if lay.wide_rule is not None and self.wide_um is None:
+                raise ValueError(f"{self.name}: layer {name!r} has a 'wide_rule' but 'wide_um' is {NO_RULE!r}")
             if name != self.top and lay.z_top >= self.surface_z_um:
                 raise ValueError(f"{self.name}: layer {name} is at or above surface_z_um "
                                  f"{self.surface_z_um}, so it is not buried under the surface")
@@ -196,7 +253,7 @@ class Process:
     def from_dict(raw, source: str) -> "Process":
         """The process a loaded description ``raw`` describes; ``source``
         names the description in every error."""
-        _check_keys(raw, PROCESS_KEYS, source, optional=("passivation_nm",))
+        _check_keys(raw, PROCESS_KEYS, source, optional=("passivation_nm", "top_film"))
         if not isinstance(raw["layers"], dict) or not raw["layers"]:
             raise ValueError(f"{source}: 'layers' must be a mapping of at least one layer, bottom to top")
         films = raw.get("passivation_nm", ASSUMED_PASSIVATION_NM)
@@ -209,14 +266,15 @@ class Process:
             _text(source, "name", raw["name"]),
             _number(source, "dbu_um", raw["dbu_um"]), _number(source, "grid_um", raw["grid_um"]),
             _angles(source, raw["legal_angles"]),
-            _number(source, "max_unslotted_um", raw["max_unslotted_um"]),
-            _number(source, "wide_um", raw["wide_um"]),
+            _rule(source, "max_unslotted_um", raw["max_unslotted_um"]),
+            _rule(source, "wide_um", raw["wide_um"]),
             _pair(source, "pr_boundary", raw["pr_boundary"]),
             _pairs(source, "fill_exclusion", raw["fill_exclusion"]),
             _number(source, "surface_z_um", raw["surface_z_um"], positive=False),
             _text(source, "substrate", raw["substrate"]),
             {name: _layer(name, rec) for name, rec in raw["layers"].items()},
-            tuple(float(nm) for nm in films))
+            tuple(float(nm) for nm in films),
+            Film.from_dict(raw["top_film"], source) if "top_film" in raw else None)
 
 
 # -- reading a description ------------------------------------------------------
@@ -238,6 +296,15 @@ def _number(where: str, key: str, value, positive: bool = True) -> float:
         kind = "a positive number" if positive else "a number"
         raise ValueError(f"{where}: {key!r} must be {kind}, not {value!r}")
     return float(value)
+
+
+def _rule(where: str, key: str, value) -> float | None:
+    """A rule value: a positive number, or None for :data:`NO_RULE`."""
+    if value == NO_RULE:
+        return None
+    if isinstance(value, str):
+        raise ValueError(f"{where}: {key!r} must be a positive number or {NO_RULE!r}, not {value!r}")
+    return _number(where, key, value)
 
 
 def _pair(where: str, key: str, value) -> tuple[int, int]:
@@ -283,16 +350,18 @@ def _layer(name: str, rec) -> Layer:
     return Layer(
         name, _pair(where, "gds", rec["gds"]),
         _number(where, "min_width", rec["min_width"]), _number(where, "min_space", rec["min_space"]),
-        _number(where, "wide_space", rec["wide_space"]), _wide_rule(where, rec["wide_rule"]),
-        _number(where, "min_area", rec["min_area"]),
+        _rule(where, "wide_space", rec["wide_space"]), _wide_rule(where, rec["wide_rule"]),
+        _rule(where, "min_area", rec["min_area"]),
         _number(where, "z_top", rec["z_top"], positive=False),
         _number(where, "thickness", rec["thickness"]), _text(where, "material", rec["material"]),
         _text(where, "display_name", rec["display_name"]))
 
 
-def _wide_rule(where: str, value) -> str:
+def _wide_rule(where: str, value) -> str | None:
+    if value == NO_RULE:
+        return None
     if value not in WIDE_RULES:
-        raise ValueError(f"{where}: 'wide_rule' must be one of {', '.join(WIDE_RULES)}, not {value!r}")
+        raise ValueError(f"{where}: 'wide_rule' must be one of {', '.join(WIDE_RULES)} or {NO_RULE!r}, not {value!r}")
     return value
 
 

@@ -94,7 +94,7 @@ class Halftone(Pattern):
         if lvl <= 0.5:
             size = max(wmin, min(dot, cell - smin))
             # Area too: a dot must meet the layer's minimum area.
-            while (size * proc.dbu_um) ** 2 < lay.min_area and size < cell - smin:
+            while (size * proc.dbu_um) ** 2 < lay.min_area_um2 and size < cell - smin:
                 size += proc.grid_dbu
             return ("dots", cell, size)
         hole = int(round(cell * math.sqrt(1.0 - lvl) / proc.grid_dbu)) * proc.grid_dbu
@@ -242,7 +242,7 @@ class Grating(Pattern):
             for k in range(box.left // p - 1, box.right // p + 2):
                 edges.insert(db.Edge(k * p, box.bottom - p, k * p, box.top + p))
         min_len = max(proc.snap_up(lay.min_width),
-                      int(math.ceil(lay.min_area / (w * proc.dbu_um) / proc.grid_um)) * proc.grid_dbu)
+                      int(math.ceil(lay.min_area_um2 / (w * proc.dbu_um) / proc.grid_um)) * proc.grid_dbu)
         out = db.Region()
         for e in (edges & inner).each():
             if horizontal:
@@ -276,7 +276,7 @@ class Grating(Pattern):
             x0, x1 = box.left - step, box.right + step
             centre.insert(db.Edge(x0, s * x0 + c, x1, s * x1 + c))
         segments = centre & inner
-        min_len = max(lay.min_width, lay.min_area / (2 * h * math.sqrt(2) * proc.dbu_um))
+        min_len = max(lay.min_width, lay.min_area_um2 / (2 * h * math.sqrt(2) * proc.dbu_um))
         # Square-end gap along the line, in x: the ends must be min_space
         # apart measured along the line (a 45 degree run of dx is dx*sqrt(2)).
         min_gap_x = -(-int(math.ceil(lay.min_space / math.sqrt(2) / proc.dbu_um)) // g2) * g2

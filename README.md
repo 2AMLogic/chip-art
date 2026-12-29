@@ -561,7 +561,24 @@ display name for the calibration key, and `wide_rule`, how the deck finds the
 metal that needs the wide spacing.
 The [shipped descriptions](src/gf180_chip_art/processes) are `gf180mcuD`
 (the default), `sg13g2`, `sg13cmos5l` and `sky130A`. Required geometry and
-stack keys are validated on load. A process can also supply `passivation_nm`,
+stack keys are validated on load. A metal's `material` (and the `substrate`)
+is one of `Al`, `Cu` or `Si`; the copper constants are Johnson and Christy's
+(cited in [`materials.py`](src/gf180_chip_art/materials.py)).
+
+A rule a process does not have is written `none`, never a number chosen not to
+bind: `min_area`, `max_unslotted_um`, `wide_um` and a layer's `wide_space` and
+`wide_rule`. The keys stay required (a missing or empty value fails the load),
+no other key accepts `none`, `wide_space` and `wide_rule` are `none` together,
+and a layer with a wide rule needs a `wide_um`; a `wide_um` that no layer uses
+is allowed. Without a wide rule, slots and the gutter between differently
+patterned pixels are `min_space` wide.
+
+A process may give one film above the nitride, such as a polyimide, as
+`top_film: {thickness_nm: ..., index: ...}` (a real index of at least 1). It
+changes the bright-field predictions; the oblique model ignores flat films.
+The build report records it as `top_film_assumed`, which the scorer reads back.
+
+A process can also supply `passivation_nm`,
 the oxide and nitride thicknesses used when an artwork omits `passivation`.
 For gf180mcuD the model assumes 500 and 600 nm. Both IHP descriptions use
 1500 and 400 nm from the PDK cross sections. `sky130A` uses 600 nm of oxide

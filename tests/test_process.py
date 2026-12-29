@@ -421,8 +421,8 @@ def test_invalid_or_colliding_gds_mappings_fail_at_load(tmp_path, key, pair):
 def test_unknown_optical_materials_fail_at_load(tmp_path, field):
     raw = yaml.safe_load(MADE_UP)
     record = raw["layers"]["LinA"] if field == "material" else raw
-    record[field] = "Cu"
-    with pytest.raises(ValueError, match=rf"{field}.*Cu"):
+    record[field] = "W"
+    with pytest.raises(ValueError, match=rf"{field}.*'W'"):
         Process.load(_write(tmp_path, yaml.safe_dump(raw)))
 
 

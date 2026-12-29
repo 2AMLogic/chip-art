@@ -88,7 +88,7 @@ def run_one(cell, azimuth, cond, tmp):
     result = score.score(photo, report, corners, cap)
 
     # The reference is the model for what was really photographed.
-    stack = optics.Stack(sw.process, passivation=tuple(sw.report["passivation_assumed_nm"]))
+    stack = sw.stack()
     tiles = []
     for e in result["gratings"]:
         ref = score.predict(sw, e["index"], true_view, shot.kelvin, stack)
