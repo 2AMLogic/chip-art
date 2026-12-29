@@ -42,7 +42,7 @@ from PIL import Image
 
 from . import optics
 from .patterns import Grating
-from .process import Process
+from .process import Film, Process
 from .swatch import COLS, catalogue, swatch_cell
 
 LIMIT_NM = 15.0  # T7's stretch value, applied here tile by tile
@@ -146,6 +146,14 @@ class Swatch:
     size_um: tuple[float, float]
     rects_um: list  # per tile (x0, y0, x1, y1), x right and y down from the top-left outline corner
 
+    def stack(self) -> optics.Stack:
+        """The optical stack the report's previews were predicted with. A
+        report without ``top_film_assumed`` was built with no top film,
+        whatever the process describes now."""
+        film = self.report.get("top_film_assumed")
+        return optics.Stack(self.process, passivation=tuple(self.report["passivation_assumed_nm"]),
+                            top_film=None if film is None else Film.from_dict(film, "report"))
+
     def gratings(self) -> list[int]:
         """The line-grating tiles, mixed recipes included."""
         return [i for i, (_, rec) in enumerate(self.recipes)
@@ -164,6 +172,8 @@ def load_swatch(path: str | Path) -> Swatch:
         key, cell, pixel = rep["key"], rep["cell"], float(rep["pixel_um"])
         (h, w), (wu, hu) = rep["pixels"], rep["size_um"]
         rep["passivation_assumed_nm"] = [float(n) for n in rep["passivation_assumed_nm"]]
+        if "top_film_assumed" in rep:
+            Film.from_dict(rep["top_film_assumed"], "top_film_assumed")
     except (OSError, KeyError, TypeError, ValueError) as err:
         raise bad(f"cannot read it ({err})") from None
     if cell != swatch_cell(proc):
@@ -452,7 +462,7 @@ def score(photo: str | Path, report: str | Path, corners, capture: dict,
     wu, hu = sw.size_um
     h = homography([(0, 0), (wu, 0), (wu, hu), (0, hu)], quad)
     white = white_reference(cap, img)
-    stack = optics.Stack(sw.process, passivation=tuple(sw.report["passivation_assumed_nm"]))
+    stack = sw.stack()
     gratings = set(sw.gratings())
     entries, colours = [], []
     for i, (name, _) in enumerate(sw.recipes):
@@ -520,6 +530,7 @@ def score(photo: str | Path, report: str | Path, corners, capture: dict,
         "assumptions": {
             "view": cap.view.label(), "illuminant_kelvin": cap.kelvin,
             "passivation_assumed_nm": list(stack.passivation),
+            **({} if stack.top_film is None else {"top_film_assumed": stack.top_film.as_dict()}),
             "white_reference_linear_rgb": [round(float(n), 4) for n in white],
             "colour_basis": "linear sRGB primaries, negative channels clipped, divided by the white "
                             "reference (white at D65), CIE 1931 xy, dominant wavelength from D65",

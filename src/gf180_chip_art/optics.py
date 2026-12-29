@@ -43,7 +43,7 @@ import numpy as np
 
 from .materials import MATERIALS
 from .patterns import Grating, Halftone, Posts
-from .process import Layer, Process
+from .process import Film, Layer, Process
 
 WL = np.arange(380.0, 781.0, 5.0)  # nm
 ORDERS = (1, 2, 3)  # the diffraction orders the oblique model traces; higher ones are faint
@@ -147,14 +147,19 @@ def reflectance(films, substrate, wl=WL):
 
 
 # -- the stack ----------------------------------------------------------------
+_FROM_PROCESS = object()  # a Stack's default top film: whatever its process describes
+
+
 @dataclass
 class Stack:
     """Dielectric above the metals of ``process``. ``passivation`` is
     (oxide_nm, nitride_nm) over the planarised surface and is an ASSUMPTION
-    until calibrated."""
+    until calibrated. ``top_film`` is a film above the nitride: the
+    process's unless given, None for none."""
 
     process: Process
     passivation: tuple[float, float] | None = None
+    top_film: Film | None = _FROM_PROCESS
     spread: float = 0.03  # relative 1-sigma film-thickness variation
     samples: int = 9
     _cache: dict = field(default_factory=dict, repr=False)
@@ -162,20 +167,28 @@ class Stack:
     def __post_init__(self):
         if self.passivation is None:
             self.passivation = self.process.passivation_nm
+        if self.top_film is _FROM_PROCESS:
+            self.top_film = self.process.top_film
 
     def surface_films(self, top: str | None):
         """Films above the reflector ``top`` (a layer name, or None = field):
         the assumed passivation, then oxide down to the planarised surface
-        of the process over everything but the top metal."""
+        of the process over everything but the top metal. The top film, if
+        any, comes first."""
         ox, nit = self.passivation
         proc = self.process
         if top == proc.top:
-            return [(n_si3n4, nit), (n_sio2, ox)], proc.layer(top).material
-        if top is None:
-            depth = proc.surface_z_um * 1000.0
-            return [(n_si3n4, nit), (n_sio2, ox + depth)], proc.substrate
-        lay = proc.layer(top)
-        return [(n_si3n4, nit), (n_sio2, ox + (proc.surface_z_um - lay.z_top) * 1000.0)], lay.material
+            depth, under = 0.0, proc.layer(top).material
+        elif top is None:
+            depth, under = proc.surface_z_um * 1000.0, proc.substrate
+        else:
+            lay = proc.layer(top)
+            depth, under = (proc.surface_z_um - lay.z_top) * 1000.0, lay.material
+        films = [(n_si3n4, nit), (n_sio2, ox + depth)]
+        if self.top_film is not None:
+            n = self.top_film.index
+            films.insert(0, (lambda wl: np.full_like(wl, n), self.top_film.thickness_nm))
+        return films, under
 
     def spectrum(self, top: str | None):
         if top in self._cache:

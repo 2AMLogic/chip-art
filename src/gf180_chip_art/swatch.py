@@ -60,7 +60,7 @@ def swatch_cell(proc: Process) -> str:
 def _dot_um(lay) -> float:
     """The side of the smallest dot ``lay`` draws: its minimum width, or the
     side of its minimum area when that is larger."""
-    return max(lay.min_width, math.sqrt(lay.min_area))
+    return max(lay.min_width, math.sqrt(lay.min_area_um2))
 
 
 def _grating_draws(pitch: float, angle: int, lay) -> bool:

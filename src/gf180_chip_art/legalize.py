@@ -5,7 +5,8 @@ The order of operations is what makes mixing strategies pixel by pixel safe:
 1. For each layer, group the pixels by the pattern they ask for there and
    merge each group into a region.
 2. Pull every group's region back from its *differently patterned*
-   neighbours by the layer's wide-metal spacing. A solid area keeps its true
+   neighbours by the layer's wide-metal spacing (its minimum space when it
+   has no wide rule). A solid area keeps its true
    edge against empty space; two patterns never meet closer than the rules
    allow, because each pattern stays inside its own pulled-back region.
 3. Render each pattern into its region (patterns are globally anchored, so
@@ -81,9 +82,12 @@ def slot(region: db.Region, lay, period_um: float = 20.0) -> tuple[db.Region, in
     """Cut slots into any part of ``region`` containing a square of the
     process's ``max_unslotted_um`` side.
 
-    Slots are as wide as the wide-metal spacing. Their pitch is capped at
+    A process without a slotting rule is left alone. Slots are as wide as the
+    wide-metal spacing (the minimum space without a wide rule). Their pitch is capped at
     the largest grid-aligned pitch the slotting limit permits."""
     proc = lay.process
+    if proc.max_unslotted_um is None:
+        return region, 0
     # Erode by strictly less than half the limit so an exact-limit square
     # leaves a positive-area core for the opening to detect.
     half = max(0, proc.snap_up(proc.max_unslotted_um / 2) - proc.grid_dbu)
@@ -92,7 +96,7 @@ def slot(region: db.Region, lay, period_um: float = 20.0) -> tuple[db.Region, in
         return region, 0
     max_pitch = math.floor(proc.max_unslotted_um / proc.grid_um + 1e-9) * proc.grid_dbu
     p = max(proc.grid_dbu, min(proc.snap(period_um), max_pitch))
-    t = proc.snap_up(lay.wide_space)
+    t = proc.snap_up(lay.separation)
     box = large.bbox()
     cuts = db.Region()
     for x in range((box.left // p) * p, box.right + p, p):
@@ -110,6 +114,8 @@ def wide_edges(shapes: db.Region, lay) -> db.Edges:
     polygon that is wide, so a thin arm or a notch elsewhere on it does not
     excuse the wide part's own edges; the polygon rule drops the whole polygon."""
     proc = lay.process
+    if lay.wide_rule is None:
+        return db.Edges()
     if lay.wide_rule == "polygon":
         # with_length has an exclusive upper bound in DBU. Exclude edges at
         # or below the threshold, including when it falls between grid steps.
@@ -139,8 +145,8 @@ def violations(shapes: db.Region, lay) -> db.Region:
         wide_space = proc.snap_up(lay.wide_space)
         bad += wide.separation_check(shapes.edges() - wide, wide_space, False, euclid).polygons(1)
         bad += wide.space_check(wide_space, False, euclid).polygons(1)
-    min_area = int(math.ceil(lay.min_area / proc.dbu_um**2))
-    bad += shapes.with_area(None, min_area, False)
+    if lay.min_area is not None:
+        bad += shapes.with_area(None, int(math.ceil(lay.min_area / proc.dbu_um**2)), False)
     # Illegal angles: every edge not at one of the process's legal angles.
     # KLayout's edge filter takes an angle in [-90, 90] and matches both ways
     # along it, so a 135 degree edge is asked for as -45.
@@ -199,7 +205,7 @@ def legalize(pixel_recipes, pixel_um: float, proc: Process, forbid=()) -> tuple[
                 f"{layer_name}: pixel {pixel_um} um is smaller than the layer's minimum "
                 f"width/space; use pixels of at least {max(lay.min_width, lay.min_space)} um")
         rep = LayerReport(layer_name)
-        gutter_px = max(1, math.ceil(lay.wide_space / (pixel_dbu * proc.dbu_um) - 1e-9))
+        gutter_px = max(1, math.ceil(lay.separation / (pixel_dbu * proc.dbu_um) - 1e-9))
         layer_masks = masks[layer_name]
         for pat, m in layer_masks.items():
             rep.patterns[pat.describe(lay)] = int(m.sum())
@@ -211,8 +217,8 @@ def legalize(pixel_recipes, pixel_um: float, proc: Process, forbid=()) -> tuple[
             clip = pixels_to_region(_runs(m), pixel_dbu, h)
             shapes += pat.render(clip, lay)
         shapes.merge()
-        min_area = int(math.ceil(lay.min_area / proc.dbu_um**2))
-        shapes = shapes.with_area(min_area, None, False)
+        if lay.min_area is not None:
+            shapes = shapes.with_area(int(math.ceil(lay.min_area / proc.dbu_um**2)), None, False)
         shapes, rep.slots = slot(shapes, lay)
         for _ in range(3):
             bad = violations(shapes, lay)

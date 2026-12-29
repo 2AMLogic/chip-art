@@ -281,6 +281,8 @@ def build(recipes: np.ndarray, cell: str, pixel_um: float, margin_um: float,
         "pixel_um": proc.snap(pixel_um) * proc.dbu_um,
         "pixels": list(recipes.shape),
         "passivation_assumed_nm": list(stack.passivation),
+        # Written only when the stack has one, so reports without it are unchanged.
+        **({} if stack.top_film is None else {"top_film_assumed": stack.top_film.as_dict()}),
         "layers": [{
             "layer": r.layer, "coverage_of_used_area": round(r.coverage, 4),
             "slot_cuts": r.slots, "polygons_removed_by_legaliser": r.removed,
