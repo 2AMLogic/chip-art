@@ -10,11 +10,29 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-29
+
+- **PR #85**: Score a photograph of the calibration swatch, proven on simulated photographs
+- **Issue #77** (closed): Compare the grating brightness model with a rigorous electromagnetic solver
+- **Issue #84** (closed): Write the tool that scores a photograph of the calibration swatch, and prove it on simulated photographs
+
+### 2026-12-28
+
+- **PR #83**: Benchmark the grating brightness model with rigorous coupled-wave analysis
+- **PR #80**: feat: calibration swatches for SG13G2, SG13CMOS5L and sky130A
+- **PR #81**: fix: hold a polygon's wide part to the wide spacing beside its thin arm or notch
+- **PR #76**: feat: qualify chip artwork on SkyWater sky130A
+- **Issue #78** (closed): Build calibration swatches for SG13G2, SG13CMOS5L and sky130A
+- **Issue #79** (closed): Catch wide-metal spacing next to thin protrusions and notches before the PDK deck does
+- **Issue #70** (closed): Add the sky130 process description and a DRC-clean macro
+
 ### 2026-12-27
 
+- **PR #75**: feat: forbidden layers, the owl on Tiny Tapeout's CMOS5L layers, covering metal in previews
 - **PR #73**: feat: qualify chip artwork on SG13G2 and SG13CMOS5L
 - **PR #72**: process: make the process a data object, loadable by name or path (gf180mcuD first)
 - **PR #71**: docs: rename the project to chip-art
+- **Issue #69** (closed): Forbidden layers, the owl on Tiny Tapeout's CMOS5L allowlist, and covering metal in the preview
 - **Issue #68** (closed): Add SG13G2 and SG13CMOS5L process descriptions, DRC-clean macros and the spec decision record
 - **Issue #67** (closed): Make the process a data object, loadable by name or path (gf180mcuD first)
 
