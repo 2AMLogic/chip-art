@@ -93,8 +93,8 @@ def parse_pattern(spec, proc: Process, layer_name: str = "", design: "optics.Vie
                 notes.append({"layer": layer_name, "colour": c["colour"], "halftone_cell_um": cell,
                               "order": t.order, "wavelength_nm": float(t.wavelength_nm),
                               "other_visible_orders": list(t.other_visible_orders)})
-        if lvl in ("luma", "inverse_luma"):
-            return None, {"kind": "halftone", "source": lvl, "cell": cell,
+        if lvl == "luma":
+            return None, {"cell": cell,
                           "levels": int(spec.get("levels", 6)),
                           "range": tuple(spec.get("range", (0.0, 1.0)))}
         return Halftone(float(lvl), cell), {}
@@ -257,9 +257,9 @@ def load_pixels(spec: ArtSpec) -> np.ndarray:
     return np.asarray(im, dtype=float) / 255.0
 
 
-def compose(spec: ArtSpec, pixels: np.ndarray | None = None):
-    """-> (recipes: object array HxW, ink index HxW, pixels)."""
-    px = load_pixels(spec) if pixels is None else pixels
+def compose(spec: ArtSpec):
+    """Return the recipe and ink index grids for the spec's image."""
+    px = load_pixels(spec)
     lab = optics.srgb_to_lab(px)
     h, w = px.shape[:2]
     # Nearest ink by Lab distance to any of its match colours.
@@ -284,11 +284,8 @@ def compose(spec: ArtSpec, pixels: np.ndarray | None = None):
         # Per-pixel parameters: quantise, then build one recipe per level.
         levels = {}
         for lname, var in ink.varying.items():
-            src = luma
-            if var["source"] == "inverse_luma":
-                src = 1.0 - src
             lo, hi = var["range"]
-            t = np.clip((src - lo) / max(hi - lo, 1e-9), 0, 1)
+            t = np.clip((luma - lo) / max(hi - lo, 1e-9), 0, 1)
             levels[lname] = np.round(t * var["levels"]).astype(int)
         for idx in zip(*np.nonzero(sel)):
             m = dict(ink.fixed)
@@ -306,5 +303,4 @@ def compose(spec: ArtSpec, pixels: np.ndarray | None = None):
             x0, x1 = int(xs.min()), int(xs.max()) + 1
             recipes = recipes[y0:y1, x0:x1]
             which = which[y0:y1, x0:x1]
-            px = px[y0:y1, x0:x1]
-    return recipes, which, px
+    return recipes, which
