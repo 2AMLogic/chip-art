@@ -22,17 +22,18 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SUFFIXES = (".gds", ".lef", ".v", ".lib")
-SWATCHES = [("swatch", "art/swatch/build", "--process", name)
-            for name in ("gf180mcuD", "sg13g2", "sg13cmos5l", "sky130A")]
-SWATCHES.append(("corner-swatch", "art/corner_swatch/build"))
 
 
 def jobs(root: Path, out: Path) -> list[list[str]]:
     """Every generator invocation that rebuilds ``root`` into ``out``, each
     as the command line ``check_committed_macros`` runs."""
+    from gf180_chip_art.process import shipped
+
     built = [["build", str(spec), "-o", str(out / spec.parent.relative_to(root) / "build")]
              for spec in sorted(root.glob("art/*/*.yaml"))]
-    return built + [[command, "-o", str(out / rel), *rest] for command, rel, *rest in SWATCHES]
+    built += [["swatch", "-o", str(out / "art/swatch/build"), "--process", name]
+              for name in shipped()]
+    return built + [["corner-swatch", "-o", str(out / "art/corner_swatch/build")]]
 
 
 def generate(root: Path, out: Path) -> None:
@@ -71,6 +72,8 @@ def main(argv=None) -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", type=Path, default=REPO_ROOT, help="repository to check")
     root = ap.parse_args(argv).root.resolve()
+    # Discover processes from the source tree that ``generate`` runs.
+    sys.path.insert(0, str(REPO_ROOT / "src"))
     with tempfile.TemporaryDirectory() as tmp:
         generate(root, Path(tmp))
         problems = compare(root, Path(tmp))
