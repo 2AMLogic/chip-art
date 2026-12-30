@@ -114,7 +114,7 @@ def main(argv=None) -> int:
 
         for spec in ArtSpec.load_all(a.spec, process=a.process):
             proc = spec.process
-            recipes, which, _ = compose(spec)
+            recipes, which = compose(spec)
             counts = {ink.name: int((which == k).sum()) for k, ink in enumerate(spec.inks)}
             keepout = corner_bevel_boxes(spec.size_um, spec.corner_bevel) if (spec.corner_bevel and spec.size_um) else None
             extra = {"ink_pixels": counts, "grating_tuning": spec.tuning}
