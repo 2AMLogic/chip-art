@@ -10,7 +10,17 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-30
+
+- **PR #90**: refactor: remove unused halftone and pixel paths from compose
+- **PR #91**: test: derive T3 swatch rebuilds from the shipped processes
+- **Issue #82** (closed): Remove the unused inverse_luma halftone source and unread compose() plumbing
+- **Issue #86** (closed): Derive T3 swatch rebuilds from the shipped process descriptions
+
 ### 2026-12-29
+
+- **PR #89**: Process description: copper, a film above the nitride, and 'none' for absent rules
+- **Issue #88** (closed): Process description: copper reflector, film above the nitride, and a way to say a rule does not exist
 
 - **PR #85**: Score a photograph of the calibration swatch, proven on simulated photographs
 - **Issue #77** (closed): Compare the grating brightness model with a rigorous electromagnetic solver
