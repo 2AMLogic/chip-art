@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from gf180_chip_art.process import shipped
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check_committed_macros.py"
 _spec = importlib.util.spec_from_file_location("check_committed_macros", SCRIPT)
 check = importlib.util.module_from_spec(_spec)
@@ -77,10 +79,10 @@ def test_previews_and_reports_are_not_compared(trees):
 def test_every_shipped_process_gets_its_swatch_rebuilt_under_its_path(trees):
     repo, out = trees
     swatches = [job for job in check.jobs(repo, out) if job[0] in ("swatch", "corner-swatch")]
-    assert sorted(job[0] for job in swatches) == ["corner-swatch", "swatch", "swatch", "swatch", "swatch"]
+    assert [job[0] for job in swatches].count("corner-swatch") == 1
     for job in swatches:
         assert job[1] == "-o" and job[2].startswith(str(out) + "/art/") and job[2].endswith("/build")
-    assert sorted(job[4] for job in swatches if job[0] == "swatch") == ["gf180mcuD", "sg13cmos5l", "sg13g2", "sky130A"]
+    assert sorted(job[4] for job in swatches if job[0] == "swatch") == shipped()
     assert all(job[3] == "--process" for job in swatches if job[0] == "swatch")
     assert all(job[2] == str(out / "art/swatch/build") for job in swatches if job[0] == "swatch")
 
