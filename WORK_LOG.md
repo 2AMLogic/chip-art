@@ -10,6 +10,11 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-31
+
+- **PR #95**: feat: reserve Metal2 and Metal3 from dummy fill on the SG13CMOS5L owl
+- **Issue #94** (closed): Give the SG13CMOS5L owl a fill keep-out with the per-metal nofill layers
+
 ### 2026-12-30
 
 - **PR #90**: refactor: remove unused halftone and pixel paths from compose
