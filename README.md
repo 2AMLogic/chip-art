@@ -85,8 +85,8 @@ a corner open and so covers less than the boundary. That smaller figure is
 the keep-out area, not the footprint: the die still reserves the whole
 outline. On sky130A the two layers are 235/4 and the fill-block purpose
 (98) on li1 and every metal, and the figure for the blocks is their union.
-`sg13cmos5l_owl` carries no fill exclusion at all, so its figure
-for that layer is zero: see [the owl](#the-owl).
+On `sg13cmos5l_owl`, the Metal2 and Metal3 keep-outs each cover 19,600 µm².
+Their union is the 140 × 140 µm footprint.
 
 All 15 gf180mcuD macros passed the PDK's own KLayout runset for variant D with zero
 artwork-caused violations and zero unexpected findings on the empty control.
@@ -204,22 +204,21 @@ corner on every drawn layer, which is why the template's own logo is
 ### The owl on Tiny Tapeout's SG13CMOS5L layers
 
 [`art/owl/sg13cmos5l.yaml`](art/owl/sg13cmos5l.yaml) builds the same mark
-for IHP SG13CMOS5L as `sg13cmos5l_owl`, 140 × 140 µm, on only the layers
-Tiny Tapeout's CMOS5L precheck accepts: Metal2 strokes, now second-order
-gratings at 40 % duty because the stack's 0.6 µm spacing leaves no
-first-order room for cyan or orange; a Metal3 glow in the third order; and
-the PR boundary. The spec forbids the rest: `TopMetal1.drawing` (126/0) and
-`NoMetFiller` (160/0) are not on the
-[allowlist](tests/data/tinytapeout_sg13cmos5l_valid_layers.yaml), and Metal1
-and Metal4 are left to the integrating design, its cell rails and power
-straps, so the LEF obstructs Metal2 and Metal3 only. A test holds every
-layer/datatype in the GDS to that allowlist.
+for IHP SG13CMOS5L as `sg13cmos5l_owl`, 140 × 140 µm. Its Metal2 strokes
+are second-order gratings at 40 % duty because the stack's 0.6 µm spacing
+leaves no first-order room for cyan or orange. Metal3 supplies the third-order
+glow. The LEF obstructs only Metal2 and Metal3, leaving Metal1 and Metal4
+available for the integrating design's cell rails and power straps.
 
-**The macro carries no fill keep-out.** NoMetFiller is not on the
-allowlist, so the GDS has no marker to keep the die's dummy fill off the art:
-fill may be placed over it, between its shapes. The build is clean under the
-SG13CMOS5L deck with zero legaliser removals, but it does not protect the
-owl from what the die puts on top.
+**The whole footprint is reserved from dummy fill on Metal2 and Metal3.**
+The GDS carries the PR boundary (189/0) and two markers, `Metal2.nofill`
+(10/23) and `Metal3.nofill` (30/23). The pinned IHP fill macro subtracts
+each marker from the fillable region on its metal. A test checks all five
+drawn layers against Tiny Tapeout's allowlist and checks each marker against
+its metal and the boundary. The legaliser removed no polygons, and the full
+SG13CMOS5L DRC suite reported zero artwork-caused violations.
+[Pinned IHP fill macro](https://github.com/IHP-GmbH/IHP-Open-PDK/blob/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.tech/klayout/tech/macros/sg13cmos5l_filler_Metal.lym#L202-L218)
+and [Tiny Tapeout allowlist](tests/data/tinytapeout_sg13cmos5l_valid_layers.yaml).
 
 | bright field | oblique 60°, light along +x | oblique 60°, light along +y |
 |---|---|---|
@@ -532,17 +531,21 @@ python3 scripts/check_committed_macros.py  # committed macros == what the specs 
 A spec is a short YAML file: see the docstring of `compose.py` and
 [`art/owl/owl.yaml`](art/owl/owl.yaml). To put a macro on a die, add its
 GDS, LEF, Verilog and Liberty as a LibreLane macro, as the wafer.space
-template does for its logo. The GDS marks the metal-fill exclusion with
+template does for its logo. By default the GDS marks the metal-fill exclusion with
 PMNDMY (152/5) on gf180mcuD, NoMetFiller (160/0) on IHP and the fill-block
-purpose (98) on li1 and every metal on sky130A, unless the build forbids it.
+purpose (98) on li1 and every metal on sky130A.
+
+A spec can select per-metal markers declared by its process. For example,
+`nofill: [Metal2.nofill, Metal3.nofill]` replaces the SG13CMOS5L default
+with two keep-outs over the same region. An unavailable marker is a build
+error naming the layer.
 
 A spec may `forbid` layers: metals of its process, or `fill_exclusion` for
 the fill-exclusion marker. A forbidden metal gets no shapes and no LEF
 obstruction, and an ink that needs one fails, naming it. Forbidding
 `fill_exclusion` leaves the marker out of the GDS, so nothing keeps the
-die's dummy fill off the macro. `art/owl/sg13cmos5l.yaml` forbids
-`TopMetal1`, `Metal1`, `Metal4` and `fill_exclusion` to stay on Tiny
-Tapeout's allowlist and leave the design's own metal alone.
+die's dummy fill off the macro. A spec that forbids fill exclusion and also
+selects `nofill` markers is an error.
 
 A spec may also `cover`: covering metal the previews assume over the whole
 artwork, layer to pattern, such as power straps. It changes no macro file;
@@ -625,6 +628,8 @@ layers, the Tiny Tapeout owl and covering metal in the preview in
 [DR-0003](spec/decision-records/DR-0003-forbidden-layers.md), and the
 sky130A process in
 [DR-0004](spec/decision-records/DR-0004-sky130-process.md).
+[DR-0005](spec/decision-records/DR-0005-owl-nofill.md) amends the Tiny
+Tapeout owl's fill keep-out.
 
 | Parameter | Target | Stretch |
 |---|---|---|

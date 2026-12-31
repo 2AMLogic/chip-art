@@ -4,6 +4,9 @@ Status: proposed
 
 Date: 2026-12-27. Proposed in #69, step 4 of the plan in #67.
 
+[DR-0005](DR-0005-owl-nofill.md) proposes the subsequent amendment to D3
+and records the owl's revised marker selection.
+
 ## Context
 
 A shuttle may keep layers for itself. Tiny Tapeout's CMOS5L precheck

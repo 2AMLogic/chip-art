@@ -164,6 +164,20 @@ def run_suite(runset: Runset, pdk_root: Path, gds: Path, report: Path) -> tuple[
     return counts, descriptions
 
 
+def boundary_regions(layout, geometry: Process) -> dict:
+    """The PR boundary and fill markers actually drawn in the GDS, including child cells."""
+    from klayout import db
+
+    regions = {}
+    for pair in (geometry.pr_boundary, *geometry.fill_exclusion, *geometry.nofill_layers.values()):
+        index = layout.find_layer(*pair)
+        if index is not None:
+            region = db.Region(layout.top_cell().begin_shapes_rec(index))
+            if not region.is_empty():
+                regions[pair] = region
+    return regions
+
+
 def control_for(gds: Path, out: Path, process: str = DEFAULT_PROCESS) -> str:
     """Write an empty cell with the artwork's boundary layers and return its name."""
     from klayout import db
@@ -175,13 +189,10 @@ def control_for(gds: Path, out: Path, process: str = DEFAULT_PROCESS) -> str:
     ly.dbu = src.dbu
     c = ly.create_cell(top.name)
     geometry = RUNSETS[process].geometry
-    for pair in (geometry.pr_boundary, *geometry.fill_exclusion):
-        li_src = src.find_layer(*pair)
-        shapes = db.Region(top.begin_shapes_rec(li_src)) if li_src is not None else db.Region()
-        if shapes.is_empty():
-            if pair == geometry.pr_boundary:
-                raise ValueError(f"{gds}: missing {process} PR boundary on {pair}")
-            continue
+    regions = boundary_regions(src, geometry)
+    if geometry.pr_boundary not in regions:
+        raise ValueError(f"{gds}: missing {process} PR boundary on {geometry.pr_boundary}")
+    for pair, shapes in regions.items():
         c.shapes(ly.layer(*pair)).insert(shapes)
     ly.write(str(out))
     return top.name

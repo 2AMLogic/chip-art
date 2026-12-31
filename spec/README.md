@@ -14,6 +14,9 @@ The target specification and its decision records. Their current status is `prop
 - [DR-0004](decision-records/DR-0004-sky130-process.md) records the sky130A
   process: its pins, the whole-deck run with its switches, the per-metal
   fill blocks and the assumed optics (issue #70).
+- [DR-0005](decision-records/DR-0005-owl-nofill.md) amends DR-0003 D3.
+  The SG13CMOS5L owl selects per-metal fill keep-outs on Metal2 and Metal3
+  (issue #94).
 
 The original target specification and DR-0001 were drafted in issue #20. The README's
 table summarises `target-spec.md`, and `tests/test_target_spec.py` fails when the two diverge.

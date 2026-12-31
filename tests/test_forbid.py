@@ -117,8 +117,24 @@ def test_a_variant_may_forbid_what_another_variant_draws(tmp_path):
     assert by_cell == {"gf180_chip_art__probe_all": (), "gf180_chip_art__probe_a_only": ("LinB",)}
 
 
+def test_a_spec_cannot_select_a_nofill_marker_its_process_lacks(tmp_path):
+    with pytest.raises(ValueError, match=r"Metal2\.nofill"):
+        _spec(tmp_path, {}, nofill=["Metal2.nofill"])
+
+
+def test_a_spec_cannot_both_select_and_forbid_fill_exclusion(tmp_path):
+    with pytest.raises(ValueError, match="fill_exclusion"):
+        _spec(tmp_path, {}, process="sg13cmos5l", nofill=["Metal2.nofill"], forbid=["fill_exclusion"])
+
+
+def test_selecting_one_nofill_replaces_the_default_marker(tmp_path):
+    spec, = _spec(tmp_path, {}, process="sg13cmos5l", nofill=["Metal3.nofill"])
+    write_macro("probe", {}, (2, 2), 0.5, 1.0, tmp_path, spec.process, nofill=spec.nofill)
+    assert _drawn(tmp_path / "probe.gds") == {(189, 0), (30, 23)}
+
+
 def test_only_the_cmos5l_owl_spec_forbids_layers():
     specs = [s for path in sorted(REPO.glob("art/*/*.yaml")) for s in ArtSpec.load_all(path)]
     cmos5l = [s for s in specs if s.process.name == "sg13cmos5l" and s.name == "owl"]
-    assert len(cmos5l) == 1 and cmos5l[0].forbid == ("Metal1", "Metal4", "TopMetal1", FILL_EXCLUSION)
+    assert len(cmos5l) == 1 and cmos5l[0].forbid == ("Metal1", "Metal4", "TopMetal1")
     assert all(s.forbid == () for s in specs if s.cell != cmos5l[0].cell)

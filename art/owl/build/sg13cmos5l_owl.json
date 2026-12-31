@@ -3,8 +3,7 @@
   "forbidden_layers": [
     "Metal1",
     "Metal4",
-    "TopMetal1",
-    "fill_exclusion"
+    "TopMetal1"
   ],
   "gds": "sg13cmos5l_owl.gds",
   "grating_tuning": [
@@ -100,6 +99,10 @@
       "polygons_removed_by_legaliser": 0,
       "slot_cuts": 0
     }
+  ],
+  "nofill": [
+    "Metal2.nofill",
+    "Metal3.nofill"
   ],
   "passivation_assumed_nm": [
     1500.0,

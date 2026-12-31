@@ -112,4 +112,5 @@ def test_the_tiny_tapeout_allowlist_resolves_through_the_pinned_layer_properties
     proc = Process.load("sg13cmos5l")
     drawn = {lay.gds for name, lay in proc.layers.items() if name in ("Metal1", "Metal2", "Metal3", "Metal4")}
     assert drawn | {proc.pr_boundary} <= allowed
+    assert proc.nofill_layers == {name: tuple(record["layers"][name]) for name in ("Metal2.nofill", "Metal3.nofill")}
     assert not allowed & {proc.layer("TopMetal1").gds, *proc.fill_exclusion}

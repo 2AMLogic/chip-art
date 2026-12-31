@@ -30,7 +30,7 @@ from PIL import Image
 from . import optics
 from .legalize import legalize
 from .patterns import Pattern, Recipe, Solid
-from .process import FILL_EXCLUSION, Process
+from .process import Process
 
 # A GDSII record's length is a two-byte count of its own bytes, header
 # included, and a reader that keeps that count signed takes no record above
@@ -85,7 +85,7 @@ def write_macro(cell: str, shapes: dict[str, db.Region], size_px: tuple[int, int
                 pixel_um: float, margin_um: float, outdir: Path, proc: Process,
                 size_um: tuple[float, float] | None = None,
                 keepout_boxes_um: list[tuple[float, float, float, float]] | None = None,
-                forbid=()) -> dict:
+                forbid=(), nofill=None) -> dict:
     """Write the GDS, LEF, blackbox Verilog and empty Liberty of ``shapes``
     (per layer of ``proc``) as the macro ``cell``.
 
@@ -93,8 +93,10 @@ def write_macro(cell: str, shapes: dict[str, db.Region], size_px: tuple[int, int
     a forbidden metal gets no obstruction in the LEF and a shape on one is an
     error, not a silent drop; a forbidden ``fill_exclusion`` leaves the
     process's fill-exclusion marker out of the GDS, so nothing keeps the die's
-    dummy fill off the macro."""
+    dummy fill off the macro. A ``nofill`` selection replaces the default
+    markers with those named by the build."""
     forbidden = proc.forbidden(forbid)
+    markers = proc.fill_markers(nofill, forbidden)
     drawn = sorted(set(shapes) & forbidden)
     if drawn:
         raise ValueError(f"{', '.join(drawn)}: forbidden in this build, but drawn")
@@ -129,13 +131,12 @@ def write_macro(cell: str, shapes: dict[str, db.Region], size_px: tuple[int, int
         li = ly.layer(*proc.layer(name).gds)
         top.shapes(li).insert(reg.transformed(shift))
     top.shapes(ly.layer(*proc.pr_boundary)).insert(bound)
-    if FILL_EXCLUSION not in forbidden:
-        for pair in proc.fill_exclusion:
-            fill = ly.layer(*pair)
-            if keepout_boxes_um is None:
-                top.shapes(fill).insert(bound)
-            else:
-                top.shapes(fill).insert(db.Region(keepout).merged())
+    for pair in markers:
+        fill = ly.layer(*pair)
+        if keepout_boxes_um is None:
+            top.shapes(fill).insert(bound)
+        else:
+            top.shapes(fill).insert(db.Region(keepout).merged())
     gds_path = outdir / f"{cell}.gds"
     opts = db.SaveLayoutOptions()
     opts.gds2_write_timestamps = False  # reproducible bytes
@@ -163,6 +164,8 @@ def write_macro(cell: str, shapes: dict[str, db.Region], size_px: tuple[int, int
         f"library ({cell}) {{\n  cell ({cell}) {{\n  }}\n}}\n")
     info = {"cell": cell, "size_um": [float(wu), float(hu)], "gds": gds_path.name,
             "forbidden_layers": sorted(forbidden)}
+    if nofill is not None:
+        info["nofill"] = list(nofill)
     if keepout_boxes_um is not None:
         info["keepout_boxes_um"] = [[float(n) for n in rect] for rect in rects_um]
     return info
@@ -242,7 +245,7 @@ def build(recipes: np.ndarray, cell: str, pixel_um: float, margin_um: float,
           views: list[optics.View], stack: optics.Stack, outdir: Path, proc: Process,
           extra: dict | None = None, size_um: tuple[float, float] | None = None,
           keepout_boxes_um: list[tuple[float, float, float, float]] | None = None,
-          forbid=(), cover: dict[str, Pattern] | None = None) -> dict:
+          forbid=(), cover: dict[str, Pattern] | None = None, nofill=None) -> dict:
     """Legalise ``recipes`` on the layers of ``proc``, write the macro
     ``cell`` under ``outdir`` with a preview per view, and return the report
     written beside them as ``<cell>.json``.
@@ -260,7 +263,7 @@ def build(recipes: np.ndarray, cell: str, pixel_um: float, margin_um: float,
     shapes, reports = legalize(recipes, pixel_um, proc, forbidden)
     info = dict(extra or {})
     info.update(write_macro(cell, shapes, recipes.shape, pixel_um, margin_um, outdir, proc, size_um,
-                            keepout_boxes_um, forbidden))
+                            keepout_boxes_um, forbidden, nofill=nofill))
     scale = max(1, 600 // max(recipes.shape))
     previews = []
     for i, v in enumerate(views):
