@@ -41,6 +41,7 @@ import yaml
 from PIL import Image
 
 from . import optics
+from .optics import srgb_decode, srgb_encode
 from .patterns import Grating
 from .process import Film, Process
 from .swatch import COLS, catalogue, swatch_cell
@@ -76,16 +77,6 @@ class ScoreError(ValueError):
 
 
 # -- colour --------------------------------------------------------------------
-def srgb_decode(v):
-    v = np.asarray(v, dtype=float)
-    return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
-
-
-def srgb_encode(v):
-    v = np.clip(v, 0.0, 1.0)
-    return np.where(v <= 0.0031308, 12.92 * v, 1.055 * v ** (1 / 2.4) - 0.055)
-
-
 def model_rgb(spectrum, kelvin: float) -> tuple[np.ndarray, float]:
     """(linear sRGB as a camera records it, luminance) of a reflectance
     spectrum under a Planckian source; a perfect mirror has luminance 1."""

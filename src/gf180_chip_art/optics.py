@@ -81,6 +81,18 @@ _M = np.array([[3.2406, -1.5372, -0.4986],
                [0.0557, -0.2040, 1.0570]])
 
 
+def srgb_decode(v):
+    """sRGB-encoded values (1.0 = full scale) -> linear RGB."""
+    v = np.asarray(v, dtype=float)
+    return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
+
+
+def srgb_encode(v):
+    """Linear RGB -> sRGB-encoded values, clipped to [0, 1] first."""
+    v = np.clip(v, 0.0, 1.0)
+    return np.where(v <= 0.0031308, 12.92 * v, 1.055 * v ** (1 / 2.4) - 0.055)
+
+
 def spectrum_to_xyz(r):
     """Reflectance spectrum (len(WL)) -> XYZ with Y = 1 for a perfect mirror."""
     return (_ILL[:, None] * _CMF * np.asarray(r)[:, None]).sum(axis=0) / _NORM
@@ -92,13 +104,11 @@ def xyz_to_srgb(xyz, exposure=1.0):
     peak = rgb.max()
     if peak > 1.0:  # keep hue when over-exposed
         rgb = rgb / peak
-    a = 0.055
-    return np.where(rgb <= 0.0031308, 12.92 * rgb, (1 + a) * rgb ** (1 / 2.4) - a)
+    return srgb_encode(rgb)
 
 
 def srgb_to_lab(rgb):
-    rgb = np.asarray(rgb, dtype=float)
-    lin = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    lin = srgb_decode(rgb)
     xyz = lin @ np.linalg.inv(_M).T
     xyz = xyz / np.array([0.95047, 1.0, 1.08883])
     f = np.where(xyz > 216 / 24389, np.cbrt(xyz), (24389 / 27 * xyz + 16) / 116)
@@ -308,8 +318,7 @@ def dominant_wavelength(rgb) -> float:
     D65 white point through the colour's CIE xy chromaticity meets the
     spectral locus. Non-spectral purples, which have none, map to the nearer
     end of the visible band (violet or red)."""
-    rgb = np.asarray(rgb, dtype=float)
-    lin = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    lin = srgb_decode(rgb)
     xyz = np.linalg.inv(_M) @ lin
     if xyz.sum() <= 0:
         return 550.0
