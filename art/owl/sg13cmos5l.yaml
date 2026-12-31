@@ -12,9 +12,9 @@
 # What the build forbids, and why:
 # * TopMetal1.drawing (126/0) and NoMetFiller (160/0) are not on the Tiny
 #   Tapeout allowlist (`valid_layers_ihp_sg13cmos5l` in tt-support-tools
-#   precheck/tech_data.py, d66cf179), so the build draws neither. Without
-#   NoMetFiller the GDS carries no fill keep-out: the die's dummy fill may
-#   be placed over the art.
+#   precheck/tech_data.py, d66cf179). The pinned IHP fill macro reads
+#   Metal2.nofill (10/23) and Metal3.nofill (30/23) independently. Each
+#   marker reserves the full owl footprint from dummy fill on its metal.
 # * Metal1 and Metal4 are on the allowlist but belong to the integrating
 #   design (standard-cell rails, PDN straps), so the macro draws nothing on
 #   them and obstructs only Metal2 and Metal3.
@@ -36,7 +36,8 @@ pixel_um: 0.6
 crop: auto
 threshold: 0.12
 margin_um: 2.0
-forbid: [TopMetal1, Metal1, Metal4, fill_exclusion]
+forbid: [TopMetal1, Metal1, Metal4]
+nofill: [Metal2.nofill, Metal3.nofill]
 cover:
   Metal4: {grating: {pitch: 50, angle: 90, duty: 0.042}}
 

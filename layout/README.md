@@ -77,9 +77,12 @@ python3 scripts/pdk_drc.py art/metal_steps/build/sky130A_steps.gds --summary lay
 ```
 
 `art/owl/build/sg13cmos5l_owl.gds` is an IHP macro built for Tiny Tapeout's
-layer allowlist ([DR-0003](../spec/decision-records/DR-0003-forbidden-layers.md)).
-Its spec forbids NoMetFiller, so its control carries the PR boundary alone and
-its `nometfiller` area in the area record is 0: the macro has no fill keep-out.
+layer allowlist.
+Its control carries the PR boundary and both selected markers, Metal2.nofill
+(10/23) and Metal3.nofill (30/23). Each marker covers the 140 × 140 µm
+boundary. The area record counts their union once under `fill_block`.
+[DR-0003](../spec/decision-records/DR-0003-forbidden-layers.md) and
+[DR-0005](../spec/decision-records/DR-0005-owl-nofill.md).
 
 After a toolchain change, recheck every GDS that uses it. Commit the
 appended lines so earlier runs remain readable. The checker uses the last
@@ -93,7 +96,7 @@ inputs supersedes an earlier pass. The runner also writes the artwork's raw
 `art/*/build/*.gds`, read from each GDS with the `klayout` Python package by
 [`scripts/measure_area.py`](../scripts/measure_area.py). For each macro it
 gives the bounding box, PR boundary and metal-fill exclusion. On gf180mcuD
-the two layers are 0/0 and 152/5 (PMNDMY). On IHP they are 189/0 and 160/0
+the two layers are 0/0 and 152/5 (PMNDMY). IHP defaults to 189/0 and 160/0
 (NoMetFiller). On sky130A they are 235/4 and the fill-block purpose (98) on
 li1 and every metal, recorded as `fill_block` with its layers and the union
 of their areas. Areas are recorded as

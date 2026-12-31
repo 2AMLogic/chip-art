@@ -395,6 +395,19 @@ def test_ihp_control_preserves_the_ihp_outline_and_fill_exclusion(drc, tmp_path)
         assert _same(_region(ctl, layer, 0), _boxes((0, 0, 140000, 10000), (51000, 51000, 61000, 61000)))
 
 
+def test_cmos5l_owl_control_copies_just_the_outline_and_both_markers(drc, tmp_path):
+    owl = drc.REPO_ROOT / "art/owl/build/sg13cmos5l_owl.gds"
+    out = tmp_path / "control.gds"
+    drc.control_for(owl, out, "sg13cmos5l")
+    art, ctl = db.Layout(), db.Layout()
+    art.read(str(owl))
+    ctl.read(str(out))
+    layers = {(189, 0), (10, 23), (30, 23)}
+    assert {(info.layer, info.datatype) for info in ctl.layer_infos()} == layers
+    for pair in layers:
+        assert _same(_region(ctl, *pair), _region(art, *pair))
+
+
 SKY130_FILL_BLOCKS = {(layer, 98) for layer in range(67, 73)}
 SKY130_BOUNDARY = ((235, 4), *sorted(SKY130_FILL_BLOCKS))
 

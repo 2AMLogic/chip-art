@@ -518,13 +518,19 @@
         "pdk_commit": "e73adb4045731ddec21634146d536380057f6a26",
         "verdict": "clean"
       },
-      "nometfiller": {
-        "area_dbu2": 0,
-        "area_mm2": "0",
-        "area_um2": "0",
-        "layer": [
-          160,
-          0
+      "fill_block": {
+        "area_dbu2": 19600000000,
+        "area_mm2": "0.0196",
+        "area_um2": "19600",
+        "layers": [
+          [
+            10,
+            23
+          ],
+          [
+            30,
+            23
+          ]
         ]
       },
       "pr_boundary": {
@@ -536,7 +542,7 @@
           0
         ]
       },
-      "sha256": "64a94b15dc1fd770b61d633e138bf72ebbf7dcc9beed2d084eaa89089652e3a2",
+      "sha256": "0de5a734c9382cb126ab24a97c604222ea6f5c01c4e0d2416ea6af196c65b7cc",
       "top_cell": "sg13cmos5l_owl"
     },
     "art/swatch/build/gf180_chip_art__swatch.gds": {
@@ -992,7 +998,7 @@
       "top_cell": "gf180_chip_art__wafer_space_v2_200"
     }
   },
-  "note": "Each macro's GDS under art/*/build, read with klayout.db. A macro is here only when the last record for its path in the DRC ledger is clean, carries the GDS's SHA-256 and matches the CI workflow's PDK commit and KLayout version. drc repeats that record's pins and verdict. Every number is exact: box_dbu and each area_dbu2 are integers in the GDS's database unit (dbu_um), and each area_um2 and area_mm2 is that integer converted with the unit, um2 = dbu2 x dbu_um^2 and mm2 = um2 x 1e-6, written as a decimal string. bbox is the top cell's bounding box over every layer, its size_um the width and height. pr_boundary is the die area the macro reserves and is the headline: readme_line, the line the README's Status block shows, gives its smallest and largest area over the macros. pmndmy (gf180), nometfiller (IHP) or fill_block (sky130, the union of its per-metal fill blocks) is the area kept free of dummy metal fill; on a keep-out staircase it is part of the boundary, never a footprint smaller than what the die reserves.",
+  "note": "Each macro's GDS under art/*/build, read with klayout.db. A macro is here only when the last record for its path in the DRC ledger is clean, carries the GDS's SHA-256 and matches the CI workflow's PDK commit and KLayout version. drc repeats that record's pins and verdict. Every number is exact: box_dbu and each area_dbu2 are integers in the GDS's database unit (dbu_um), and each area_um2 and area_mm2 is that integer converted with the unit, um2 = dbu2 x dbu_um^2 and mm2 = um2 x 1e-6, written as a decimal string. bbox is the top cell's bounding box over every layer, its size_um the width and height. pr_boundary is the die area the macro reserves and is the headline: readme_line, the line the README's Status block shows, gives its smallest and largest area over the macros. pmndmy (gf180), nometfiller (IHP default) or fill_block (the union of the per-metal markers on the listed layers) is the area kept free of dummy metal fill; on a keep-out staircase it is part of the boundary, never a footprint smaller than what the die reserves.",
   "readme_line": "Area (measured, post-layout): 0.00225–0.249081 mm² (PR-boundary area, min–max over 22 macros; layout/area.json)",
   "record": "post-layout area of the committed macros, measured from their GDS",
   "summary": {

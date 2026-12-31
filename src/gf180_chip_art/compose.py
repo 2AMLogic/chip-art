@@ -13,7 +13,8 @@ turns soft edges such as a neon glow into a dot gradient.
 The layers an ink names are those of a process
 (:class:`~gf180_chip_art.process.Process`), which the spec names by its
 ``process`` key: a description file's path or a shipped name, gf180mcuD when
-it names none. The loaded spec carries the process.
+it names none. The loaded spec carries the process. An optional ``nofill``
+list selects per-metal markers in place of the process's default fill exclusion.
 
 ``forbid`` names layers the build may not use: metals of the process, or
 ``fill_exclusion`` for its fill-exclusion marker. A forbidden metal gets no
@@ -149,6 +150,7 @@ class ArtSpec:
     tuning: list = field(default_factory=list)
     forbid: tuple[str, ...] = ()  # layers this build may not use: metals, or fill_exclusion
     cover: dict[str, Pattern] = field(default_factory=dict)  # covering metal the previews assume
+    nofill: tuple[str, ...] | None = None
 
     def __post_init__(self):
         self.passivation = self.process.passivation_nm if self.passivation is None else tuple(self.passivation)
@@ -189,6 +191,10 @@ class ArtSpec:
         listed = raw.get("forbid") or []
         if isinstance(listed, str) or not isinstance(listed, (list, tuple)):
             raise ValueError(f"'forbid' must be a list of layer names, not {listed!r}")
+        nofill = raw.get("nofill")
+        if nofill is not None:
+            proc.fill_markers(nofill, listed)
+            nofill = tuple(nofill)
         forbid = proc.forbidden(listed)
         cover = {}
         for lname, pspec in (raw.get("cover") or {}).items():
@@ -225,7 +231,7 @@ class ArtSpec:
             tight_ink_crop=bool(raw.get("tight_ink_crop", False)),
             corner_bevel=dict(raw["corner_bevel"]) if "corner_bevel" in raw and raw["corner_bevel"] else None,
             resample=raw.get("resample", "lanczos"),
-            forbid=tuple(sorted(forbid)), cover=cover)
+            forbid=tuple(sorted(forbid)), cover=cover, nofill=nofill)
 
 
 def load_pixels(spec: ArtSpec) -> np.ndarray:

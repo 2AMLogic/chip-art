@@ -18,9 +18,9 @@ units, the KLayout layer map and rule tables for geometry, and the 2.5D view
 for metal heights. SG13G2 has M1–M5 and TM1–TM2. SG13CMOS5L has M1–M4 and
 TM1. Both use prBoundary (189/0) and NoMetFiller (160/0). The LEF obstructs
 every routing metal over the fill exclusion. [DR-0003](DR-0003-forbidden-layers.md)
-records the one exception: a build may forbid layers, and the owl built for
-Tiny Tapeout's CMOS5L allowlist forbids NoMetFiller, TopMetal1, Metal1 and
-Metal4, so it carries no fill keep-out and obstructs Metal2 and Metal3 only.
+records the exception for the owl built for Tiny Tapeout's CMOS5L allowlist.
+It obstructs Metal2 and Metal3 only. Its subsequent per-metal fill keep-outs
+are recorded in [DR-0005](DR-0005-owl-nofill.md).
 
 The generator uses conservative dimensions it can enforce for mixed
 patterns. Ordinary metals use the width required for bends and the spacing

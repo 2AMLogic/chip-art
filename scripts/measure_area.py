@@ -36,10 +36,10 @@ from pathlib import Path
 import klayout.db as db
 
 import check_drc_records
-from pdk_drc import GF180, REPO_ROOT, Runset, runset_for
+from pdk_drc import GF180, REPO_ROOT, Runset, boundary_regions, runset_for
 
 RECORD = Path("layout/area.json")
-FILL_KEYS = {"gf180mcuD": "pmndmy", "sky130A": "fill_block"}  # every other process fills with NoMetFiller
+FILL_KEYS = {"gf180mcuD": "pmndmy", "sky130A": "fill_block"}  # IHP defaults to NoMetFiller
 README_KEY = "Area (measured, post-layout)"
 MM2_PER_UM2 = Decimal("0.000001")
 DRC_FIELDS = ("pdk_commit", "klayout_version", "verdict")
@@ -52,8 +52,8 @@ NOTE = (
     "mm2 = um2 x 1e-6, written as a decimal string. bbox is the top cell's bounding box over every "
     "layer, its size_um the width and height. pr_boundary is the die area the macro "
     "reserves and is the headline: readme_line, the line the README's Status block shows, gives its "
-    "smallest and largest area over the macros. pmndmy (gf180), nometfiller (IHP) or fill_block (sky130, "
-    "the union of its per-metal fill blocks) is the area kept free of dummy metal "
+    "smallest and largest area over the macros. pmndmy (gf180), nometfiller (IHP default) or fill_block "
+    "(the union of the per-metal markers on the listed layers) is the area kept free of dummy metal "
     "fill; on a keep-out staircase it is part of the boundary, never a footprint smaller than what "
     "the die reserves."
 )
@@ -97,12 +97,15 @@ def measure(gds: Path, runset: Runset = GF180) -> dict:
         },
     }
     geometry = runset.geometry
-    exclusion = FILL_KEYS.get(geometry.name, "nometfiller")
-    drawn = db.Region(tops[0].begin_shapes_rec(ly.layer(*geometry.pr_boundary)))
+    regions = boundary_regions(ly, geometry)
+    drawn = regions.pop(geometry.pr_boundary, db.Region())
     measured["pr_boundary"] = {"layer": list(geometry.pr_boundary), **area(drawn.area(), dbu)}
-    keepout, blocks = db.Region(), [list(pair) for pair in geometry.fill_exclusion]
-    for pair in blocks:
-        keepout += db.Region(tops[0].begin_shapes_rec(ly.layer(*pair)))
+    exclusion = ("fill_block" if regions.keys() & geometry.nofill_layers.values()
+                 else FILL_KEYS.get(geometry.name, "nometfiller"))
+    blocks = [list(pair) for pair in (regions or geometry.fill_exclusion)]
+    keepout = db.Region()
+    for region in regions.values():
+        keepout += region
     measured[exclusion] = {("layer" if len(blocks) == 1 else "layers"): blocks[0] if len(blocks) == 1 else blocks,
                            **area(keepout.area(), dbu)}
     return measured

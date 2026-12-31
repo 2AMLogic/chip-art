@@ -10,9 +10,8 @@ every one of them is read from the object the caller passes in. A build may
 forbid some of a process's layers (``Process.forbidden``): a shuttle's
 allowlist or the integrating design may keep them for itself.
 
-The fill exclusion is one or more GDS layers: a process whose flow keeps its
-dummy fill out per metal (sky130's fill-block purposes) names each of them,
-and a build writes every one of them over the macro.
+The default fill exclusion is one or more GDS layers. A metal may also
+declare a ``nofill`` purpose selectable by a build as ``<metal>.nofill``.
 
 A description is a YAML file; ``processes/gf180mcuD.yaml`` is the first
 instance. :meth:`Process.load` takes a process by name, one shipped in the
@@ -114,6 +113,7 @@ class Layer:
     material: str  # what it looks like from above: the reflector at its top surface
     display_name: str  # short name used in mixed swatch labels
     process: "Process | None" = field(default=None, compare=False, hash=False, repr=False)
+    nofill: tuple[int, int] | None = None  # optional per-metal dummy-fill exclusion
 
     @property
     def separation(self) -> float:
@@ -164,6 +164,7 @@ class Process:
         object.__setattr__(self, "fill_exclusion", tuple(tuple(pair) for pair in self.fill_exclusion))
         mappings = [("pr_boundary", self.pr_boundary), *(("fill_exclusion", pair) for pair in self.fill_exclusion)]
         mappings.extend((f"layer {name!r} gds", lay.gds) for name, lay in self.layers.items())
+        mappings.extend(self.nofill_layers.items())
         used = {}
         for field_name, mapping in mappings:
             pair = _pair(self.name, field_name, mapping)
@@ -203,6 +204,27 @@ class Process:
             return replace(self.layers[name], process=self)
         except KeyError:
             raise KeyError(f"{self.name} has no layer {name!r}; layers: {', '.join(self.layers)}") from None
+
+    @property
+    def nofill_layers(self) -> dict[str, tuple[int, int]]:
+        """Per-metal alternatives to the default fill exclusion, by build-spec name."""
+        return {f"{name}.nofill": lay.nofill for name, lay in self.layers.items() if lay.nofill is not None}
+
+    def fill_markers(self, nofill=None, forbid=()) -> tuple[tuple[int, int], ...]:
+        """The markers to draw for this build's selection and forbidden layers."""
+        if nofill is None:
+            return () if FILL_EXCLUSION in forbid else self.fill_exclusion
+        if not isinstance(nofill, (list, tuple)) or not nofill:
+            raise ValueError(f"{self.name}: 'nofill' must be a non-empty list of marker names, got {nofill!r}")
+        available = self.nofill_layers
+        for name in nofill:
+            if not isinstance(name, str) or name not in available:
+                raise ValueError(f"{self.name}: unknown nofill marker {name!r}")
+        if FILL_EXCLUSION in forbid:
+            raise ValueError(f"{self.name}: cannot select nofill markers and forbid {FILL_EXCLUSION!r}")
+        if len(set(nofill)) != len(nofill):
+            raise ValueError(f"{self.name}: repeated marker in nofill selection {nofill!r}")
+        return tuple(available[name] for name in nofill)
 
     def forbidden(self, names) -> frozenset[str]:
         """The layers a build may not use, as its ``forbid`` list names them:
@@ -346,7 +368,7 @@ def _angles(where: str, value) -> tuple[int, ...]:
 
 def _layer(name: str, rec) -> Layer:
     where = f"layer {name!r}"
-    _check_keys(rec, LAYER_KEYS, where)
+    _check_keys(rec, LAYER_KEYS, where, optional=("nofill",))
     return Layer(
         name, _pair(where, "gds", rec["gds"]),
         _number(where, "min_width", rec["min_width"]), _number(where, "min_space", rec["min_space"]),
@@ -354,7 +376,8 @@ def _layer(name: str, rec) -> Layer:
         _rule(where, "min_area", rec["min_area"]),
         _number(where, "z_top", rec["z_top"], positive=False),
         _number(where, "thickness", rec["thickness"]), _text(where, "material", rec["material"]),
-        _text(where, "display_name", rec["display_name"]))
+        _text(where, "display_name", rec["display_name"]),
+        nofill=_pair(where, "nofill", rec["nofill"]) if "nofill" in rec else None)
 
 
 def _wide_rule(where: str, value) -> str | None:
