@@ -141,35 +141,54 @@ usable pair for all 84 and every usable comparison within 15 nm.
 ## DRC coverage
 
 "Clean" in T1 and in DR-0002 to DR-0005 means clean under the rules the deck
-ran. [`drc-coverage.json`](drc-coverage.json) states those limits for each
-process. It lists the SHA-256 of every deck file, the number of rules in each
-report, the rules the deck names that no report lists, and the layers in the
-macros that the deck's source gives no rule or only enumerates.
-`scripts/drc_coverage.py` derives it from the reports and the installed deck,
-and CI job `pdk-drc` fails if a fresh run differs.
+ran. [`drc-coverage.json`](drc-coverage.json) states those limits. For each
+process it gives:
+
+- the SHA-256 of every deck file, and the arguments each deck is run with;
+- by name, the rules every macro's report lists, for each deck;
+- the rules a deck lists only on a finding, and the rules that did not run,
+  with the reason;
+- for each macro, its GDS hash, its verdict after the control adjustment, the
+  layers it has, those the deck's source gives no rule or only enumerates,
+  and the number and digest of the rules each of its reports lists.
+
+`scripts/drc_coverage.py` derives the record from the reports and the installed
+decks, and CI job `pdk-drc` fails if a fresh run differs. Rules are recorded by
+their actual names, so a rule lost for one metal is a difference even if every
+report loses it.
 
 The ledger `layout/pdk-drc.jsonl` records the GDS hash, PDK commit, KLayout
-version, deck path and counts. It holds no deck hash, so the deck hashes are
-in the coverage record, under the same PDK commit.
+version, deck path and counts. The coverage record repeats the GDS hash and
+verdict and adds the deck hashes, under the same PDK commit.
 
 **Scope.** These are the PDK publishers' own decks, not copies made here.
 Their coverage of the foundry's design manual is the publishers' to state.
 `sky130A_mr.drc` has no antenna, density or coverage rules.
 
-**Rules in no report.** Only the sky130A floating-metal rules concern a shape a
-macro draws. The rest are for structures the macros do not have, or were
-evaluated and found nothing. A rule the deck repeats per metal counts as
-listed when any of its repeats is.
+**Rules listed only on a finding.** The decks evaluate these on every macro but
+name them in a report only when they fail, so their absence is a pass and not a
+skipped check. Two macros' reports of one deck may differ in these rules and in
+no others.
 
-| Process | Rules | Why no report lists them |
+| Process | Rules | What they limit |
+|---|---|---|
+| gf180mcuD | `DCF.1b`, `PL.8`, `M1.4` to `M5.4`, `MT.3` | Minimum coverage over the die: eight of the nine rules T1 adjusts by the control. The ninth, `DCF.1a`, is always listed |
+| gf180mcuD | `DCF.1d`, `DBU` | Active coverage over 70%; a database unit other than 0.001 µm |
+| SG13G2, SG13CMOS5L | `AFil.g`, `GFil.g`, `M*.j`, `TM*.c` | Minimum density over the die: the rules DR-0002 adjusts by the control |
+| SG13G2, SG13CMOS5L | `AFil.g1`, `M*.k`, `TM*.d`, `LBE.i` | Maximum density over the die |
+| SG13G2, SG13CMOS5L | `AFil.g2`, `AFil.g3`, `M*Fil.h`, `M*Fil.k` | Density in any 800 × 800 µm window |
+| SG13G2, SG13CMOS5L | `DEN.BND.1` to `DEN.BND.3` | Several or conflicting die boundaries |
+| SG13G2 | `MIM.gR` | Total MIM area |
+
+**Rules that did not run.** Only the sky130A floating-metal rules concern a
+shape a macro draws. The rest are for structures the macros do not have.
+
+| Process | Rules | Why they did not run |
 |---|---|---|
 | gf180mcuD | `MT30.*` | For a 30 kÅ top metal. Variant D has 11 kÅ |
 | gf180mcuD | `MIM.*` and the antenna rules ending `MIMA` | For MIM option A. Variant D uses option B |
 | gf180mcuD | `ANT.16_*_ANT.7`, `ANT.16_*_ANT.13`, `ANT.16_iii_ANT.14_MT_*`, `ANT.16_iii_ANT.15_V5_*` | For a sixth metal and its via. Variant D has five metals |
-| gf180mcuD | `DBU`, `DCF.1d` | Evaluated, but listed only when they fail: a database unit other than 0.001 µm, and active coverage over 70% |
-| SG13G2, SG13CMOS5L | `DEN.BND.1` to `DEN.BND.3` | Evaluated, but listed only when a layout has several or conflicting die boundaries |
 | SG13G2, SG13CMOS5L | `Seal.l` | Runs only when a seal ring is drawn |
-| SG13G2 | `MIM.gR` | Evaluated, but listed only when the total MIM area is over its limit |
 | sky130A | `ct.3*`, `via.3*`, `via2.3*`, `via4.3*` | Seal-ring vias. The `seal` switch is off |
 | sky130A | `m1.x` to `m5.x` | Floating metal. The `floating_met` switch is off because artwork metal floats by design |
 
@@ -178,7 +197,9 @@ boundary and PMNDMY do too. The other processes check less:
 
 - **SG13G2.** No rule that ran on these macros checks NoMetFiller (160/0).
 - **SG13CMOS5L.** One rule that ran checks NoMetFiller, and only for its grid:
-  `OffGrid.NoMetFiller` in the maximal deck.
+  `OffGrid.NoMetFiller` in the maximal deck. The owl has the Metal2 and Metal3
+  nofill markers (10/23 and 30/23) instead, which the decks check for acute
+  angles and grid.
 - **Both IHP processes.** When a layout has a seal ring, `Seal.l` checks every
   layer in the deck's layer list, NoMetFiller included, for shapes outside it.
   The macros have no seal ring, so that check falls to the integrating die.
@@ -186,10 +207,12 @@ boundary and PMNDMY do too. The other processes check less:
   (67/98 to 72/98) unchecked.
 
 The repository's own tests compare those shapes with the macro's outline. The
-layer lists come from a scan of the deck source, which is a heuristic: it finds
-uses of a layer's variable and lookups by name, but does not follow the code.
-`tests/test_ihp_pdk_facts.py` runs the IHP decks to confirm the NoMetFiller
-cases.
+layer lists and the list of rules written only on a finding come from a scan of
+the deck source, which is a heuristic: it finds uses of a layer's variable,
+lookups by name and outputs that depend on a measured ratio, count or area, but
+does not follow the code. `tests/test_ihp_pdk_facts.py` runs the IHP decks to
+confirm the NoMetFiller cases, and the SG13CMOS5L density deck to confirm that
+Metal2 is listed below its minimum and above its maximum but not between them.
 
 ## Row notes
 

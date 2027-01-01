@@ -70,8 +70,16 @@ metals at 0.60 µm or more. That is the generator's conservative choice: it
 applies the largest of the deck's spacing rules for these metals (`.b`, `.e`,
 `.f` and `.i`) to every gap, including gaps where the deck allows less. At
 40 % duty it makes the pitch at least 1 µm,
-which leaves no first-order pitch for cyan or orange at 60°; the
-glow is a third-order dot lattice so it stays dimmer than the strokes.
+which leaves no first-order pitch for cyan or orange at 60°.
+
+The glow is a third-order dot lattice on Metal3. That is a design choice, not
+a promise that the glow is dimmer than the strokes: diffraction efficiency
+depends on duty as well as order. In the optics model, at 60° elevation, 0°
+azimuth, NA 0.05 and 5600 K, the glow is dimmer than the stroke of its colour
+at four of the five halftone levels and about twice as bright at the 80 %
+level. Relative luminance there is 0.001384 against 0.000698 for cyan and
+0.003551 against 0.001793 for orange. Other views give other orderings.
+`tests/test_compose.py` checks these figures. They are predictions.
 
 **D3.** The allowlist accepts both markers (10/23 and 30/23). The pinned
 IHP fill macro reads them independently, so the die can still use its own

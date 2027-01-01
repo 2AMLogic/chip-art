@@ -4,23 +4,6 @@
     "klayout_version": "0.30.14",
     "deck": "gf180mcuD/libs.tech/klayout/tech/drc/gf180mcu.drc",
     "variant": "D",
-    "macros": [
-      "gf180_chip_art__corner_swatch",
-      "gf180_chip_art__deepai_140",
-      "gf180_chip_art__deepai_166",
-      "gf180_chip_art__deepai_200",
-      "gf180_chip_art__owl_140",
-      "gf180_chip_art__owl_166",
-      "gf180_chip_art__owl_200",
-      "gf180_chip_art__owl_300",
-      "gf180_chip_art__swatch",
-      "gf180_chip_art__wafer_space_140",
-      "gf180_chip_art__wafer_space_171",
-      "gf180_chip_art__wafer_space_200",
-      "gf180_chip_art__wafer_space_v2_140",
-      "gf180_chip_art__wafer_space_v2_171",
-      "gf180_chip_art__wafer_space_v2_200"
-    ],
     "deck_sha256": {
       "gf180mcuD/libs.tech/klayout/tech/drc/connectivity.rb": "26d72515c85eac67e158d169b839e7f22c9f672ea38089e3499d067e8c55d045",
       "gf180mcuD/libs.tech/klayout/tech/drc/generic_layers.rb": "f479825c3b9593c3018e4760d1bcfc690ba47ccbb7b4f8cb6dbdba8f2d6f2ad1",
@@ -70,53 +53,379 @@
       "gf180mcuD/libs.tech/klayout/tech/drc/rule_decks/ymtp_mk.rb": "ca5956582c8639bcf0c4a1f76d7bfd4eaaa91c5c221592051f3a83ad3b264836",
       "gf180mcuD/libs.tech/klayout/tech/drc/rule_framework.rb": "2a6c37c4151adfd3288fec0e7ff4d17feb79ac653e586b152f0bb7d6ddceb31b"
     },
-    "rules_evaluated": {
-      "gf180mcu.drc": 772
+    "deck_arguments": [
+      "variant=D", "run_mode=flat"
+    ],
+    "rules": {
+      "gf180mcu.drc": [
+        "ANT.1", "ANT.16_i_ANT.10", "ANT.16_i_ANT.11", "ANT.16_i_ANT.12", "ANT.16_i_ANT.2", "ANT.16_i_ANT.3",
+        "ANT.16_i_ANT.4", "ANT.16_i_ANT.5", "ANT.16_i_ANT.6", "ANT.16_i_ANT.9", "ANT.16_ii_ANT.10",
+        "ANT.16_ii_ANT.11", "ANT.16_ii_ANT.12", "ANT.16_ii_ANT.2", "ANT.16_ii_ANT.3", "ANT.16_ii_ANT.4",
+        "ANT.16_ii_ANT.5", "ANT.16_ii_ANT.6", "ANT.16_ii_ANT.9", "ANT.16_iii_ANT.14_M4_MIMB",
+        "ANT.16_iii_ANT.14_M5_MIMB", "ANT.16_iii_ANT.15_V3_MIMB", "ANT.16_iii_ANT.15_V4_MIMB", "ANT.8", "BJT.1",
+        "BJT.2", "BJT.3", "CO.1", "CO.10", "CO.11", "CO.2a", "CO.2b", "CO.3", "CO.4", "CO.5a", "CO.5b", "CO.6",
+        "CO.6a", "CO.6b", "CO.7", "CO.8", "CO.9", "CUP.2", "CUP.3", "DCF.11a", "DCF.12", "DCF.1a", "DCF.1b", "DCF.2b",
+        "DCF.4", "DCF.5", "DCF.6a", "DCF.6b", "DCF.6c", "DCF.6d", "DCF.8a", "DE.2", "DE.3", "DE.4", "DF.10", "DF.11",
+        "DF.12", "DF.13_LV", "DF.13_MV", "DF.14_LV", "DF.14_MV", "DF.16_LV", "DF.16_MV", "DF.17_LV", "DF.17_MV",
+        "DF.18", "DF.19_LV", "DF.19_MV", "DF.1a_LV", "DF.1a_MV", "DF.1c", "DF.2a_LV", "DF.2a_MV", "DF.2b", "DF.3a_LV",
+        "DF.3a_MV", "DF.3b", "DF.3c_LV", "DF.3c_MV", "DF.4a_LV", "DF.4a_MV", "DF.4b_LV", "DF.4b_MV", "DF.4c_LV",
+        "DF.4c_MV", "DF.4d_LV", "DF.4d_MV", "DF.4e_LV", "DF.4e_MV", "DF.5_LV", "DF.5_MV", "DF.6_LV", "DF.6_MV",
+        "DF.7_LV", "DF.7_MV", "DF.8_LV", "DF.8_MV", "DF.9", "DM1.2b", "DM1.3", "DM1.8", "DM2.2b", "DM2.3", "DM2.8",
+        "DM3.2b", "DM3.3", "DM3.8", "DM4.2b", "DM4.3", "DM4.8", "DM5.2b", "DM5.3", "DM5.8", "DN.1", "DN.2a", "DN.2b",
+        "DN.3", "DPF.1", "DPF.11", "DPF.14", "DPF.16", "DPF.19", "DPF.2b", "DPF.4", "DPF.5", "DPF.6a", "DPF.6b",
+        "DPF.6c", "DPF.6d", "DPF.8", "DPF.9", "DV.1", "DV.2", "DV.3", "DV.5", "DV.6", "DV.7", "DV.8", "DV.9", "EF.01",
+        "EF.02", "EF.03", "EF.04a", "EF.04b", "EF.04c", "EF.04d", "EF.05", "EF.06", "EF.07", "EF.08", "EF.09",
+        "EF.10", "EF.11", "EF.12", "EF.13", "EF.14", "EF.15", "EF.16a", "EF.16b", "EF.17", "EF.18", "EF.19", "EF.20",
+        "EF.21", "EF.22a", "EF.22b", "ESD.1", "ESD.10", "ESD.2", "ESD.3a", "ESD.3b", "ESD.4a", "ESD.4b", "ESD.5a",
+        "ESD.5b", "ESD.6", "ESD.7", "ESD.8", "ESD.9", "ESD.pl", "GR.1", "GR.11", "GR.2", "GR.3", "GR.4", "GR.6",
+        "HRES.1", "HRES.10", "HRES.12a", "HRES.12b", "HRES.2", "HRES.3", "HRES.4", "HRES.5", "HRES.6", "HRES.7",
+        "HRES.8", "HRES.9", "LPW.11", "LPW.12", "LPW.1_LV", "LPW.1_MV", "LPW.2a_LV", "LPW.2a_MV", "LPW.2b_LV",
+        "LPW.2b_MV", "LPW.3", "LPW.5", "LRES.1", "LRES.2", "LRES.3", "LRES.4", "LRES.5", "LRES.6", "LRES.7",
+        "LRES.9a", "LRES.9b", "LVS_BJT.1", "M1.1", "M1.2a", "M1.2b", "M1.3", "M1.4", "M2.1", "M2.2a", "M2.2b", "M2.3",
+        "M2.4", "M3.1", "M3.2a", "M3.2b", "M3.3", "M3.4", "M4.1", "M4.2a", "M4.2b", "M4.3", "M4.4", "M5.4", "MC.1",
+        "MC.2", "MC.3", "MC.4", "MDN.1", "MDN.10a", "MDN.10b", "MDN.10c", "MDN.10d", "MDN.10ei", "MDN.10eii",
+        "MDN.10f", "MDN.11", "MDN.12", "MDN.13a", "MDN.13b", "MDN.13c", "MDN.13d", "MDN.14", "MDN.15a", "MDN.15b",
+        "MDN.17", "MDN.2a", "MDN.2b", "MDN.3a", "MDN.3b", "MDN.4a", "MDN.4b", "MDN.5ai", "MDN.5aii", "MDN.5b",
+        "MDN.5c", "MDN.6", "MDN.6a", "MDN.7", "MDN.7a", "MDN.8a", "MDN.8b", "MDN.9", "MDP.1", "MDP.10", "MDP.10a",
+        "MDP.10b", "MDP.11", "MDP.12", "MDP.13a", "MDP.13b", "MDP.13c", "MDP.15", "MDP.16a", "MDP.16b", "MDP.17a",
+        "MDP.17c", "MDP.1a", "MDP.2", "MDP.3", "MDP.3ai", "MDP.3aii", "MDP.3b", "MDP.3c", "MDP.3d", "MDP.4", "MDP.4a",
+        "MDP.4b", "MDP.5", "MDP.5a", "MDP.6", "MDP.6a", "MDP.7", "MDP.8", "MDP.9a", "MDP.9b", "MDP.9c", "MDP.9d",
+        "MDP.9ei", "MDP.9eii", "MDP.9f", "MIMTM.1", "MIMTM.10", "MIMTM.11", "MIMTM.2", "MIMTM.3", "MIMTM.4",
+        "MIMTM.5", "MIMTM.6", "MIMTM.7", "MIMTM.8a", "MIMTM.8b", "MIMTM.9", "MSLOT1.0", "MSLOT1.1", "MSLOT1.2",
+        "MSLOT1.3", "MSLOT1.4", "MSLOT1.5", "MSLOT1.7", "MSLOT1.8", "MSLOT1.9", "MSLOT2.0", "MSLOT2.1", "MSLOT2.2",
+        "MSLOT2.3", "MSLOT2.4", "MSLOT2.5", "MSLOT2.7", "MSLOT2.8", "MSLOT2.9", "MSLOT3.0", "MSLOT3.1", "MSLOT3.2",
+        "MSLOT3.3", "MSLOT3.4", "MSLOT3.5", "MSLOT3.7", "MSLOT3.8", "MSLOT3.9", "MSLOT4.0", "MSLOT4.1", "MSLOT4.2",
+        "MSLOT4.3", "MSLOT4.4", "MSLOT4.5", "MSLOT4.7", "MSLOT4.8", "MSLOT4.9", "MSLOT5.0", "MSLOT5.1", "MSLOT5.2",
+        "MSLOT5.3", "MSLOT5.4", "MSLOT5.5", "MSLOT5.7", "MSLOT5.8", "MSLOT5.9", "MT.1", "MT.2a", "MT.2b", "MT.3",
+        "MT.4", "NAT.1", "NAT.10", "NAT.11", "NAT.12", "NAT.2", "NAT.3", "NAT.4", "NAT.5", "NAT.6", "NAT.7", "NAT.8",
+        "NAT.9", "NP.1", "NP.10", "NP.11", "NP.12", "NP.2", "NP.3a", "NP.3bi", "NP.3bii", "NP.3ci", "NP.3cii",
+        "NP.3d", "NP.3e", "NP.4a", "NP.4b", "NP.5a", "NP.5b", "NP.5ci", "NP.5cii", "NP.5di", "NP.5dii", "NP.6",
+        "NP.7", "NP.8a", "NP.8b", "NP.9", "NW.1a_LV", "NW.1a_MV", "NW.1b_LV", "NW.1b_MV", "NW.2a_LV", "NW.2a_MV",
+        "NW.2b_LV", "NW.2b_MV", "NW.3", "NW.4", "NW.5_LV", "NW.5_MV", "NW.6", "O.CO.7", "O.DF.3a", "O.DF.6", "O.DF.9",
+        "O.PL.2", "O.PL.3a", "O.PL.4", "O.PL.ORT", "O.SB.11", "O.SB.13_LV", "O.SB.13_MV", "O.SB.2", "O.SB.3",
+        "O.SB.4", "O.SB.5b_LV", "O.SB.9", "PL.11", "PL.12", "PL.1_LV", "PL.1_MV", "PL.1a_LV", "PL.1a_MV", "PL.2_LV",
+        "PL.2_MV", "PL.3a", "PL.4_LV", "PL.4_MV", "PL.5a_LV", "PL.5a_MV", "PL.5b_LV", "PL.5b_MV", "PL.6", "PL.7_LV",
+        "PL.7_MV", "PL.8", "PL.9", "PP.1", "PP.10", "PP.11", "PP.12", "PP.2", "PP.3a", "PP.3bi", "PP.3bii", "PP.3ci",
+        "PP.3cii", "PP.3d", "PP.3e", "PP.4a", "PP.4b", "PP.5a", "PP.5b", "PP.5ci", "PP.5cii", "PP.5di", "PP.5dii",
+        "PP.6", "PP.7", "PP.8a", "PP.8b", "PP.9", "PRES.1", "PRES.2", "PRES.3", "PRES.4", "PRES.5", "PRES.6",
+        "PRES.7", "PRES.9a", "PRES.9b", "S.CO.3_LV", "S.CO.4_LV", "S.CO.4_MV", "S.CO.6_ii_LV", "S.DF.16_LV",
+        "S.DF.16_MV", "S.DF.4c_LV", "S.DF.4c_MV", "S.DF.6_MV", "S.DF.7_MV", "S.DF.8_MV", "S.M1.1_LV", "S.PL.5a_MV",
+        "S.PL.5b_MV", "SB.1", "SB.10", "SB.11", "SB.12", "SB.13", "SB.14a", "SB.14b", "SB.15a", "SB.15b", "SB.16",
+        "SB.2", "SB.3", "SB.4", "SB.5a", "SB.5b", "SB.6", "SB.7", "SB.8", "SB.9", "V1.1", "V1.2a", "V1.2b", "V1.3a",
+        "V1.3c", "V1.3d", "V1.4a", "V1.4b", "V1.4c", "V2.1", "V2.2a", "V2.2b", "V2.3b", "V2.3c", "V2.3d", "V2.4a",
+        "V2.4b", "V2.4c", "V3.1", "V3.2a", "V3.2b", "V3.3b", "V3.3c", "V3.3d", "V3.4a", "V3.4b", "V3.4c", "V4.1",
+        "V4.2a", "V4.2b", "V4.3b", "V4.3c", "V4.3d", "V4.4a", "V4.4b", "V4.4c", "Y.DF.16_LV", "Y.DF.16_MV",
+        "Y.DF.6_MV", "Y.NW.2b_LV", "Y.NW.2b_MV", "Y.PL.1_LV", "Y.PL.1_MV", "Y.PL.2_LV", "Y.PL.2_MV", "Y.PL.4_MV",
+        "Y.PL.5a_LV", "Y.PL.5a_MV", "Y.PL.5b_LV", "Y.PL.5b_MV", "border_ACUTE", "border_OFFGRID", "cap_mk_ACUTE",
+        "cap_mk_OFFGRID", "comp_ACUTE", "comp_OFFGRID", "comp_dummy_ACUTE", "comp_dummy_OFFGRID", "comp_label_ACUTE",
+        "comp_label_OFFGRID", "contact_ACUTE", "contact_OFFGRID", "dev_wf_mk_ACUTE", "dev_wf_mk_OFFGRID",
+        "diode_mk_ACUTE", "diode_mk_OFFGRID", "dnwell_ACUTE", "dnwell_OFFGRID", "drc_bjt_ACUTE", "drc_bjt_OFFGRID",
+        "dualgate_ACUTE", "dualgate_OFFGRID", "efuse_mk_ACUTE", "efuse_mk_OFFGRID", "esd_ACUTE", "esd_OFFGRID",
+        "esd_mk_ACUTE", "esd_mk_OFFGRID", "fhres_ACUTE", "fhres_OFFGRID", "fusetop_ACUTE", "fusetop_OFFGRID",
+        "fusewindow_d_ACUTE", "fusewindow_d_OFFGRID", "guard_ring_mk_ACUTE", "guard_ring_mk_OFFGRID",
+        "hvpolyrs_ACUTE", "hvpolyrs_OFFGRID", "ind_mk_ACUTE", "ind_mk_OFFGRID", "latchup_mk_ACUTE",
+        "latchup_mk_OFFGRID", "ldmos_xtor_ACUTE", "ldmos_xtor_OFFGRID", "lvpwell_ACUTE", "lvpwell_OFFGRID",
+        "lvs_bjt_ACUTE", "lvs_bjt_OFFGRID", "lvs_drain_ACUTE", "lvs_drain_OFFGRID", "lvs_io_ACUTE", "lvs_io_OFFGRID",
+        "lvs_rf_ACUTE", "lvs_rf_OFFGRID", "lvs_source_ACUTE", "lvs_source_OFFGRID", "mcell_feol_mk_ACUTE",
+        "mcell_feol_mk_OFFGRID", "mdiode_ACUTE", "mdiode_OFFGRID", "metal1_ACUTE", "metal1_OFFGRID",
+        "metal1_blk_ACUTE", "metal1_blk_OFFGRID", "metal1_label_ACUTE", "metal1_label_OFFGRID", "metal1_res_ACUTE",
+        "metal1_res_OFFGRID", "metal1_slot_ACUTE", "metal1_slot_OFFGRID", "metal2_ACUTE", "metal2_OFFGRID",
+        "metal2_blk_ACUTE", "metal2_blk_OFFGRID", "metal2_label_ACUTE", "metal2_label_OFFGRID", "metal2_res_ACUTE",
+        "metal2_res_OFFGRID", "metal2_slot_ACUTE", "metal2_slot_OFFGRID", "metal3_ACUTE", "metal3_OFFGRID",
+        "metal3_blk_ACUTE", "metal3_blk_OFFGRID", "metal3_dummy_ACUTE", "metal3_dummy_OFFGRID", "metal3_label_ACUTE",
+        "metal3_label_OFFGRID", "metal3_res_ACUTE", "metal3_res_OFFGRID", "metal4_ACUTE", "metal4_OFFGRID",
+        "metal4_blk_ACUTE", "metal4_blk_OFFGRID", "metal4_dummy_ACUTE", "metal4_dummy_OFFGRID", "metal4_label_ACUTE",
+        "metal4_label_OFFGRID", "metal4_res_ACUTE", "metal4_res_OFFGRID", "metal5_ACUTE", "metal5_OFFGRID",
+        "metal5_blk_ACUTE", "metal5_blk_OFFGRID", "metal5_dummy_ACUTE", "metal5_dummy_OFFGRID", "metal5_label_ACUTE",
+        "metal5_label_OFFGRID", "metal5_res_ACUTE", "metal5_res_OFFGRID", "mim_l_mk_ACUTE", "mim_l_mk_OFFGRID",
+        "mos_cap_mk_ACUTE", "mos_cap_mk_OFFGRID", "mtpmark_ACUTE", "mtpmark_OFFGRID", "mvpsd_ACUTE", "mvpsd_OFFGRID",
+        "mvsd_ACUTE", "mvsd_OFFGRID", "nat_ACUTE", "nat_OFFGRID", "ndmy_ACUTE", "ndmy_OFFGRID", "neo_ee_mk_ACUTE",
+        "neo_ee_mk_OFFGRID", "nplus_ACUTE", "nplus_OFFGRID", "nwell_ACUTE", "nwell_OFFGRID", "opc_drc_ACUTE",
+        "opc_drc_OFFGRID", "otp_mk_ACUTE", "otp_mk_OFFGRID", "pad_ACUTE", "pad_OFFGRID", "plfuse_ACUTE",
+        "plfuse_OFFGRID", "pmndmy_ACUTE", "pmndmy_OFFGRID", "poly2_ACUTE", "poly2_OFFGRID", "poly2_dummy_ACUTE",
+        "poly2_dummy_OFFGRID", "poly2_label_ACUTE", "poly2_label_OFFGRID", "polyfuse_ACUTE", "polyfuse_OFFGRID",
+        "pplus_ACUTE", "pplus_OFFGRID", "pr_bndry_ACUTE", "pr_bndry_OFFGRID", "probe_mk_ACUTE", "probe_mk_OFFGRID",
+        "res_mk_ACUTE", "res_mk_OFFGRID", "resistor_ACUTE", "resistor_OFFGRID", "sab_ACUTE", "sab_OFFGRID",
+        "schottky_diode_ACUTE", "schottky_diode_OFFGRID", "sramcore_ACUTE", "sramcore_OFFGRID", "ubmeplate_ACUTE",
+        "ubmeplate_OFFGRID", "ubmparray_ACUTE", "ubmparray_OFFGRID", "ubmpperi_ACUTE", "ubmpperi_OFFGRID",
+        "v5_xtor_ACUTE", "v5_xtor_OFFGRID", "via1_ACUTE", "via1_OFFGRID", "via2_ACUTE", "via2_OFFGRID", "via3_ACUTE",
+        "via3_OFFGRID", "via4_ACUTE", "via4_OFFGRID", "well_diode_mk_ACUTE", "well_diode_mk_OFFGRID", "ymtp_mk_ACUTE",
+        "ymtp_mk_OFFGRID", "zener_ACUTE", "zener_OFFGRID"
+      ]
     },
-    "rules_not_in_any_report": [
-      "ANT.16_i_ANT.13",
-      "ANT.16_i_ANT.7",
-      "ANT.16_ii_ANT.13",
-      "ANT.16_ii_ANT.7",
-      "ANT.16_iii_ANT.14_M3_MIMA",
-      "ANT.16_iii_ANT.14_MT_MIM#{ctx.mim_option}",
-      "ANT.16_iii_ANT.15_V2_MIMA",
-      "ANT.16_iii_ANT.15_V5_MIM#{ctx.mim_option}",
-      "DBU",
-      "DCF.1d",
-      "MIM.1",
-      "MIM.10",
-      "MIM.11",
-      "MIM.2",
-      "MIM.3",
-      "MIM.4",
-      "MIM.5",
-      "MIM.6",
-      "MIM.7",
-      "MIM.8a",
-      "MIM.8b",
-      "MIM.9",
-      "MT30.1a",
-      "MT30.1b",
-      "MT30.2",
-      "MT30.3",
-      "MT30.4",
-      "MT30.5",
-      "MT30.6",
-      "MT30.7",
-      "MT30.8"
+    "rules_only_on_a_finding": [
+      "DBU", "DCF.1b", "DCF.1d", "M1.4", "M2.4", "M3.4", "M4.4", "M5.4", "MT.3", "PL.8"
     ],
-    "layers_in_stream": [
-      "0/0",
-      "34/0",
-      "36/0",
-      "42/0",
-      "46/0",
-      "81/0",
-      "152/5"
-    ],
-    "layers_in_stream_without_rules": [],
-    "layers_in_stream_only_enumerated": []
+    "rules_not_run": {
+      "for a 30 kA top metal; variant D has 11 kA": [
+        "MT30.1a", "MT30.1b", "MT30.2", "MT30.3", "MT30.4", "MT30.5", "MT30.6", "MT30.7", "MT30.8"
+      ],
+      "for MIM option A; variant D uses option B": [
+        "ANT.16_iii_ANT.14_M3_MIMA", "ANT.16_iii_ANT.15_V2_MIMA", "MIM.1", "MIM.10", "MIM.11", "MIM.2", "MIM.3",
+        "MIM.4", "MIM.5", "MIM.6", "MIM.7", "MIM.8a", "MIM.8b", "MIM.9"
+      ],
+      "for a sixth metal and its via; variant D has five metals": [
+        "ANT.16_i_ANT.13", "ANT.16_i_ANT.7", "ANT.16_ii_ANT.13", "ANT.16_ii_ANT.7",
+        "ANT.16_iii_ANT.14_MT_MIM#{ctx.mim_option}", "ANT.16_iii_ANT.15_V5_MIM#{ctx.mim_option}"
+      ]
+    },
+    "macros": {
+      "art/corner_swatch/build/gf180_chip_art__corner_swatch.gds": {
+        "sha256": "97fbee598984decf44381ff6899573ad33535efc1076a6d4e02e3e4fa7cf01c9",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "42/0", "46/0", "81/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/deepai/build/gf180_chip_art__deepai_140.gds": {
+        "sha256": "c7e2eae4df895cc405319ffaead24a7966c1fb4f18cd80a379eaa51afd3c262c",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "81/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/deepai/build/gf180_chip_art__deepai_166.gds": {
+        "sha256": "0229a2b8c057c0f732e934c7ef119a8009a30cb3107da7ba069a8c612b88f20b",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "81/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/deepai/build/gf180_chip_art__deepai_200.gds": {
+        "sha256": "422cce9e061044279c5e9a9605a5d5a6491d9e3940b8a275835f4d5a42f33dd6",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "81/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/owl/build/gf180_chip_art__owl_140.gds": {
+        "sha256": "8220abdec595bcf45d66322e4c635ceab4cbc1727840ba1412ceffc02695540f",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/owl/build/gf180_chip_art__owl_166.gds": {
+        "sha256": "da43004e2f55e294c7527643a8d6357df749f4dad4dfbbf94f5e4468a328a37b",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/owl/build/gf180_chip_art__owl_200.gds": {
+        "sha256": "1668263ecc17d1cc7d74d0a020b5cec0a5e52c55158dbc7d01b6b9b799d5009c",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/owl/build/gf180_chip_art__owl_300.gds": {
+        "sha256": "233a0267cd206367b5503ffa38f5dcc9692f0fdba9856b3d6a54c09d047b5610",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/swatch/build/gf180_chip_art__swatch.gds": {
+        "sha256": "5d55b5b26a81dfacfe4725b8827df8a3b1410d706285da7c6bab5170190e833b",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "42/0", "46/0", "81/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/wafer_space/build/gf180_chip_art__wafer_space_140.gds": {
+        "sha256": "15b362f7056296a1cf97faadc483ebc7d70879e252f94adc008631db6e5a9680",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "81/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/wafer_space/build/gf180_chip_art__wafer_space_171.gds": {
+        "sha256": "b6c92c8051e56a73c9614eaf22ae755fa954ad80f8778030b7abe0c17ac284f3",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "81/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/wafer_space/build/gf180_chip_art__wafer_space_200.gds": {
+        "sha256": "ad1cb04704ca86a93b7724b8123e1cc77f111d48709ba882f81ab0c01a201b9c",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "81/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/wafer_space_v2/build/gf180_chip_art__wafer_space_v2_140.gds": {
+        "sha256": "f978f8693ef6497d15242657a54a0c5a67138cb75d0e6261e430567897b83cab",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "81/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/wafer_space_v2/build/gf180_chip_art__wafer_space_v2_171.gds": {
+        "sha256": "78fa86bffd2868f499018f0588a05ac3f98e1efbea523b67ed688343f6863e8e",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "81/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/wafer_space_v2/build/gf180_chip_art__wafer_space_v2_200.gds": {
+        "sha256": "6e81092ee6848d1f85af8b3009ec2d73ca29a7ea2e8155ca503d8cfd6b8b6edc",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "0/0", "34/0", "36/0", "81/0", "152/5"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "gf180mcu.drc": {
+            "rules": 772,
+            "sha256": "2b9c6fc9be04276095689b2cd1fb7b6490b9598281ae8c4fbc9a4070c2984c80",
+            "not_in_every_report": []
+          }
+        }
+      }
+    }
   },
   "sg13cmos5l": {
     "pdk_commit": "e73adb4045731ddec21634146d536380057f6a26",
@@ -127,11 +436,6 @@
       "ihp-sg13cmos5l/libs.tech/klayout/tech/drc/rule_decks/antenna.drc",
       "ihp-sg13cmos5l/libs.tech/klayout/tech/drc/rule_decks/density.drc",
       "ihp-sg13cmos5l/libs.tech/klayout/tech/drc/rule_decks/sg13cmos5l_maximal.drc"
-    ],
-    "macros": [
-      "sg13cmos5l_steps",
-      "sg13cmos5l_owl",
-      "sg13cmos5l_swatch"
     ],
     "deck_sha256": {
       "ihp-sg13cmos5l/libs.tech/klayout/python/sg13cmos5l_pycell_lib/sg13cmos5l_tech_mod.json": "58f1c6506792ed8f6f9a4646cc5cd04ece9e7d93d427293ae9214fe92e3d63d0",
@@ -172,31 +476,228 @@
       "ihp-sg13cmos5l/libs.tech/klayout/tech/drc/rule_decks/sg13cmos5l_maximal.drc": "e793b434ff6a2fc0fd44a3bbad3688ca6019aa89bdb8367632a848d1b6586bf9",
       "ihp-sg13cmos5l/libs.tech/klayout/tech/drc/rule_decks/sg13cmos5l_tech_default.json": "3ff702c5bde8d01d027f30cdc6f5c08c0eff6b3e8fd7e709a6f40dcc73b1ca83"
     },
-    "rules_evaluated": {
-      "ihp-sg13cmos5l.drc": 332,
-      "antenna.drc": 23,
-      "density.drc": 12,
-      "sg13cmos5l_maximal.drc": 271
+    "deck_arguments": [
+      "drc_json_default=ihp-sg13cmos5l/libs.tech/klayout/tech/drc/rule_decks/sg13cmos5l_tech_default.json",
+      "drc_json=ihp-sg13cmos5l/libs.tech/klayout/python/sg13cmos5l_pycell_lib/sg13cmos5l_tech_mod.json",
+      "density_sanity=true", "threads=1", "log=/dev/null", "run_mode=flat"
+    ],
+    "rules": {
+      "ihp-sg13cmos5l.drc": [
+        "AFil.c", "AFil.c1", "AFil.d", "AFil.j", "Act.a", "Act.b", "CMOS5L.FORB.MIM", "CMOS5L.FORB.Metal5",
+        "CMOS5L.FORB.Metal5.filler", "CMOS5L.FORB.TRANS", "CMOS5L.FORB.TopMetal2", "CMOS5L.FORB.TopMetal2.filler",
+        "CMOS5L.FORB.TopVia2", "CMOS5L.FORB.Via4", "CMOS5L.FORB.Vmim", "CMOS5L.FORB.nBuLay", "Cnt.a", "Cnt.b",
+        "Cnt.c", "Cnt.c.SRAM", "Cnt.c.digibnd", "Cnt.d", "Cnt.e", "Cnt.g1", "Cnt.g2", "CntB.b1", "CntB.h1", "GFil.d",
+        "GFil.e", "GFil.i", "Gat.a", "Gat.a1", "Gat.a2", "Gat.b", "Gat.d", "Gat.g", "LBE.a", "LBE.b", "LBE.b1",
+        "LBE.c", "LBE.d", "LBE.h", "LU.b", "M1.a", "M1.b", "M1.e", "M1.f", "M1.g", "M1.i", "M1Fil.a2", "M1Fil.c",
+        "M2.a", "M2.b", "M2.e", "M2.f", "M2.g", "M2.i", "M2Fil.a2", "M2Fil.c", "M3.a", "M3.b", "M3.e", "M3.f", "M3.g",
+        "M3.i", "M3Fil.a2", "M3Fil.c", "M4.a", "M4.b", "M4.e", "M4.f", "M4.g", "M4.i", "M4Fil.a2", "M4Fil.c", "NW.b",
+        "NW.b1", "NW.f1", "NW.f1.digibnd", "PWB.e", "PWB.e1", "PWB.f", "PWB.f1", "Pad.fR_M1", "Pad.fR_M2",
+        "Pad.fR_M3", "Pad.fR_M4", "Pad.fR_TM1", "Pad.i", "Pad.m", "Pas.a", "Pas.b", "Pas.c", "Pin.a", "Pin.b",
+        "Pin.e", "Pin.f_M2", "Pin.f_M3", "Pin.f_M4", "Pin.g", "Seal.b_activ", "Seal.b_metal1", "Seal.b_metal2",
+        "Seal.b_metal3", "Seal.b_metal4", "Seal.b_psd", "Seal.b_topmetal1", "Seal.k", "Seal.m", "Seal.n", "Slt.e1_M1",
+        "Slt.e1_M2", "Slt.e1_M3", "Slt.e1_M4", "Slt.e1_TM1", "TGO.f", "TM1.a", "TM1.b", "TM1Fil.a1", "TM1Fil.c",
+        "TV1.a", "TV1.b", "TV1.c", "TV1.d", "V1.a", "V1.b", "V1.c", "V2.a", "V2.b", "V2.c", "V3.a", "V3.b", "V3.c",
+        "activ_drw_Acute", "activ_drw_Angle45", "activ_drw_Offgrid", "activ_filler_Acute", "activ_filler_Offgrid",
+        "activ_iopc_Acute", "activ_iopc_Offgrid", "activ_mask_Acute", "activ_mask_Offgrid", "activ_nofill_Acute",
+        "activ_noqrc_Acute", "activ_opc_Acute", "activ_opc_Offgrid", "activ_pin_Acute", "antmetal1_drw_Acute",
+        "antmetal1_drw_Offgrid", "cont_drw_Acute", "cont_drw_Angle90", "cont_drw_Offgrid", "cont_opc_Acute",
+        "cont_opc_Offgrid", "forbidden.baspoly", "forbidden.biwind", "forbidden.colwind", "forbidden.deepco",
+        "forbidden.empoly", "forbidden.flash", "forbidden.ldmos", "forbidden.nodrc", "forbidden.pbiwind",
+        "forbidden.pempoly", "forbidden.pemwind", "gatpoly_drw_Acute", "gatpoly_drw_Angle45", "gatpoly_drw_Offgrid",
+        "gatpoly_filler_Acute", "gatpoly_filler_Offgrid", "gatpoly_iopc_Acute", "gatpoly_iopc_Offgrid",
+        "gatpoly_nofill_Acute", "gatpoly_noqrc_Acute", "gatpoly_noqrc_Offgrid", "gatpoly_opc_Acute",
+        "gatpoly_opc_Offgrid", "gatpoly_pin_Acute", "lbe_drw_Acute", "lbe_drw_Offgrid", "metal1_diffprb_Acute",
+        "metal1_diffprb_Offgrid", "metal1_drw_Acute", "metal1_drw_Angle45", "metal1_drw_Offgrid",
+        "metal1_filler_Acute", "metal1_filler_Offgrid", "metal1_iprobe_Acute", "metal1_iprobe_Offgrid",
+        "metal1_mask_Acute", "metal1_mask_Offgrid", "metal1_nofill_Acute", "metal1_noqrc_Acute",
+        "metal1_noqrc_Offgrid", "metal1_opc_Acute", "metal1_opc_Offgrid", "metal1_pin_Acute", "metal1_res_Acute",
+        "metal1_res_Offgrid", "metal1_slit_Acute", "metal1_slit_Offgrid", "metal2_diffprb_Acute",
+        "metal2_diffprb_Offgrid", "metal2_drw_Acute", "metal2_drw_Angle45", "metal2_drw_Offgrid",
+        "metal2_filler_Acute", "metal2_filler_Offgrid", "metal2_iprobe_Acute", "metal2_iprobe_Offgrid",
+        "metal2_mask_Acute", "metal2_mask_Offgrid", "metal2_nofill_Acute", "metal2_noqrc_Acute",
+        "metal2_noqrc_Offgrid", "metal2_opc_Acute", "metal2_opc_Offgrid", "metal2_pin_Acute", "metal2_res_Acute",
+        "metal2_res_Offgrid", "metal2_slit_Acute", "metal2_slit_Offgrid", "metal3_diffprb_Acute",
+        "metal3_diffprb_Offgrid", "metal3_drw_Acute", "metal3_drw_Angle45", "metal3_drw_Offgrid",
+        "metal3_filler_Acute", "metal3_filler_Offgrid", "metal3_iprobe_Acute", "metal3_iprobe_Offgrid",
+        "metal3_mask_Acute", "metal3_mask_Offgrid", "metal3_nofill_Acute", "metal3_noqrc_Acute",
+        "metal3_noqrc_Offgrid", "metal3_opc_Acute", "metal3_opc_Offgrid", "metal3_pin_Acute", "metal3_res_Acute",
+        "metal3_res_Offgrid", "metal3_slit_Acute", "metal3_slit_Offgrid", "metal4_diffprb_Acute",
+        "metal4_diffprb_Offgrid", "metal4_drw_Acute", "metal4_drw_Angle45", "metal4_drw_Offgrid",
+        "metal4_filler_Acute", "metal4_filler_Offgrid", "metal4_iprobe_Acute", "metal4_iprobe_Offgrid",
+        "metal4_mask_Acute", "metal4_mask_Offgrid", "metal4_nofill_Acute", "metal4_noqrc_Acute",
+        "metal4_noqrc_Offgrid", "metal4_opc_Acute", "metal4_opc_Offgrid", "metal4_pin_Acute", "metal4_res_Acute",
+        "metal4_res_Offgrid", "metal4_slit_Acute", "metal4_slit_Offgrid", "nsd_block_Acute", "nsd_block_Offgrid",
+        "nsd_drw_Acute", "nsd_drw_Offgrid", "nwell_drw_Acute", "nwell_drw_Offgrid", "nwell_pin_Acute", "pSD.c1",
+        "passiv_drw_Acute", "passiv_drw_Offgrid", "passiv_pdl_Acute", "passiv_pdl_Offgrid", "passiv_pillar_Acute",
+        "passiv_pillar_Offgrid", "passiv_pin_Acute", "passiv_sbump_Acute", "passiv_sbump_Offgrid",
+        "polyres_drw_Acute", "polyres_drw_Offgrid", "polyres_pin_Acute", "prboundary_drw_Acute",
+        "prboundary_drw_Offgrid", "psd_drw_Acute", "psd_drw_Offgrid", "pwell_block_Acute", "pwell_block_Offgrid",
+        "pwell_drw_Acute", "pwell_drw_Offgrid", "pwell_pin_Acute", "salblock_drw_Acute", "salblock_drw_Offgrid",
+        "substrate_drw_Acute", "substrate_drw_Offgrid", "thickgateox_drw_Acute", "thickgateox_drw_Offgrid",
+        "thinfilmres_drw_Acute", "thinfilmres_drw_Offgrid", "topmetal1_diffprb_Acute", "topmetal1_diffprb_Offgrid",
+        "topmetal1_drw_Acute", "topmetal1_drw_Angle45", "topmetal1_drw_Offgrid", "topmetal1_filler_Acute",
+        "topmetal1_filler_Offgrid", "topmetal1_iprobe_Acute", "topmetal1_iprobe_Offgrid", "topmetal1_mask_Acute",
+        "topmetal1_mask_Offgrid", "topmetal1_nofill_Acute", "topmetal1_noqrc_Acute", "topmetal1_noqrc_Offgrid",
+        "topmetal1_pin_Acute", "topmetal1_res_Acute", "topmetal1_res_Offgrid", "topmetal1_slit_Acute",
+        "topmetal1_slit_Offgrid", "topvia1_drw_Acute", "topvia1_drw_Angle90", "topvia1_drw_Offgrid", "via1_drw_Acute",
+        "via1_drw_Angle90", "via1_drw_Offgrid", "via2_drw_Acute", "via2_drw_Angle90", "via2_drw_Offgrid",
+        "via3_drw_Acute", "via3_drw_Angle90", "via3_drw_Offgrid"
+      ],
+      "antenna.drc": [
+        "Ant.a", "Ant.b_Metal1", "Ant.b_Metal2", "Ant.b_Metal3", "Ant.b_Metal4", "Ant.b_TopMetal1", "Ant.c",
+        "Ant.d_TopVia1", "Ant.d_Via1", "Ant.d_Via2", "Ant.d_Via3", "Ant.e_Metal1", "Ant.e_Metal2", "Ant.e_Metal3",
+        "Ant.e_Metal4", "Ant.e_TopMetal1", "Ant.f_TopVia1", "Ant.f_Via1", "Ant.f_Via2", "Ant.f_Via3", "Ant.g",
+        "Ant.h", "Ant.i"
+      ],
+      "density.drc": [
+        "AFil.g", "GFil.g", "M1.j", "M2.j", "M3.j", "M4.j", "Slt.i_M1", "Slt.i_M2", "Slt.i_M3", "Slt.i_M4",
+        "Slt.i_TM1", "TM1.c"
+      ],
+      "sg13cmos5l_maximal.drc": [
+        "AFil.a", "AFil.a1", "AFil.b", "AFil.i", "Act.c", "Act.d", "Act.e", "Cnt.b1", "Cnt.c.Digi", "Cnt.f", "Cnt.g",
+        "Cnt.h", "Cnt.j", "CntB.a", "CntB.a1", "CntB.b", "CntB.b2", "CntB.c", "CntB.d", "CntB.e", "CntB.f", "CntB.g",
+        "CntB.g1", "CntB.g2", "CntB.h", "CntB.j", "EXTB.a", "EXTB.b", "EXTB.c", "GFil.a", "GFil.b", "GFil.c",
+        "GFil.j", "Gat.a3", "Gat.a4", "Gat.b1", "Gat.c", "Gat.e", "Gat.f", "LBE.b2", "LBE.e.Passiv", "LBE.e.dfPad",
+        "LBE.f", "LU.a", "LU.c", "LU.c1", "LU.d", "LU.d1", "M1.c", "M1.c1", "M1.d", "M1Fil.a1", "M1Fil.b", "M2.c",
+        "M2.c1", "M2.d", "M2Fil.a1", "M2Fil.b", "M3.c", "M3.c1", "M3.d", "M3Fil.a1", "M3Fil.b", "M4.c", "M4.c1",
+        "M4.d", "M4Fil.a1", "M4Fil.b", "NBL.a", "NBLB.a", "NBLB.b", "NBLB.c", "NBLB.d", "NW.a", "NW.c", "NW.c1",
+        "NW.c1.dig", "NW.d", "NW.d1", "NW.d1.dig", "NW.e", "NW.e1", "NW.e1.dig", "NW.f", "NW.f1", "NW.f1.dig",
+        "OffGrid.Activ", "OffGrid.Activ_filler", "OffGrid.Activ_nofill", "OffGrid.Cont", "OffGrid.DigiBnd",
+        "OffGrid.DigiSub", "OffGrid.EXTBlock", "OffGrid.EdgeSeal", "OffGrid.GatPoly", "OffGrid.GatPoly_filler",
+        "OffGrid.GatPoly_nofill", "OffGrid.LBE", "OffGrid.Metal1", "OffGrid.Metal1_filler", "OffGrid.Metal1_nofill",
+        "OffGrid.Metal1_slit", "OffGrid.Metal2", "OffGrid.Metal2_filler", "OffGrid.Metal2_nofill",
+        "OffGrid.Metal2_slit", "OffGrid.Metal3", "OffGrid.Metal3_filler", "OffGrid.Metal3_nofill",
+        "OffGrid.Metal3_slit", "OffGrid.Metal4", "OffGrid.Metal4_filler", "OffGrid.Metal4_nofill",
+        "OffGrid.Metal4_slit", "OffGrid.NWell", "OffGrid.NoMetFiller", "OffGrid.PWell", "OffGrid.PWell_block",
+        "OffGrid.Passiv", "OffGrid.PolyRes", "OffGrid.RES", "OffGrid.Recog_diode", "OffGrid.Recog_esd",
+        "OffGrid.SRAM", "OffGrid.SalBlock", "OffGrid.ThickGateOx", "OffGrid.TopMetal1", "OffGrid.TopMetal1_filler",
+        "OffGrid.TopMetal1_nofill", "OffGrid.TopMetal1_slit", "OffGrid.TopVia1", "OffGrid.Via1", "OffGrid.Via2",
+        "OffGrid.Via3", "OffGrid.dfpad", "OffGrid.dfpad_pillar", "OffGrid.dfpad_sbump", "OffGrid.nBuLay",
+        "OffGrid.nBuLay_block", "OffGrid.nSD", "OffGrid.nSD_block", "OffGrid.pSD", "PWB.a", "PWB.b", "PWB.c",
+        "Pad.a1", "Pad.aR", "Pad.bR", "Pad.d", "Pad.d1R", "Pad.dR", "Pad.jR", "Padc.d", "Rhi.a", "Rhi.b", "Rhi.c",
+        "Rhi.d", "Rhi.e", "Rhi.f", "Rppd.a", "Rppd.b", "Rppd.c", "Rppd.d", "Rppd.e", "Rsil.a", "Rsil.b", "Rsil.c",
+        "Rsil.d", "Rsil.e", "Rsil.f", "Sal.a", "Sal.b", "Sal.c", "Sal.d", "Sal.e", "Sdiod.a", "Sdiod.b", "Sdiod.c",
+        "Seal.a_Activ", "Seal.a_Metal1", "Seal.a_Metal2", "Seal.a_Metal3", "Seal.a_Metal4", "Seal.a_TopMetal1",
+        "Seal.a_pSD", "Seal.c", "Seal.c1.Via1", "Seal.c1.Via2", "Seal.c1.Via3", "Seal.c2", "Seal.d.Cont",
+        "Seal.d.TopVia1", "Seal.d.Via1", "Seal.d.Via2", "Seal.d.Via3", "Seal.e", "Seal.f.Activ", "Seal.f.Metal1",
+        "Seal.f.Metal2", "Seal.f.Metal3", "Seal.f.Metal4", "Seal.f.TopMetal1", "Seal.f.pSD", "Slt.a.M1", "Slt.a.M2",
+        "Slt.a.M3", "Slt.a.M4", "Slt.a.TM1", "Slt.b.M1", "Slt.b.M2", "Slt.b.M3", "Slt.b.M4", "Slt.b.TM1", "Slt.c.M1",
+        "Slt.c.M2", "Slt.c.M3", "Slt.c.M4", "Slt.c.TM1", "Slt.e.M1", "Slt.e.M2", "Slt.e.M3", "Slt.e.M4", "Slt.e.TM1",
+        "Slt.f.M1", "Slt.f.M2", "Slt.f.M3", "Slt.f.M4", "Slt.f.TM1", "Slt.h1", "Slt.h2.M2", "Slt.h2.M3", "Slt.h2.M4",
+        "Slt.h3", "TGO.a", "TGO.b", "TGO.c", "TGO.d", "TGO.e", "TM1Fil.a", "TM1Fil.b", "V1.b1", "V1.c1", "V2.b1",
+        "V2.c1", "V3.b1", "V3.c1", "nSDB.a", "nSDB.b", "nSDB.c", "nSDB.e", "nmosi.b", "nmosi.c", "nmosi.d", "nmosi.f",
+        "nmosi.g", "pSD.a", "pSD.b", "pSD.c", "pSD.d", "pSD.d1", "pSD.e", "pSD.f", "pSD.g", "pSD.i", "pSD.i1",
+        "pSD.j", "pSD.j1", "pSD.k", "pSD.l", "pSD.m", "pSD.n"
+      ]
     },
-    "rules_not_in_any_report": [
-      "DEN.BND.1",
-      "DEN.BND.2",
-      "DEN.BND.3",
-      "Seal.l"
+    "rules_only_on_a_finding": [
+      "AFil.g", "AFil.g1", "AFil.g2", "AFil.g3", "DEN.BND.1", "DEN.BND.2", "DEN.BND.3", "GFil.g", "LBE.i",
+      "M#{met_no}.j", "M#{met_no}.k", "M#{metalfiller_no}Fil.h", "M#{metalfiller_no}Fil.k", "M1.j", "M1.k", "TM1.c",
+      "TM1.d"
     ],
-    "layers_in_stream": [
-      "8/0",
-      "10/0",
-      "10/23",
-      "30/0",
-      "30/23",
-      "50/0",
-      "126/0",
-      "160/0",
-      "189/0"
-    ],
-    "layers_in_stream_without_rules": [],
-    "layers_in_stream_only_enumerated": []
+    "rules_not_run": {
+      "runs only when a seal ring is drawn": [
+        "Seal.l"
+      ]
+    },
+    "macros": {
+      "art/metal_steps/build/sg13cmos5l_steps.gds": {
+        "sha256": "524402bc97ac8399fcf9b7c97d27dccc809dc69ef717a4893788044ef98a5834",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "8/0", "10/0", "30/0", "50/0", "126/0", "160/0", "189/0"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "ihp-sg13cmos5l.drc": {
+            "rules": 332,
+            "sha256": "88b3b0c5882cec737dd7355fc0c58624e182c5eedb2536f263473f5b69929c3a",
+            "not_in_every_report": []
+          },
+          "antenna.drc": {
+            "rules": 23,
+            "sha256": "54bc8c97dc3699d71c6120f4b6422891498ed7a6c5b5090b147ba3cd48a65435",
+            "not_in_every_report": []
+          },
+          "density.drc": {
+            "rules": 12,
+            "sha256": "cba2246646573d256068108040f0753447df75e9d3366aa7328435ed1dd7b98a",
+            "not_in_every_report": []
+          },
+          "sg13cmos5l_maximal.drc": {
+            "rules": 271,
+            "sha256": "afe9946b7880fd8388a9f8f0ce2f5563bed1d6987ff47f70034e30d392ebf929",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/owl/build/sg13cmos5l_owl.gds": {
+        "sha256": "0de5a734c9382cb126ab24a97c604222ea6f5c01c4e0d2416ea6af196c65b7cc",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "10/0", "10/23", "30/0", "30/23", "189/0"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "ihp-sg13cmos5l.drc": {
+            "rules": 332,
+            "sha256": "88b3b0c5882cec737dd7355fc0c58624e182c5eedb2536f263473f5b69929c3a",
+            "not_in_every_report": []
+          },
+          "antenna.drc": {
+            "rules": 23,
+            "sha256": "54bc8c97dc3699d71c6120f4b6422891498ed7a6c5b5090b147ba3cd48a65435",
+            "not_in_every_report": []
+          },
+          "density.drc": {
+            "rules": 12,
+            "sha256": "cba2246646573d256068108040f0753447df75e9d3366aa7328435ed1dd7b98a",
+            "not_in_every_report": []
+          },
+          "sg13cmos5l_maximal.drc": {
+            "rules": 271,
+            "sha256": "afe9946b7880fd8388a9f8f0ce2f5563bed1d6987ff47f70034e30d392ebf929",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/swatch/build/sg13cmos5l_swatch.gds": {
+        "sha256": "772dad6722aa00801ec5b89f20b25192ef1c65a4fe6fd0d8f1a30960cc3df042",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "8/0", "10/0", "30/0", "50/0", "126/0", "160/0", "189/0"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [],
+        "reports": {
+          "ihp-sg13cmos5l.drc": {
+            "rules": 332,
+            "sha256": "88b3b0c5882cec737dd7355fc0c58624e182c5eedb2536f263473f5b69929c3a",
+            "not_in_every_report": []
+          },
+          "antenna.drc": {
+            "rules": 23,
+            "sha256": "54bc8c97dc3699d71c6120f4b6422891498ed7a6c5b5090b147ba3cd48a65435",
+            "not_in_every_report": []
+          },
+          "density.drc": {
+            "rules": 12,
+            "sha256": "cba2246646573d256068108040f0753447df75e9d3366aa7328435ed1dd7b98a",
+            "not_in_every_report": []
+          },
+          "sg13cmos5l_maximal.drc": {
+            "rules": 271,
+            "sha256": "afe9946b7880fd8388a9f8f0ce2f5563bed1d6987ff47f70034e30d392ebf929",
+            "not_in_every_report": []
+          }
+        }
+      }
+    }
   },
   "sg13g2": {
     "pdk_commit": "e73adb4045731ddec21634146d536380057f6a26",
@@ -207,10 +708,6 @@
       "ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks/antenna.drc",
       "ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks/density.drc",
       "ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks/sg13g2_maximal.drc"
-    ],
-    "macros": [
-      "sg13g2_steps",
-      "sg13g2_swatch"
     ],
     "deck_sha256": {
       "ihp-sg13g2/libs.tech/klayout/python/sg13g2_pycell_lib/sg13g2_tech_mod.json": "66351b861f2e1dc3616f7da4622449329fc0fb847acf1d13b51e2d2cff9ca994",
@@ -258,34 +755,240 @@
       "ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks/sg13g2_maximal.drc": "1096699369f122a1ec04a6c59233c287134411c1aa081ddff5d668375b42a56d",
       "ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks/sg13g2_tech_default.json": "07930b016cdffe14c2cb82b47fbec193643347607db6d44aa1abfdece056cd2f"
     },
-    "rules_evaluated": {
-      "ihp-sg13g2.drc": 560,
-      "antenna.drc": 31,
-      "density.drc": 16,
-      "sg13g2_maximal.drc": 272
+    "deck_arguments": [
+      "drc_json_default=ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks/sg13g2_tech_default.json",
+      "drc_json=ihp-sg13g2/libs.tech/klayout/python/sg13g2_pycell_lib/sg13g2_tech_mod.json", "density_sanity=true",
+      "threads=1", "log=/dev/null", "run_mode=flat"
+    ],
+    "rules": {
+      "ihp-sg13g2.drc": [
+        "AFil.c", "AFil.c1", "AFil.d", "AFil.e", "AFil.j", "Act.a", "Act.b", "Cnt.a", "Cnt.b", "Cnt.c", "Cnt.c.SRAM",
+        "Cnt.c.digibnd", "Cnt.d", "Cnt.e", "Cnt.g1", "Cnt.g2", "CntB.a", "CntB.a1", "CntB.b1", "CntB.h1", "GFil.d",
+        "GFil.e", "GFil.i", "Gat.a", "Gat.a1", "Gat.a2", "Gat.b", "Gat.d", "Gat.g", "LBE.a", "LBE.b", "LBE.b1",
+        "LBE.c", "LBE.d", "LBE.h", "LU.b", "M1.a", "M1.b", "M1.e", "M1.f", "M1.g", "M1.i", "M1Fil.a2", "M1Fil.c",
+        "M2.a", "M2.b", "M2.e", "M2.f", "M2.g", "M2.i", "M2Fil.a2", "M2Fil.c", "M3.a", "M3.b", "M3.e", "M3.f", "M3.g",
+        "M3.i", "M3Fil.a2", "M3Fil.c", "M4.a", "M4.b", "M4.e", "M4.f", "M4.g", "M4.i", "M4Fil.a2", "M4Fil.c", "M5.a",
+        "M5.b", "M5.e", "M5.f", "M5.g", "M5.i", "M5Fil.a2", "M5Fil.c", "MIM.c", "MIM.d", "NBL.b", "NBL.c", "NBL.d",
+        "NBL.e", "NBL.f", "NW.b", "NW.b1", "NW.f1", "NW.f1.digibnd", "PWB.e", "PWB.e1", "PWB.f", "PWB.f1",
+        "Pad.fR_M1", "Pad.fR_M2", "Pad.fR_M3", "Pad.fR_M4", "Pad.fR_M5", "Pad.fR_TM1", "Pad.fR_TM2", "Pad.i", "Pad.m",
+        "Padb.a", "Padb.b", "Padb.c", "Padb.d", "Padb.f", "Padc.a", "Padc.b", "Padc.c", "Padc.f", "Pas.a", "Pas.b",
+        "Pas.c", "Pin.a", "Pin.b", "Pin.e", "Pin.f_M2", "Pin.f_M3", "Pin.f_M4", "Pin.f_M5", "Pin.g", "Pin.h",
+        "Sdiod.b", "Sdiod.c", "Sdiod.d", "Sdiod.e", "Seal.b_activ", "Seal.b_metal1", "Seal.b_metal2", "Seal.b_metal3",
+        "Seal.b_metal4", "Seal.b_metal5", "Seal.b_psd", "Seal.b_topmetal1", "Seal.b_topmetal2", "Seal.k", "Seal.m",
+        "Seal.n", "Slt.e1_M1", "Slt.e1_M2", "Slt.e1_M3", "Slt.e1_M4", "Slt.e1_M5", "Slt.e1_TM1", "Slt.e1_TM2",
+        "TGO.f", "TM1.a", "TM1.b", "TM1Fil.a1", "TM1Fil.c", "TM2.a", "TM2.b", "TM2.bR", "TM2Fil.a1", "TM2Fil.c",
+        "TV1.a", "TV1.b", "TV1.c", "TV1.d", "TV2.a", "TV2.b", "TV2.c", "TV2.d", "V1.a", "V1.b", "V1.c", "V2.a",
+        "V2.b", "V2.c", "V3.a", "V3.b", "V3.c", "V4.a", "V4.b", "V4.c", "activ_drw_Acute", "activ_drw_Angle45",
+        "activ_drw_Offgrid", "activ_filler_Acute", "activ_filler_Offgrid", "activ_iopc_Acute", "activ_iopc_Offgrid",
+        "activ_mask_Acute", "activ_mask_Offgrid", "activ_nofill_Acute", "activ_noqrc_Acute", "activ_opc_Acute",
+        "activ_opc_Offgrid", "activ_pin_Acute", "alcustop_drw_Acute", "alcustop_drw_Offgrid", "antmetal1_drw_Acute",
+        "antmetal1_drw_Offgrid", "backmetal1_diffprb_Acute", "backmetal1_diffprb_Offgrid", "backmetal1_drw_Acute",
+        "backmetal1_drw_Offgrid", "backmetal1_filler_Acute", "backmetal1_filler_Offgrid", "backmetal1_iprobe_Acute",
+        "backmetal1_iprobe_Offgrid", "backmetal1_mask_Acute", "backmetal1_mask_Offgrid", "backmetal1_nofill_Acute",
+        "backmetal1_noqrc_Acute", "backmetal1_noqrc_Offgrid", "backmetal1_opc_Acute", "backmetal1_opc_Offgrid",
+        "backmetal1_pin_Acute", "backmetal1_res_Acute", "backmetal1_res_Offgrid", "backmetal1_slit_Acute",
+        "backmetal1_slit_Offgrid", "backpassiv_drw_Acute", "backpassiv_drw_Offgrid", "baspoly_drw_Acute",
+        "baspoly_drw_Offgrid", "baspoly_pin_Acute", "biwind_drw_Acute", "biwind_drw_Offgrid", "biwind_opc_Acute",
+        "biwind_opc_Offgrid", "colopen_drw_Acute", "colopen_drw_Offgrid", "colwind_drw_Acute", "colwind_drw_Offgrid",
+        "cont_drw_Acute", "cont_drw_Angle90", "cont_drw_Offgrid", "cont_opc_Acute", "cont_opc_Offgrid",
+        "ctrgat_drw_Acute", "ctrgat_drw_Offgrid", "deepco_drw_Acute", "deepco_drw_Offgrid", "deepvia_drw_Acute",
+        "deepvia_drw_Offgrid", "empoly_drw_Acute", "empoly_drw_Offgrid", "emwihv_drw_Acute", "emwihv_drw_Offgrid",
+        "emwind_drw_Acute", "emwind_drw_Offgrid", "emwind_opc_Acute", "emwind_opc_Offgrid", "exchange0_drw_Acute",
+        "exchange0_drw_Offgrid", "exchange0_pin_Acute", "exchange1_drw_Acute", "exchange1_drw_Offgrid",
+        "exchange1_pin_Acute", "exchange2_drw_Acute", "exchange2_drw_Offgrid", "exchange2_pin_Acute",
+        "exchange3_drw_Acute", "exchange3_drw_Offgrid", "exchange3_pin_Acute", "exchange4_drw_Acute",
+        "exchange4_drw_Offgrid", "exchange4_pin_Acute", "extblock_drw_Acute", "extblock_drw_Offgrid", "fbe_drw_Acute",
+        "fbe_drw_Offgrid", "fgetch_drw_Acute", "fgetch_drw_Offgrid", "fgimp_drw_Acute", "fgimp_drw_Offgrid",
+        "flm_drw_Acute", "flm_drw_Offgrid", "forbidden.baspoly", "forbidden.biwind", "forbidden.colwind",
+        "forbidden.deepco", "forbidden.empoly", "forbidden.flash", "forbidden.ldmos", "forbidden.nodrc",
+        "forbidden.pbiwind", "forbidden.pempoly", "forbidden.pemwind", "gatpoly_drw_Acute", "gatpoly_drw_Angle45",
+        "gatpoly_drw_Offgrid", "gatpoly_filler_Acute", "gatpoly_filler_Offgrid", "gatpoly_iopc_Acute",
+        "gatpoly_iopc_Offgrid", "gatpoly_nofill_Acute", "gatpoly_noqrc_Acute", "gatpoly_noqrc_Offgrid",
+        "gatpoly_opc_Acute", "gatpoly_opc_Offgrid", "gatpoly_pin_Acute", "graphgate_drw_Acute",
+        "graphgate_drw_Offgrid", "hafniumox_drw_Acute", "hafniumox_drw_Offgrid", "ic_drw_Acute", "ic_drw_Offgrid",
+        "inldpwl_drw_Acute", "inldpwl_drw_Offgrid", "isonwell_drw_Acute", "isonwell_drw_Offgrid", "lbe_drw_Acute",
+        "lbe_drw_Offgrid", "ldmos_drw_Acute", "ldmos_drw_Offgrid", "mempad_drw_Acute", "mempad_drw_Offgrid",
+        "memvia_drw_Acute", "memvia_drw_Offgrid", "metal1_diffprb_Acute", "metal1_diffprb_Offgrid",
+        "metal1_drw_Acute", "metal1_drw_Angle45", "metal1_drw_Offgrid", "metal1_filler_Acute",
+        "metal1_filler_Offgrid", "metal1_iprobe_Acute", "metal1_iprobe_Offgrid", "metal1_mask_Acute",
+        "metal1_mask_Offgrid", "metal1_nofill_Acute", "metal1_noqrc_Acute", "metal1_noqrc_Offgrid",
+        "metal1_opc_Acute", "metal1_opc_Offgrid", "metal1_pin_Acute", "metal1_res_Acute", "metal1_res_Offgrid",
+        "metal1_slit_Acute", "metal1_slit_Offgrid", "metal2_diffprb_Acute", "metal2_diffprb_Offgrid",
+        "metal2_drw_Acute", "metal2_drw_Angle45", "metal2_drw_Offgrid", "metal2_filler_Acute",
+        "metal2_filler_Offgrid", "metal2_iprobe_Acute", "metal2_iprobe_Offgrid", "metal2_mask_Acute",
+        "metal2_mask_Offgrid", "metal2_nofill_Acute", "metal2_noqrc_Acute", "metal2_noqrc_Offgrid",
+        "metal2_opc_Acute", "metal2_opc_Offgrid", "metal2_pin_Acute", "metal2_res_Acute", "metal2_res_Offgrid",
+        "metal2_slit_Acute", "metal2_slit_Offgrid", "metal3_diffprb_Acute", "metal3_diffprb_Offgrid",
+        "metal3_drw_Acute", "metal3_drw_Angle45", "metal3_drw_Offgrid", "metal3_filler_Acute",
+        "metal3_filler_Offgrid", "metal3_iprobe_Acute", "metal3_iprobe_Offgrid", "metal3_mask_Acute",
+        "metal3_mask_Offgrid", "metal3_nofill_Acute", "metal3_noqrc_Acute", "metal3_noqrc_Offgrid",
+        "metal3_opc_Acute", "metal3_opc_Offgrid", "metal3_pin_Acute", "metal3_res_Acute", "metal3_res_Offgrid",
+        "metal3_slit_Acute", "metal3_slit_Offgrid", "metal4_diffprb_Acute", "metal4_diffprb_Offgrid",
+        "metal4_drw_Acute", "metal4_drw_Angle45", "metal4_drw_Offgrid", "metal4_filler_Acute",
+        "metal4_filler_Offgrid", "metal4_iprobe_Acute", "metal4_iprobe_Offgrid", "metal4_mask_Acute",
+        "metal4_mask_Offgrid", "metal4_nofill_Acute", "metal4_noqrc_Acute", "metal4_noqrc_Offgrid",
+        "metal4_opc_Acute", "metal4_opc_Offgrid", "metal4_pin_Acute", "metal4_res_Acute", "metal4_res_Offgrid",
+        "metal4_slit_Acute", "metal4_slit_Offgrid", "metal5_diffprb_Acute", "metal5_diffprb_Offgrid",
+        "metal5_drw_Acute", "metal5_drw_Angle45", "metal5_drw_Offgrid", "metal5_filler_Acute",
+        "metal5_filler_Offgrid", "metal5_iprobe_Acute", "metal5_iprobe_Offgrid", "metal5_mask_Acute",
+        "metal5_mask_Offgrid", "metal5_nofill_Acute", "metal5_noqrc_Acute", "metal5_noqrc_Offgrid",
+        "metal5_opc_Acute", "metal5_opc_Offgrid", "metal5_pin_Acute", "metal5_res_Acute", "metal5_res_Offgrid",
+        "metal5_slit_Acute", "metal5_slit_Offgrid", "mim_drw_Acute", "mim_drw_Offgrid", "nbulay_block_Acute",
+        "nbulay_block_Offgrid", "nbulay_drw_Acute", "nbulay_drw_Offgrid", "nbulay_pin_Acute", "nbulaycut_drw_Acute",
+        "nbulaycut_drw_Offgrid", "next_drw_Acute", "next_drw_Offgrid", "nexthv_drw_Acute", "nexthv_drw_Offgrid",
+        "nldb_drw_Acute", "nldb_drw_Offgrid", "nldd_drw_Acute", "nldd_drw_Offgrid", "npn13G2.bR", "npn13G2L.cR",
+        "npn13G2V.cR", "nsd_block_Acute", "nsd_block_Offgrid", "nsd_drw_Acute", "nsd_drw_Offgrid", "nwell_drw_Acute",
+        "nwell_drw_Offgrid", "nwell_pin_Acute", "pSD.c1", "passiv_drw_Acute", "passiv_drw_Offgrid",
+        "passiv_pdl_Acute", "passiv_pdl_Offgrid", "passiv_pillar_Acute", "passiv_pillar_Offgrid", "passiv_pin_Acute",
+        "passiv_sbump_Acute", "passiv_sbump_Offgrid", "pbiwind_drw_Acute", "pbiwind_drw_Offgrid", "pempoly_drw_Acute",
+        "pempoly_drw_Offgrid", "pemwind_drw_Acute", "pemwind_drw_Offgrid", "pext_drw_Acute", "pext_drw_Offgrid",
+        "pexthv_drw_Acute", "pexthv_drw_Offgrid", "pldb_drw_Acute", "pldb_drw_Offgrid", "pldd_drw_Acute",
+        "pldd_drw_Offgrid", "polyres_drw_Acute", "polyres_drw_Offgrid", "polyres_pin_Acute", "prboundary_drw_Acute",
+        "prboundary_drw_Offgrid", "psd_drw_Acute", "psd_drw_Offgrid", "pwell_block_Acute", "pwell_block_Offgrid",
+        "pwell_drw_Acute", "pwell_drw_Offgrid", "pwell_pin_Acute", "rfmem_drw_Acute", "rfmem_drw_Offgrid",
+        "salblock_drw_Acute", "salblock_drw_Offgrid", "sensor_drw_Acute", "sensor_drw_Offgrid", "snsarms_drw_Acute",
+        "snsarms_drw_Offgrid", "snsbotvia_drw_Acute", "snsbotvia_drw_Offgrid", "snscmosvia_drw_Acute",
+        "snscmosvia_drw_Offgrid", "snsring_drw_Acute", "snsring_drw_Offgrid", "snstopvia_drw_Acute",
+        "snstopvia_drw_Offgrid", "substrate_drw_Acute", "substrate_drw_Offgrid", "thickgateox_drw_Acute",
+        "thickgateox_drw_Offgrid", "thinfilmres_drw_Acute", "thinfilmres_drw_Offgrid", "topmetal1_diffprb_Acute",
+        "topmetal1_diffprb_Offgrid", "topmetal1_drw_Acute", "topmetal1_drw_Angle45", "topmetal1_drw_Offgrid",
+        "topmetal1_filler_Acute", "topmetal1_filler_Offgrid", "topmetal1_iprobe_Acute", "topmetal1_iprobe_Offgrid",
+        "topmetal1_mask_Acute", "topmetal1_mask_Offgrid", "topmetal1_nofill_Acute", "topmetal1_noqrc_Acute",
+        "topmetal1_noqrc_Offgrid", "topmetal1_pin_Acute", "topmetal1_res_Acute", "topmetal1_res_Offgrid",
+        "topmetal1_slit_Acute", "topmetal1_slit_Offgrid", "topmetal2_diffprb_Acute", "topmetal2_diffprb_Offgrid",
+        "topmetal2_drw_Acute", "topmetal2_drw_Angle45", "topmetal2_drw_Offgrid", "topmetal2_filler_Acute",
+        "topmetal2_filler_Offgrid", "topmetal2_iprobe_Acute", "topmetal2_iprobe_Offgrid", "topmetal2_mask_Acute",
+        "topmetal2_mask_Offgrid", "topmetal2_nofill_Acute", "topmetal2_noqrc_Acute", "topmetal2_noqrc_Offgrid",
+        "topmetal2_pin_Acute", "topmetal2_res_Acute", "topmetal2_res_Offgrid", "topmetal2_slit_Acute",
+        "topmetal2_slit_Offgrid", "topvia1_drw_Acute", "topvia1_drw_Angle90", "topvia1_drw_Offgrid",
+        "topvia2_drw_Acute", "topvia2_drw_Angle90", "topvia2_drw_Offgrid", "via1_drw_Acute", "via1_drw_Angle90",
+        "via1_drw_Offgrid", "via2_drw_Acute", "via2_drw_Angle90", "via2_drw_Offgrid", "via3_drw_Acute",
+        "via3_drw_Angle90", "via3_drw_Offgrid", "via4_drw_Acute", "via4_drw_Angle90", "via4_drw_Offgrid",
+        "vmim_drw_Acute", "vmim_drw_Angle90", "vmim_drw_Offgrid"
+      ],
+      "antenna.drc": [
+        "Ant.a", "Ant.b_Metal1", "Ant.b_Metal2", "Ant.b_Metal3", "Ant.b_Metal4", "Ant.b_Metal5", "Ant.b_TopMetal1",
+        "Ant.b_TopMetal2", "Ant.c", "Ant.d_TopVia1", "Ant.d_TopVia2", "Ant.d_Via1", "Ant.d_Via2", "Ant.d_Via3",
+        "Ant.d_Via4", "Ant.e_Metal1", "Ant.e_Metal2", "Ant.e_Metal3", "Ant.e_Metal4", "Ant.e_Metal5",
+        "Ant.e_TopMetal1", "Ant.e_TopMetal2", "Ant.f_TopVia1", "Ant.f_TopVia2", "Ant.f_Via1", "Ant.f_Via2",
+        "Ant.f_Via3", "Ant.f_Via4", "Ant.g", "Ant.h", "Ant.i"
+      ],
+      "density.drc": [
+        "AFil.g", "GFil.g", "M1.j", "M2.j", "M3.j", "M4.j", "M5.j", "Slt.i_M1", "Slt.i_M2", "Slt.i_M3", "Slt.i_M4",
+        "Slt.i_M5", "Slt.i_TM1", "Slt.i_TM2", "TM1.c", "TM2.c"
+      ],
+      "sg13g2_maximal.drc": [
+        "AFil.a", "AFil.a1", "AFil.b", "AFil.i", "Act.c", "Act.d", "Act.e", "Cnt.b1", "Cnt.f", "Cnt.g", "Cnt.h",
+        "Cnt.j", "CntB.a", "CntB.a1", "CntB.b", "CntB.b2", "CntB.c", "CntB.d", "CntB.e", "CntB.f", "CntB.g",
+        "CntB.g1", "CntB.g2", "CntB.h", "CntB.j", "EXTB.a", "EXTB.b", "EXTB.c", "GFil.a", "GFil.b", "GFil.c",
+        "GFil.f", "GFil.j", "Gat.a3", "Gat.a4", "Gat.b1", "Gat.c", "Gat.e", "Gat.f", "LBE.b2", "LBE.e.Passiv",
+        "LBE.e.dfPad", "LBE.f", "LU.a", "LU.c", "LU.c1", "LU.d", "LU.d1", "M1.c", "M1.c1", "M1.d", "M1Fil.a1",
+        "M1Fil.b", "M1Fil.d", "M2.c", "M2.c1", "M2.d", "M2Fil.a1", "M2Fil.b", "M2Fil.d", "M3.c", "M3.c1", "M3.d",
+        "M3Fil.a1", "M3Fil.b", "M3Fil.d", "M4.c", "M4.c1", "M4.d", "M4Fil.a1", "M4Fil.b", "M4Fil.d", "M5.c", "M5.c1",
+        "M5.d", "M5Fil.a1", "M5Fil.b", "M5Fil.d", "MIM.a", "MIM.b", "MIM.e", "MIM.f", "MIM.g", "MIM.h", "NBL.a",
+        "NBLB.a", "NBLB.b", "NBLB.c", "NBLB.d", "NW.a", "NW.c", "NW.c1", "NW.c1.dig", "NW.d", "NW.d1", "NW.d1.dig",
+        "NW.e", "NW.e1", "NW.e1.dig", "NW.f", "PWB.a", "PWB.b", "PWB.c", "Pad.a1", "Pad.aR", "Pad.bR", "Pad.d",
+        "Pad.d1R", "Pad.dR", "Pad.gR", "Pad.jR", "Pad.kR", "Padc.d", "Rhi.a", "Rhi.b", "Rhi.c", "Rhi.d", "Rhi.e",
+        "Rhi.f", "Rppd.a", "Rppd.b", "Rppd.c", "Rppd.d", "Rppd.e", "Rsil.a", "Rsil.b", "Rsil.c", "Rsil.d", "Rsil.e",
+        "Rsil.f", "Sal.a", "Sal.b", "Sal.c", "Sal.d", "Sal.e", "Sdiod.a", "Seal.a_Activ", "Seal.a_Metal1",
+        "Seal.a_Metal2", "Seal.a_Metal3", "Seal.a_Metal4", "Seal.a_Metal5", "Seal.a_TopMetal1", "Seal.a_TopMetal2",
+        "Seal.a_pSD", "Seal.c", "Seal.c1.Via1", "Seal.c1.Via2", "Seal.c1.Via3", "Seal.c1.Via4", "Seal.c2", "Seal.c3",
+        "Seal.d.Cont", "Seal.d.TopVia1", "Seal.d.TopVia2", "Seal.d.Via1", "Seal.d.Via2", "Seal.d.Via3", "Seal.d.Via4",
+        "Seal.e", "Seal.f.Activ", "Seal.f.Metal1", "Seal.f.Metal2", "Seal.f.Metal3", "Seal.f.Metal4", "Seal.f.Metal5",
+        "Seal.f.TopMetal1", "Seal.f.TopMetal2", "Seal.f.pSD", "Slt.a.M1", "Slt.a.M2", "Slt.a.M3", "Slt.a.M4",
+        "Slt.a.M5", "Slt.a.TM1", "Slt.a.TM2", "Slt.b.M1", "Slt.b.M2", "Slt.b.M3", "Slt.b.M4", "Slt.b.M5", "Slt.b.TM1",
+        "Slt.b.TM2", "Slt.c.M1", "Slt.c.M2", "Slt.c.M3", "Slt.c.M4", "Slt.c.M5", "Slt.c.TM1", "Slt.c.TM2", "Slt.e.M1",
+        "Slt.e.M2", "Slt.e.M3", "Slt.e.M4", "Slt.e.M5", "Slt.e.TM1", "Slt.e.TM2", "Slt.f.M1", "Slt.f.M2", "Slt.f.M3",
+        "Slt.f.M4", "Slt.f.M5", "Slt.f.TM1", "Slt.f.TM2", "Slt.g.M5", "Slt.g.TM1", "Slt.h1", "Slt.h2.M2", "Slt.h2.M3",
+        "Slt.h2.M4", "Slt.h2.M5", "Slt.h3", "Slt.h4", "TGO.a", "TGO.b", "TGO.c", "TGO.d", "TGO.e", "TM1Fil.a",
+        "TM1Fil.b", "TM1Fil.d", "TM2Fil.a", "TM2Fil.b", "TM2Fil.d", "V1.b1", "V1.c1", "V2.b1", "V2.c1", "V3.b1",
+        "V3.c1", "V4.b1", "V4.c1", "nSDB.a", "nSDB.b", "nSDB.c", "nSDB.e", "nmosi.b", "nmosi.c", "nmosi.d", "nmosi.f",
+        "nmosi.g", "npn13G2.a", "npn13G2L.a", "npn13G2L.b", "npn13G2V.a", "npn13G2V.b", "npnG2.b", "npnG2.c",
+        "npnG2.d.NWell", "npnG2.d.N_Activ", "npnG2.d.PWell_block", "npnG2.d.nBuLay", "npnG2.d.nSD_block", "npnG2.d1",
+        "npnG2.d2", "npnG2.e", "pSD.a", "pSD.b", "pSD.c", "pSD.d", "pSD.d1", "pSD.e", "pSD.f", "pSD.g", "pSD.i",
+        "pSD.i1", "pSD.j", "pSD.j1", "pSD.k", "pSD.l", "pSD.m", "pSD.n"
+      ]
     },
-    "rules_not_in_any_report": [
-      "DEN.BND.1",
-      "DEN.BND.2",
-      "DEN.BND.3",
-      "MIM.gR",
-      "Seal.l"
+    "rules_only_on_a_finding": [
+      "AFil.g", "AFil.g1", "AFil.g2", "AFil.g3", "DEN.BND.1", "DEN.BND.2", "DEN.BND.3", "GFil.g", "LBE.i",
+      "M#{met_no}.j", "M#{met_no}.k", "M#{metalfiller_no}Fil.h", "M#{metalfiller_no}Fil.k", "M1.j", "M1.k", "MIM.gR",
+      "TM1.c", "TM1.d", "TM2.c", "TM2.d"
     ],
-    "layers_in_stream": [
-      "8/0",
-      "10/0",
-      "30/0",
-      "50/0",
-      "67/0",
-      "126/0",
-      "134/0",
-      "160/0",
-      "189/0"
-    ],
-    "layers_in_stream_without_rules": [],
-    "layers_in_stream_only_enumerated": [
-      "160/0"
-    ]
+    "rules_not_run": {
+      "runs only when a seal ring is drawn": [
+        "Seal.l"
+      ]
+    },
+    "macros": {
+      "art/metal_steps/build/sg13g2_steps.gds": {
+        "sha256": "fa9784639733fa23295a9298e66a7aaa9be3df5cf85e2a2c0181cbc648a1576b",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "8/0", "10/0", "30/0", "50/0", "67/0", "126/0", "134/0", "160/0", "189/0"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [
+          "160/0"
+        ],
+        "reports": {
+          "ihp-sg13g2.drc": {
+            "rules": 560,
+            "sha256": "6d2fa54f6cf0b89c744f10e82e39e24f8f8a8f95a0d408533a179acfc5142dd6",
+            "not_in_every_report": []
+          },
+          "antenna.drc": {
+            "rules": 31,
+            "sha256": "0f366ca19b31e50135cc2bef027b714335b29bfcaf95178864b58ffd41af07c9",
+            "not_in_every_report": []
+          },
+          "density.drc": {
+            "rules": 16,
+            "sha256": "7b971e23beece08b0381a27559e3bdfa8a6a4800402d07dcaab8562d85899ce8",
+            "not_in_every_report": []
+          },
+          "sg13g2_maximal.drc": {
+            "rules": 272,
+            "sha256": "1a857cc79f448d6571b2882e1f896ebab045c0d9fba30cbea8d18545465ea5a1",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/swatch/build/sg13g2_swatch.gds": {
+        "sha256": "f75e4ba862c59006d49a619e0b13ddfc2770847faf86b45c8910ec1529a6042c",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "8/0", "10/0", "30/0", "50/0", "67/0", "126/0", "134/0", "160/0", "189/0"
+        ],
+        "layers_without_rules": [],
+        "layers_only_enumerated": [
+          "160/0"
+        ],
+        "reports": {
+          "ihp-sg13g2.drc": {
+            "rules": 560,
+            "sha256": "6d2fa54f6cf0b89c744f10e82e39e24f8f8a8f95a0d408533a179acfc5142dd6",
+            "not_in_every_report": []
+          },
+          "antenna.drc": {
+            "rules": 31,
+            "sha256": "0f366ca19b31e50135cc2bef027b714335b29bfcaf95178864b58ffd41af07c9",
+            "not_in_every_report": []
+          },
+          "density.drc": {
+            "rules": 16,
+            "sha256": "7b971e23beece08b0381a27559e3bdfa8a6a4800402d07dcaab8562d85899ce8",
+            "not_in_every_report": []
+          },
+          "sg13g2_maximal.drc": {
+            "rules": 272,
+            "sha256": "1a857cc79f448d6571b2882e1f896ebab045c0d9fba30cbea8d18545465ea5a1",
+            "not_in_every_report": []
+          }
+        }
+      }
+    }
   },
   "sky130A": {
     "pdk_commit": "86b7362dacd931bf1fd957c84501bfbe7955fa7c",
@@ -293,65 +996,96 @@
     "deck": "mpw_precheck/checks/tech-files/sky130A_mr.drc",
     "variant": "A",
     "switches": [
-      "feol=true",
-      "beol=true",
-      "offgrid=true",
-      "floating_met=false",
-      "seal=false",
-      "sram_exclude=false"
-    ],
-    "macros": [
-      "sky130A_steps",
-      "sky130A_swatch"
+      "feol=true", "beol=true", "offgrid=true", "floating_met=false", "seal=false", "sram_exclude=false"
     ],
     "deck_sha256": {
       "mpw_precheck/checks/tech-files/sky130A_mr.drc": "caf4a6b08cb12f78d6bb2d120737424c786b3bae8d6489234b9b269e91107bfc"
     },
-    "rules_evaluated": {
-      "sky130A_mr.drc": 244
+    "deck_arguments": [
+      "feol=true", "beol=true", "offgrid=true", "floating_met=false", "seal=false", "sram_exclude=false",
+      "run_mode=flat"
+    ],
+    "rules": {
+      "sky130A_mr.drc": [
+        "791_m1.4", "MR_li.WID.4", "MR_licon.SP.1", "MR_lvtn.OVL.2", "MR_rdl.CON.1", "MR_thkox.CON.1",
+        "MR_tunm.CON.1", "areaid_re_OFFGRID", "cap2m.1", "cap2m.11", "cap2m.2a", "cap2m.2b", "cap2m.2b_a", "cap2m.3",
+        "cap2m.3_a", "cap2m.4", "cap2m.5", "capm.1", "capm.11", "capm.2a", "capm.2b", "capm.2b_a", "capm.3", "capm.4",
+        "capm.5", "ct.1", "ct.1_a", "ct.1_b", "ct.2", "ct.4", "ct_OFFGRID", "ct_angle", "diff_OFFGRID", "diff_angle",
+        "difftap.1", "difftap.1_a", "difftap.1_b", "difftap.1_c", "difftap.2", "difftap.3", "dnwell.1", "dnwell.2",
+        "dnwell_OFFGRID", "dnwell_angle", "hvi.1", "hvi.2a", "hvi_OFFGRID", "hvi_angle", "hvntm.1", "hvntm.2",
+        "hvntm_OFFGRID", "hvntm_angle", "hvtp.1", "hvtp.2", "hvtp_OFFGRID", "hvtp_angle", "hvtr.1", "hvtr.2",
+        "hvtr.2_a", "hvtr_OFFGRID", "hvtr_angle", "ldntm.1", "ldntm.2", "li.1", "li.3", "li.5", "li.6", "li.7",
+        "li.8", "li_OFFGRID", "li_angle", "licon.1", "licon.13", "licon.13_a", "licon.17", "licon.1_c", "licon.6",
+        "licon_OFFGRID", "licon_angle", "lvtn.1a", "lvtn.2", "lvtn_OFFGRID", "lvtn_angle", "m1.1", "m1.2", "m1.3ab",
+        "m1.4", "m1.4a", "m1.4a_a", "m1.5", "m1.6", "m1.7", "m1_OFFGRID", "m1_angle", "m2.1", "m2.2", "m2.3ab",
+        "m2.4", "m2.4_a", "m2.4_b", "m2.5", "m2.6", "m2.7", "m2_OFFGRID", "m2_angle", "m3.1", "m3.2", "m3.3cd",
+        "m3.4", "m3.4_a", "m3.6", "m3.7", "m3_OFFGRID", "m3_angle", "m4.1", "m4.2", "m4.3", "m4.3_a", "m4.4a",
+        "m4.5ab", "m4.7", "m4_OFFGRID", "m4_angle", "m5.1", "m5.2", "m5.3", "m5.3_a", "m5.4", "m5.7", "m5_OFFGRID",
+        "m5_angle", "mf_OFFGRID", "mf_angle", "moduleCut.1", "ncm.1", "ncm.2a", "ncm_OFFGRID", "ncm_angle", "npc.1",
+        "npc.2", "npc_OFFGRID", "npc_angle", "nsdm.1", "nsdm.2", "nsdm.3", "nsdm.4", "nsdm.5", "nsdm.6", "nsdm.6a",
+        "nsdm_OFFGRID", "nsdm_angle", "nsdm_psdm_overlap", "nsm.1", "nsm.2", "nsm_OFFGRID", "nsm_angle", "nwell.1",
+        "nwell.2a", "nwell.6", "nwell.9", "nwell_OFFGRID", "nwell_angle", "pad.2", "pad_OFFGRID", "pad_angle",
+        "poly.1a", "poly.2", "poly.3", "poly_OFFGRID", "poly_angle", "psdm.1", "psdm.2", "psdm.3", "psdm.4", "psdm.5",
+        "psdm.6", "psdm.6a", "psdm_OFFGRID", "psdm_angle", "pwbm_OFFGRID", "pwbm_angle", "pwde.1", "pwde.2",
+        "pwde_OFFGRID", "pwde_angle", "pwell_rs_OFFGRID", "pwell_rs_angle", "rdl.1", "rdl.2", "rpm.1a", "rpm.2",
+        "rpm_OFFGRID", "rpm_angle", "tap_OFFGRID", "tap_angle", "thkox.1", "thkox.2", "tunm.1", "tunm.2",
+        "tunm_OFFGRID", "tunm_angle", "uhvi_OFFGRID", "uhvi_angle", "urpm.1a", "urpm.2", "vhvi_OFFGRID", "vhvi_angle",
+        "via.1a", "via.1a_a", "via.1a_b", "via.2", "via.4a", "via.4a_a", "via.5a", "via2.1a", "via2.1a_a",
+        "via2.1a_b", "via2.2", "via2.4", "via2.4_a", "via2.5", "via2_OFFGRID", "via2_angle", "via3.1", "via3.1_a",
+        "via3.1_b", "via3.2", "via3.4", "via3.4_a", "via3.5", "via3_OFFGRID", "via3_angle", "via4.1", "via4.1_a",
+        "via4.1_b", "via4.2", "via4.4", "via4.4_a", "via4_OFFGRID", "via4_angle", "via_OFFGRID", "via_angle",
+        "vpp_OFFGRID", "vpp_angle"
+      ]
     },
-    "rules_not_in_any_report": [
-      "ct.3",
-      "ct.3_a",
-      "ct.3_b",
-      "m1.x",
-      "m2.x",
-      "m3.x",
-      "m4.x",
-      "m5.x",
-      "via.3",
-      "via.3_a",
-      "via.3_b",
-      "via2.3",
-      "via2.3_a",
-      "via2.3_b",
-      "via4.3",
-      "via4.3_a",
-      "via4.3_b"
-    ],
-    "layers_in_stream": [
-      "67/98",
-      "68/20",
-      "68/98",
-      "69/20",
-      "69/98",
-      "70/20",
-      "70/98",
-      "71/20",
-      "71/98",
-      "72/20",
-      "72/98",
-      "235/4"
-    ],
-    "layers_in_stream_without_rules": [
-      "67/98",
-      "68/98",
-      "69/98",
-      "70/98",
-      "71/98",
-      "72/98",
-      "235/4"
-    ],
-    "layers_in_stream_only_enumerated": []
+    "rules_only_on_a_finding": [],
+    "rules_not_run": {
+      "seal-ring vias; the seal switch is off": [
+        "ct.3", "ct.3_a", "ct.3_b", "via.3", "via.3_a", "via.3_b", "via2.3", "via2.3_a", "via2.3_b", "via4.3",
+        "via4.3_a", "via4.3_b"
+      ],
+      "floating metal; the floating_met switch is off because artwork metal floats by design": [
+        "m1.x", "m2.x", "m3.x", "m4.x", "m5.x"
+      ]
+    },
+    "macros": {
+      "art/metal_steps/build/sky130A_steps.gds": {
+        "sha256": "52d5bfd5e844739134d207b72092276fb0d7451454523a8cc29b2274b45493dc",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "67/98", "68/20", "68/98", "69/20", "69/98", "70/20", "70/98", "71/20", "71/98", "72/20", "72/98", "235/4"
+        ],
+        "layers_without_rules": [
+          "67/98", "68/98", "69/98", "70/98", "71/98", "72/98", "235/4"
+        ],
+        "layers_only_enumerated": [],
+        "reports": {
+          "sky130A_mr.drc": {
+            "rules": 244,
+            "sha256": "5e963d47c63f4f8e7e9f699feadaff5f57aa5781faa9e2938d69ddde62efcba7",
+            "not_in_every_report": []
+          }
+        }
+      },
+      "art/swatch/build/sky130A_swatch.gds": {
+        "sha256": "9d10aabaaea9c538652da0cdd04d855541ea1ca067e634b2cfb8231e352fd75e",
+        "verdict": "clean",
+        "artwork_violations": 0,
+        "layers": [
+          "67/98", "68/20", "68/98", "69/20", "69/98", "70/20", "70/98", "71/20", "71/98", "72/20", "72/98", "235/4"
+        ],
+        "layers_without_rules": [
+          "67/98", "68/98", "69/98", "70/98", "71/98", "72/98", "235/4"
+        ],
+        "layers_only_enumerated": [],
+        "reports": {
+          "sky130A_mr.drc": {
+            "rules": 244,
+            "sha256": "5e963d47c63f4f8e7e9f699feadaff5f57aa5781faa9e2938d69ddde62efcba7",
+            "not_in_every_report": []
+          }
+        }
+      }
+    }
   }
 }

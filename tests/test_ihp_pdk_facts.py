@@ -119,6 +119,45 @@ def test_what_the_decks_check_on_nometfiller(stack, tmp_path, monkeypatch):
     assert ("OffGrid.NoMetFiller" in listed) == grid_rule
 
 
+def test_density_rules_are_listed_only_on_a_finding(tmp_path, monkeypatch):
+    """The specification's DRC coverage section: Metal2 is listed below its
+    minimum global density and above its maximum, and a layout between them,
+    which lists neither, is still accepted beside the others."""
+    root = _pinned_root()
+    if shutil.which("klayout") is None:
+        pytest.skip("the klayout binary runs the pinned deck")
+    monkeypatch.syspath_prepend(str(REPO / "scripts"))
+    import drc_coverage
+    import pdk_drc
+
+    runset = pdk_drc.RUNSETS["sg13cmos5l"]
+    proc = runset.geometry
+    macros = []
+    for width in (0.6, 1.0, 1.4):  # 28.8, 48.0 and 67.2 % of a 100 um square; the limits are 35 and 60 %
+        layout = db.Layout()
+        layout.dbu = proc.dbu_um
+        cell = layout.create_cell("strips")
+        for layer in (proc.pr_boundary, *proc.fill_exclusion):
+            cell.shapes(layout.layer(*layer)).insert(db.DBox(0, 0, 100, 100))
+        for x in range(1, 99, 2):
+            cell.shapes(layout.layer(*proc.layer("Metal2").gds)).insert(db.DBox(x, 1, x + width, 99))
+        macros.append(tmp_path / f"strips_{width}.gds")
+        layout.write(str(macros[-1]))
+
+    def density_run(runset, pdk_root, report):
+        return [run for run in pdk_drc.deck_runs(runset, pdk_root, report) if run[0].stem == "density"]
+
+    for gds in macros:
+        (deck, report, switches), = density_run(runset, root, gds.with_suffix(".drc.lyrdb"))
+        pdk_drc.run_deck(deck, gds, report, switches)
+    monkeypatch.setattr(drc_coverage, "deck_runs", density_run)
+    on_a_finding = drc_coverage.finding_only(drc_coverage.code(deck))
+    assert {"M#{met_no}.j", "M#{met_no}.k", "M#{metalfiller_no}Fil.h"} <= on_a_finding
+    found = drc_coverage.rules_by_deck(runset, macros, root, on_a_finding)["density.drc"]
+    common = drc_coverage.in_every_report(found)
+    assert [sorted(rules - set(common)) for rules in found.values()] == [["M2.j"], [], ["M2.k"]]
+
+
 def test_ihp_optical_stack_and_step_macro(stack):
     proc, pdk = stack
     tech = pdk / "libs.tech/klayout/tech"

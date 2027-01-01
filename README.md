@@ -183,9 +183,9 @@ it is pale metal on the grey field. Under light from 60° along +x, the flat
 metal goes dark and the owl lights up in neon. The strokes are first-order
 Metal1 gratings, tuned to cyan (0.566 µm), orange (0.673 µm) and red
 (0.703 µm). The glow is a Metal2 dot lattice tuned to the same colours in
-the second order, so it is dimmer than the stroke, with coverage that follows
-the image's brightness, so it fades outward. With the light turned to +y the
-strokes vanish and only the glow remains.
+the second order, which the model predicts dimmer than the stroke in this view.
+Its coverage follows the image's brightness, so it fades outward. With the
+light turned to +y the strokes vanish and only the glow remains.
 
 | bright field | oblique 60°, light along +x | oblique 60°, light along +y |
 |---|---|---|

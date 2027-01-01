@@ -2,7 +2,9 @@
 at the CI pins, and the parser finds the gaps it exists to state. CI job
 ``pdk-drc`` derives the record again from the deck runs."""
 
+import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -27,29 +29,97 @@ def test_record_covers_every_macro_at_the_ci_pins(coverage):
     macros = sorted(ROOT.glob("art/*/build/*.gds"))
     for name, row in RECORD.items():
         runset = coverage.RUNSETS[name]
-        mine = [gds for gds in macros if coverage.runset_for(gds) == runset]
-        assert row["macros"] == [gds.stem for gds in mine]
+        mine = {gds.relative_to(ROOT).as_posix(): gds for gds in macros if coverage.runset_for(gds) == runset}
+        assert list(row["macros"]) == list(mine)
         expected = {**coverage.ci_pins(ROOT, runset), **runset.deck_fields()}
         assert {key: row[key] for key in expected} == expected
-        layers = set().union(*map(coverage.stream_layers, mine))
-        assert row["layers_in_stream"] == [f"{n}/{d}" for n, d in sorted(layers)]
         assert {path.as_posix() for path in (runset.deck, *runset.extra_decks)} <= set(row["deck_sha256"])
+        assert set(row["rules"]) == {path.name for path in (runset.deck, *runset.extra_decks)}
+        for path, entry in row["macros"].items():
+            assert entry["sha256"] == hashlib.sha256(mine[path].read_bytes()).hexdigest()
+            assert (entry["verdict"], entry["artwork_violations"]) == ("clean", 0)
+            assert entry["layers"] == coverage.layer_names(coverage.stream_layers(mine[path]))
+            for deck, common in row["rules"].items():
+                listed = {*common, *entry["reports"][deck]["not_in_every_report"]}
+                assert entry["reports"][deck] == coverage.report_entry(listed, common)
+
+
+def test_record_is_written_as_the_script_writes_it(coverage):
+    text = (ROOT / "spec" / "drc-coverage.json").read_text(encoding="utf-8")
+    assert coverage.render(RECORD) == text
 
 
 def test_every_drawn_metal_has_rules(coverage):
+    """By name, for each metal: width and space at least, whatever the others list."""
+    names = {"gf180mcuD": lambda m: ["MT.1", "MT.2a"] if m == "Metal5" else [f"M{m[-1]}.1", f"M{m[-1]}.2a"],
+             "sky130A": lambda m: [f"m{m[-1]}.1", f"m{m[-1]}.2"]}
     for name, row in RECORD.items():
-        metals = {"{}/{}".format(*layer.gds) for layer in coverage.RUNSETS[name].geometry.layers.values()}
-        assert metals <= set(row["layers_in_stream"])
-        assert not metals & {*row["layers_in_stream_without_rules"], *row["layers_in_stream_only_enumerated"]}
+        layers = coverage.RUNSETS[name].geometry.layers
+        listed = set().union(*row["rules"].values())
+        for metal in layers:
+            ihp = metal.replace("TopMetal", "TM").replace("Metal", "M")
+            assert set(names.get(name, lambda _: [f"{ihp}.a", f"{ihp}.b"])(metal)) <= listed
+        metals = {"{}/{}".format(*layer.gds) for layer in layers.values()}
+        assert metals <= set().union(*(entry["layers"] for entry in row["macros"].values()))
+        for entry in row["macros"].values():
+            assert not metals & {*entry["layers_without_rules"], *entry["layers_only_enumerated"]}
 
 
-def test_missing_rules(coverage):
-    text = """m1.width(0.2).output('M1.a', 'width')
-      m.space(0.2).output("M#{i}.b", "space")
-      m.space(0.2).output(
-        "M#{i}.z", "never run")
-      seal.output('Seal.l', 'off')"""
-    assert coverage.missing_rules(text, {"M1.a", "M2.b", "M3.b"}) == ["M#{i}.z", "Seal.l"]
+def test_every_density_rule_the_control_may_explain_is_listed_only_on_a_finding(coverage):
+    """DCF.1a is a spacing check, which its deck always lists."""
+    for name, row in RECORD.items():
+        forms = [coverage.form(rule) for rule in row["rules_only_on_a_finding"]]
+        always = {r for r in coverage.RUNSETS[name].die_rules if not any(form.fullmatch(r) for form in forms)}
+        assert always == ({"DCF.1a"} if name == "gf180mcuD" else set())
+
+
+DENSITY_DECK = """
+if m1_ratio > m1_k_val
+  output_global_density_violation(report_channel,
+                                  logger,
+                                  'M1.k',
+                                  "M1.k: Max. density", chip_bbox)
+end
+ratios.each do |ratio|
+  if ratio < mn_j_val
+    output_global_density_violation(report_channel,
+                                    logger,
+                                    "M#{met_no}.j",
+                                    "M#{met_no}.j: Min. density", chip_bbox)
+  end
+end
+output_local_density_violations(report_channel, logger, 'AFil.g2', "window", windows)
+if metal3_ratio * 100 < 30
+  extent.output('M3.4',
+                'M3.4 : coverage')
+end
+extent.output('DBU', 'unit') if dbu != 0.001
+if edgeseal_count > 1
+  edgeseal.output('DEN.BND.2', 'several')
+end
+if ctx.metal_level_numerical >= 5
+  if idx == 1
+    m1.width(0.2).output('M1.a', 'width')
+  end
+  m2.space(0.2).output("M#{i}.b", "space")
+end
+unless PRECHECK_DRC
+  slits.output("Slt.i_#{met}", "slit density")
+end
+"""
+
+
+def test_finding_only_rules_are_told_from_switched_ones(coverage):
+    found = {"M1.k", "M#{met_no}.j", "AFil.g2", "M3.4", "DBU", "DEN.BND.2"}
+    assert coverage.finding_only(DENSITY_DECK) == found
+    assert coverage.missing_rules(DENSITY_DECK, {"M1.a", "M2.b", "M2.j"}) == {*found, "Slt.i_#{met}"} - {"M#{met_no}.j"}
+
+
+def test_a_rule_that_did_not_run_needs_a_reason(coverage):
+    missing = {"Seal.l", "M1.k"}
+    assert coverage.not_run("sg13g2", missing, {"M1.k"}) == {"runs only when a seal ring is drawn": ["Seal.l"]}
+    with pytest.raises(ValueError, match=r"sg13g2: no report lists \['M1\.k'\]"):
+        coverage.not_run("sg13g2", missing, set())
 
 
 def test_used_layers(coverage, tmp_path):
@@ -88,18 +158,60 @@ layers.each { |layer| layer.not(seal).output('Seal.l', 'outside') }
     assert coverage.used_layers(layers + lookup) == {(8, 0)}
 
 
-def test_every_report_of_a_deck_lists_the_same_rules(coverage, tmp_path):
-    """A rule swapped for another in one macro's report keeps the count but fails."""
-    runset = coverage.RUNSETS["sky130A"]
-    macros = [tmp_path / "a.gds", tmp_path / "b.gds"]
-
-    def reports(*rules_per_macro):
+@pytest.fixture
+def reports(coverage, tmp_path):
+    """Write a report per macro listing the given rules, and read them back."""
+    def write(process, *rules_per_macro, on_a_finding=frozenset()):
+        runset = coverage.RUNSETS[process]
+        macros = [tmp_path / f"{i}.gds" for i in range(len(rules_per_macro))]
         for gds, rules in zip(macros, rules_per_macro):
             listed = "".join(f"<category><name>{rule}</name></category>" for rule in rules)
-            gds.with_suffix(".drc.lyrdb").write_text(
-                f"<report-database><categories>{listed}</categories><items/></report-database>", encoding="utf-8")
-        return coverage.rules_by_deck(runset, macros, tmp_path)
+            for _, report, _ in coverage.deck_runs(runset, tmp_path, gds.with_suffix(".drc.lyrdb")):
+                report.write_text(f"<report-database><categories>{listed}</categories><items/></report-database>",
+                                  encoding="utf-8")
+        return coverage.rules_by_deck(runset, macros, tmp_path, on_a_finding)
 
-    assert reports(["m1.1", "m1.2"], ["m1.2", "m1.1"]) == {"sky130A_mr.drc": {"m1.1", "m1.2"}}
-    with pytest.raises(ValueError, match=r"b\.drc\.lyrdb: \['m1\.2', 'other-rule'\]"):
-        reports(["m1.1", "m1.2"], ["m1.1", "other-rule"])
+    return write
+
+
+def test_reports_of_a_deck_differ_only_in_finding_only_rules(coverage, reports):
+    """A rule swapped for another in one macro's report keeps the count but fails."""
+    same = reports("sky130A", ["m1.1", "m1.2"], ["m1.2", "m1.1"])["sky130A_mr.drc"]
+    assert coverage.in_every_report(same) == ["m1.1", "m1.2"]
+    with pytest.raises(ValueError, match=r"1\.drc\.lyrdb: \['m1\.2', 'other-rule'\]"):
+        reports("sky130A", ["m1.1", "m1.2"], ["m1.1", "other-rule"])
+
+
+def test_a_layout_that_meets_a_density_limit_is_accepted(coverage, reports):
+    """Meeting Metal2's minimum density takes M2.j out of the report, and
+    passing the maximum puts M2.k in."""
+    sets = ["M2.a", "M2.j"], ["M2.a"], ["M2.a", "M2.k"]
+    with pytest.raises(ValueError, match=r"\['M2\.j'\]"):
+        reports("sg13cmos5l", *sets)
+    found = reports("sg13cmos5l", *sets, on_a_finding={"M#{met_no}.j", "M#{met_no}.k"})["density.drc"]
+    common = coverage.in_every_report(found)
+    assert common == ["M2.a"]
+    entries = [coverage.report_entry(rules, common) for rules in found.values()]
+    assert [entry["not_in_every_report"] for entry in entries] == [["M2.j"], [], ["M2.k"]]
+    assert len({entry["sha256"] for entry in entries}) == 3
+
+
+def test_losing_one_metals_rule_in_every_report_is_a_difference(coverage, reports):
+    """Renaming M2.2a alike in every report keeps the count, the agreement
+    between macros and a match for the source's M#{idx}.2a."""
+    row = RECORD["gf180mcuD"]
+    (deck, rules), = row["rules"].items()
+
+    def check(rules):
+        found = reports("gf180mcuD", *[rules] * len(row["macros"]))[deck]
+        common = coverage.in_every_report(found)
+        return coverage.differences(
+            [row["rules"][deck], [entry["reports"][deck] for entry in row["macros"].values()]],
+            [common, [coverage.report_entry(listed, common) for listed in found.values()]], "record")
+
+    assert check(rules) == []
+    swapped = [re.sub(r"^M2\.2a$", "M9.2a", rule) for rule in rules]
+    assert len(swapped) == len(rules) and coverage.missing_rules("m.output(\"M#{idx}.2a\", '')", set(swapped)) == set()
+    assert check(swapped)
+    assert coverage.differences({"rules": rules}, {"rules": sorted(swapped)}, "gf180mcuD") == [
+        "gf180mcuD: rules: only committed ['M2.2a'], only live ['M9.2a']"]
