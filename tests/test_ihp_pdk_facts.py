@@ -136,7 +136,7 @@ def test_density_rules_are_listed_only_on_a_finding(tmp_path, monkeypatch):
     for width in (0.6, 1.0, 1.4):  # 28.8, 48.0 and 67.2 % of a 100 um square; the limits are 35 and 60 %
         layout = db.Layout()
         layout.dbu = proc.dbu_um
-        cell = layout.create_cell("strips")
+        cell = layout.create_cell(f"strips_{width}")
         for layer in (proc.pr_boundary, *proc.fill_exclusion):
             cell.shapes(layout.layer(*layer)).insert(db.DBox(0, 0, 100, 100))
         for x in range(1, 99, 2):
