@@ -68,6 +68,48 @@ def test_compare_live_counts_a_field_the_record_lacks_as_drifted(records):
         f"{row['gds']}: top_cell differs (committed None, live 'art')"]
 
 
+def _sky130_row(records, **changes):
+    """A clean sky130A record, which has no die rule and no finding to count."""
+    runset = records.runset_for(Path("steps.gds"), "sky130A")
+    return _row("art/steps/build/steps.gds", **{
+        **runset.deck_fields(), "die_rules": [], "artwork_counts": {}, "control_counts": {}, **changes})
+
+
+@pytest.mark.parametrize("was, now", [
+    ("offgrid=true", "offgrid=false"), ("seal=false", "seal=true"), ("sram_exclude=false", "sram_exclude=true"),
+    ("seal=false", None),
+])
+def test_check_live_rejects_other_sky130_switches_with_identical_counts(records, tmp_path, capsys, was, now):
+    row = _sky130_row(records)
+    assert was in row["switches"]
+    switches = [now if value == was else value for value in row["switches"] if value != was or now]
+    ledger = _ledger(tmp_path / "pdk-drc.jsonl", row)
+    assert records.check_live(ledger, _ledger(tmp_path / "same.jsonl", row)) == 0
+    assert records.check_live(ledger, _ledger(tmp_path / "live.jsonl", {**row, "switches": switches})) == 1
+    assert capsys.readouterr().err.splitlines() == [
+        f"{row['gds']}: switches differs (committed {row['switches']!r}, live {switches!r})"]
+
+
+@pytest.mark.parametrize("lacking", ["committed", "live"])
+def test_check_live_rejects_a_sky130_row_without_its_switches(records, tmp_path, lacking):
+    row = _sky130_row(records)
+    bare = {key: value for key, value in row.items() if key != "switches"}
+    committed, live = (bare, row) if lacking == "committed" else (row, bare)
+    assert records.check_live(_ledger(tmp_path / "pdk-drc.jsonl", committed),
+                              _ledger(tmp_path / "live.jsonl", live)) == 1
+
+
+def test_every_field_a_runset_records_is_compared_live(records):
+    assert {"deck", "variant", "extra_decks", "switches"} <= set(records.COMPARED)
+
+
+def test_clean_record_rejects_switches_the_runset_does_not_record(records):
+    counts = dict.fromkeys(records.GF180.die_rules, 1)
+    row = _row(die_rules=sorted(counts), artwork_counts=counts, control_counts=counts)
+    assert records.clean_record(row)
+    assert not records.clean_record({**row, "switches": ["seal=true"]})
+
+
 @pytest.mark.parametrize("field", ["artwork_counts", "control_counts"])
 def test_compare_live_shows_only_the_rules_whose_counts_differ(records, field):
     row = _row(**{field: {"M1.4": 1, "M2.4": 1, OTHER: 0}})

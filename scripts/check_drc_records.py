@@ -10,10 +10,12 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import yaml
-from pdk_drc import GF180, REPO_ROOT, Runset, runset_for, verdict
+from pdk_drc import GF180, REPO_ROOT, RUNSETS, Runset, runset_for, verdict
 
 LEDGER = Path("layout/pdk-drc.jsonl")
-COMPARED = ("top_cell", "deck", "extra_decks", "variant", "die_rules", "artwork_counts", "control_counts",
+# Every field some runset records about its decks. A record lacks those its own runset does not use.
+DECK_FIELDS = sorted({field for runset in RUNSETS.values() for field in runset.deck_fields()})
+COMPARED = ("top_cell", *DECK_FIELDS, "die_rules", "artwork_counts", "control_counts",
             "artwork_violations", "unexpected_control_rules", "verdict")
 
 
@@ -41,7 +43,7 @@ def load_ledger(ledger: Path, key=record_key) -> dict | None:
 
 def clean_record(row: dict, runset: Runset = GF180) -> bool:
     expected = {
-        "extra_decks": None, **runset.deck_fields(), "die_rules": sorted(runset.die_rules),
+        **dict.fromkeys(DECK_FIELDS), **runset.deck_fields(), "die_rules": sorted(runset.die_rules),
         "verdict": "clean", "artwork_violations": 0, "unexpected_control_rules": [],
     }
     if not row.get("top_cell") or any(row.get(key) != value for key, value in expected.items()):

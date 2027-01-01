@@ -28,10 +28,11 @@ python3 scripts/check_drc_records.py --live live-drc.jsonl
 ```
 
 Each live row must repeat the last committed record with the same path, GDS
-hash and pins, field for field: top cell, deck, variant, both sets of counts,
-the totals derived from them and the verdict. A differing field, or a live
-row with no committed record, fails naming the GDS and the field. The
-comparison only reads `pdk-drc.jsonl`; the job never appends to it.
+hash and pins, field for field: top cell, deck, extra decks, variant,
+switches, both sets of counts, the totals derived from them and the verdict.
+A differing field, or a live row with no committed record, fails naming the
+GDS and the field. The comparison only reads `pdk-drc.jsonl`; the job never
+appends to it.
 
 To record a run, install the project dependencies and the workflow's KLayout
 executable. Enable the pinned PDK with Ciel, then run the deck
