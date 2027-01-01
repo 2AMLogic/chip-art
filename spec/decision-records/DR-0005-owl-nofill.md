@@ -1,9 +1,9 @@
 # DR-0005 — Per-metal fill exclusion for the Tiny Tapeout SG13CMOS5L owl
 
-Status: proposed
+Status: RATIFIED
 
 Date: 2026-12-31. Proposed in #94 as an amendment to
-[DR-0003 D3](DR-0003-forbidden-layers.md).
+[DR-0003 D2 and D3](DR-0003-forbidden-layers.md#decision).
 
 ## Decision
 
@@ -35,4 +35,10 @@ The empty control carries the boundary and both markers. The main, antenna,
 density and maximal decks report zero artwork-caused violations for the
 rebuilt GDS. The measured keep-out is the union of the two markers,
 19,600 µm². Both records identify the GDS by SHA-256.
-[DRC ledger](../../layout/pdk-drc.jsonl) and [area record](../../layout/area.json).
+[DRC ledger](../../layout/pdk-drc.jsonl), [area record](../../layout/area.json)
+and [IHP manual scope](../target-spec.md#ihp-manual-scope). The macro
+run checks marker geometry. The die must still generate fill under CMOS5L
+§5.16 note 2 and verify that the resulting Metal2 and Metal3 fill respects
+both exclusions.
+
+This process record requires EE review.

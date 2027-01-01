@@ -1,14 +1,14 @@
 # DR-0002 — Qualifying artwork on an additional process
 
-Status: proposed
+Status: RATIFIED
 
 ## Decision
 
 The generator may ship floating-metal artwork for SG13G2 and SG13CMOS5L.
 Each process has its own description, DRC runset and evidence for the exact
-macro a die can integrate. The seven target rows and bounds in DR-0001
-continue to apply to gf180mcuD. The blocks on all three processes have no
-pins, nets, vias or front-end layers.
+macro a die can integrate. The seven rows of the
+[target specification](../target-spec.md) apply to gf180mcuD.
+The blocks on all three processes have no pins, nets, vias or front-end layers.
 
 ## Process data and optical predictions
 
@@ -55,7 +55,10 @@ Every finding on either layout for any other rule fails, including local
 density, maximum density, forbidden layers and slit checks. CI repeats the
 [pinned PDK fact checks](../../tests/test_ihp_pdk_facts.py) and compares
 live counts with the [ledger](../../layout/pdk-drc.jsonl), bound to the GDS
-hash, deck suite, PDK commit and KLayout version. The two
+hash, deck suite, PDK commit and KLayout version. The
+[IHP manual scope](../target-spec.md#ihp-manual-scope) maps each deck to
+each process's layout rules. Fill generation and seal containment still
+need checking on the assembled die. The two
 [metal-step macros](../../art/metal_steps) exercise every routing metal,
 rebuild byte-for-byte and require zero legaliser removals on every drawn
-layer. This process record requires EE review and operator ratification.
+layer. This process record requires EE review.

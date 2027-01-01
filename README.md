@@ -75,8 +75,8 @@ and sky130A cell names. Each GDS filename matches its top cell.
 
 Every macro reserves its whole outline. The PR-boundary area ranges from
 0.00225 mm² for `sg13cmos5l_steps` to 0.249081 mm² for `sg13g2_swatch`, which
-is the largest because TopMetal2's 5 µm minimum space sets a 5 µm pixel and a
-45 µm tile ([the calibration swatch](#the-calibration-swatch)). The
+is the largest because the generator's 5 µm spacing floor for TopMetal2 sets a
+5 µm pixel and a 45 µm tile ([the calibration swatch](#the-calibration-swatch)). The
 [area record](layout/area.json) holds it for each macro, bound to the clean
 DRC record for the GDS's SHA-256. On `owl_166`, `deepai_166`,
 `wafer_space_171`, `wafer_space_v2_171` and `corner_swatch` the PMNDMY
@@ -109,8 +109,10 @@ floating-metal switch off because artwork metal floats by design), with
 nothing on its control and no eligible whole-die rule: the deck has no
 density or coverage rule. The switches are in
 [DR-0004](spec/decision-records/DR-0004-sky130-process.md) and in the DRC
-ledger. The cells are floating metal with no nets, so LVS has nothing to
-compare and is inapplicable: no LVS comparison was performed.
+ledger. The [DRC coverage](spec/target-spec.md#drc-coverage) section maps each
+deck to its design manual and lists gaps, including gf180mcuD slot staggering
+and sky130A floating-interconnect rule `x.22`. The cells are floating metal
+with no nets, so LVS has nothing to compare. No LVS comparison was performed.
 
 **What is not here yet, on purpose:**
 
@@ -124,9 +126,10 @@ compare and is inapplicable: no LVS comparison was performed.
 - **Front-end layers** (poly, active, silicide block) would add colours the
   back end cannot make. They need implant, well and density handling and
   their own DRC coverage first.
-- **Gratings at any angle.** The PDK allows only 0, 45, 90 and 135 degree
-  edges, so a grating can face only four ways. Staircase approximations of
-  other angles are a roadmap item.
+- **Gratings at any angle.** The gf180mcuD deck allows only 0, 45, 90 and 135
+  degree edges and the generator keeps to them on every process, so a grating
+  can face only four ways. Staircase approximations of other angles are a
+  roadmap item.
 
 ## How it works
 
@@ -183,9 +186,9 @@ it is pale metal on the grey field. Under light from 60° along +x, the flat
 metal goes dark and the owl lights up in neon. The strokes are first-order
 Metal1 gratings, tuned to cyan (0.566 µm), orange (0.673 µm) and red
 (0.703 µm). The glow is a Metal2 dot lattice tuned to the same colours in
-the second order, so it is dimmer than the stroke, with coverage that follows
-the image's brightness, so it fades outward. With the light turned to +y the
-strokes vanish and only the glow remains.
+the second order, which the model predicts dimmer than the stroke in this view.
+Its coverage follows the image's brightness, so it fades outward. With the
+light turned to +y the strokes vanish and only the glow remains.
 
 | bright field | oblique 60°, light along +x | oblique 60°, light along +y |
 |---|---|---|
@@ -195,19 +198,21 @@ These are model predictions, auto-exposed for the oblique views (the gain is
 in the build JSON). The owl is **not** under this repository's Apache
 licence: see [`art/owl/NOTICE`](art/owl/NOTICE).
 
-It comes in four sizes. **140 µm** fits a die corner: the PDK's corner
-cell (`gf180mcu_fd_io__cor`) leaves a square of about 144 µm free at the die
-corner on every drawn layer, which is why the template's own logo is
-143.25 µm. The **166 × 122 µm** variant has a bevelled corner.
+It comes in four sizes. **140 µm** is sized for a die corner: the PDK's
+corner cell (`gf180mcu_fd_io__cor`) leaves a 144.7 µm square free on its
+tightest layer. The template's own 143.25 µm logo uses the same space. Check
+the placed macro with the die's own DRC and review the
+[manual's 300 µm die-corner clearance](spec/target-spec.md#gf180mcud-manual-scope)
+separately. The **166 × 122 µm** variant has a bevelled corner.
 **200 and 300 µm** are for the core, if area remains.
 
 ### The owl on Tiny Tapeout's SG13CMOS5L layers
 
 [`art/owl/sg13cmos5l.yaml`](art/owl/sg13cmos5l.yaml) builds the same mark
 for IHP SG13CMOS5L as `sg13cmos5l_owl`, 140 × 140 µm. Its Metal2 strokes
-are second-order gratings at 40 % duty because the stack's 0.6 µm spacing
-leaves no first-order room for cyan or orange. Metal3 supplies the third-order
-glow. The LEF obstructs only Metal2 and Metal3, leaving Metal1 and Metal4
+are second-order gratings at 40 % duty because the generator's conservative
+0.60 µm spacing leaves no first-order room for cyan or orange. Metal3 supplies
+the third-order glow. The LEF obstructs only Metal2 and Metal3, leaving Metal1 and Metal4
 available for the integrating design's cell rails and power straps.
 
 **The whole footprint is reserved from dummy fill on Metal2 and Metal3.**
@@ -257,7 +262,8 @@ it surrounds. The spec then gives every part its own strategy:
 |---|---|---|
 | ![](art/wafer_space/build/gf180_chip_art__wafer_space_200.preview-0.png) | ![](art/wafer_space/build/gf180_chip_art__wafer_space_200.preview-1.png) | ![](art/wafer_space/build/gf180_chip_art__wafer_space_200.preview-2.png) |
 
-The 140 µm version is a drop-in for the template's 143.25 µm logo corner.
+The 140 µm version is sized for the corner that holds the template's 143.25 µm
+logo.
 The wafer.space name and logo are wafer.space's marks: see
 [`art/wafer_space/NOTICE`](art/wafer_space/NOTICE).
 
@@ -315,8 +321,8 @@ blind spots are polarisation and pitch: cyan on gf180mcuD sends 11 times more
 to the camera under p than under s light, while eyes sends 2.6 times more
 under s; and the formula's zeros are not real. At exactly half duty it gives
 0 for the second order, where the solver gives 0.013 (s) and 0.003 (p) on
-SG13CMOS5L cyan, a geometry that stack's 0.6 µm spacing forbids. The duty
-sweep moves the first-order gf180mcuD cyan stroke from 0.004 to 0.103 under
+SG13CMOS5L cyan, a geometry the generator's 0.6 µm spacing floor for that
+stack rules out. The duty sweep moves the first-order gf180mcuD cyan stroke from 0.004 to 0.103 under
 s light as its line grows from 0.23 to 0.34 µm (the widest is one the 0.23 µm
 spacing rule forbids), and eyes from 0.196 down to 0.069 over the same range:
 a dependence on line width the formula does not have.
@@ -362,10 +368,10 @@ There is one per process, and each is built for its process's own rules:
 `gf180_chip_art__swatch` (296.8 × 248.8 µm), `sg13g2_swatch` (609 × 409 µm),
 `sg13cmos5l_swatch` (304.12 × 181.12 µm) and `sky130A_swatch`
 (296.8 × 176.8 µm). The catalogue is the same set of families on every
-process, with every pitch on a 0.1 µm lattice that starts where the layer's
-own rules let the pattern draw (1.3 µm for SG13G2's Metal1, whose 0.6 µm
-space leaves no finer grating; 0.3 µm for sky130A's met1 and met2), and with
-gratings only up to the longest pitch the swatch's views still show in colour
+process, with every pitch on a 0.1 µm lattice that starts where the
+generator's limits for the layer let the pattern draw (1.3 µm for SG13G2's
+Metal1, whose 0.6 µm spacing floor leaves no finer grating; 0.3 µm for
+sky130A's met1 and met2), and with gratings only up to the longest pitch the swatch's views still show in colour
 (2.7 µm: the third order at the edge of the visible band from 60° oblique
 light), so a coarse top metal contributes tones and halftones but no
 grating tiles. A halftone tile is named for the coverage it draws, which a
@@ -388,9 +394,10 @@ minimum area), and a test holds each to that.
 
 `chip-art score` reads a photograph of one of the four rectangular swatches and
 compares each line-grating tile, mixed recipes included, with the optics model
-for the same recipe and view. It is a per-tile diagnostic. It does not score or
-ratify T6 or T7: those need a silicon photograph and its viewing setup under
-`measurements/`, and the counting rules are still open.
+for the same recipe and view. The result is a per-tile diagnostic. To assess
+[T6 or T7](spec/target-spec.md#silicon-rows) on gf180mcuD, commit the silicon
+photograph, its viewing setup and the results under `measurements/`. A
+simulation cannot supply that evidence.
 
 ```sh
 chip-art score photo.png art/swatch/build/gf180_chip_art__swatch.json \
@@ -431,24 +438,36 @@ white_reference: {rgb: [228, 225, 219]}            # or region: [x0, y0, x1, y1]
   the same white balance. Its exposure may differ.
 - **Colour basis.** Image and model are both taken as linear sRGB with negative
   channels clipped, divided by the white reference (which puts white at D65),
-  and converted to CIE xy. The dominant wavelength is measured from D65, between
-  400 and 660 nm. Exposure drops out of the comparison.
+  and converted to CIE xy. For T7, `score.wavelength` finds the dominant
+  wavelength of each from D65 between 400 and 660 nm. Exposure drops out of
+  the comparison.
 - **Illuminants.** Only a Planckian source is modelled. LEDs and measured
   spectra are refused, as is a missing field or a clipped or dark white
   reference: no result is written.
-- **Unusable tiles** stay in the result with their reasons and a null
-  `within_15nm`: `undersampled` (under 25 pixels in the central 60% of the
-  tile), `clipped` (1% of samples at full scale), `too_dark` (brightest mean
-  linear channel under 0.02), `low_purity` (under 0.15), `non_spectral` (a
-  purple), `gamut_primary` (two channels under 3% of the third, so that a range
-  of wavelengths records identically), and the `model_` forms of the last three
-  plus `model_no_light`.
-- **Distinct colours** (oblique views only) are counted over every tile that is
-  not undersampled, clipped or too dark. The provisional rule takes tiles in
-  index order: one joins the first colour whose first tile is within 0.04 in
-  CIE 1976 u'v', else it starts a new colour. `--distinct-metric`,
-  `--distinct-distance`, `--distinct-min-tiles` or `--distinct-rule FILE`
-  change it, and the result records the rule used.
+- **Unusable gratings** keep their reasons and a null `within_15nm`. The
+  scorer samples the central 60% of the tile's width and height. It reports
+  `undersampled` for fewer than 25 pixels in that rectangle,
+  `clipped` if at least 1% of those pixels reach full
+  scale in any channel, or `too_dark` if the brightest mean linear channel
+  is below 0.02. Wavelengths are also unusable for `low_purity` (under 0.15),
+  `non_spectral` (a purple) or `gamut_primary` (two channels at most 3% of
+  the third). Predictions can report the `model_` forms of these last three
+  or `model_no_light` (predicted luminance below 10⁻⁶).
+- **T7** compares each grating individually. Any error over 15 nm misses the
+  stretch. A null comparison leaves that tile unverified in that view. To
+  meet T7, 84 of the 87 gf180mcuD gratings each need a usable pair in at least
+  one recorded view, and every usable pair must be within 15 nm. Only tiles
+  115, 116 and 117 (the mixed recipes) are left out: solid Metal3 hides their
+  Metal1 gratings, so no view can show them.
+- **T6** counts colours in one oblique view of the gf180mcuD swatch. An artwork
+  has no tile key to fix its sample regions, so it cannot score T6. Skip
+  undersampled, clipped and too-dark tiles. In index order, each remaining tile joins the first group
+  whose first tile is less than 0.04 away in CIE 1976 u′v′ (Euclidean distance).
+  Otherwise it starts a new group. Count even singletons. The result records
+  the rule used. The legacy JSON field `distinct_colours.provisional` is
+  true when the rule matches the default. Only that default applies to T6. Use
+  `--distinct-metric`, `--distinct-distance`, `--distinct-min-tiles` or
+  `--distinct-rule FILE` to explore other rules.
 
 ### What simulated photographs show
 
@@ -620,7 +639,7 @@ result. Where the agents hit friction with the open-source tooling — most ofte
 filed as a public issue against the tool itself, so the fix benefits everyone
 using gf180mcu, not just this repo.
 
-## Target specification (DRAFT — engineering to ratify)
+## Target specification
 
 These seven rows apply to gf180mcuD. IHP process qualification is recorded
 in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md), forbidden
@@ -644,15 +663,18 @@ Tapeout owl's fill keep-out.
 This table is a summary. [`spec/target-spec.md`](spec/target-spec.md) carries
 the same rows with a test condition and an evidence source for each, and
 [`spec/decision-records/DR-0001-target-spec.md`](spec/decision-records/DR-0001-target-spec.md)
-records the decisions behind them. All three records are `Status: proposed`
-(two drafted in issue #20), and `tests/test_target_spec.py` fails if the two tables diverge.
+records the decisions behind them. `tests/test_target_spec.py` fails if the
+two tables diverge. The specification and [all five decision records](spec/README.md)
+carry `Status: RATIFIED`, effective on merge of the PR for issue #99.
+The two silicon stretches still await measurements.
 
-The pull request that carries `spec/` takes this target spec through review.
-A separate EE reviewer and a separate market reviewer, neither the author of
-the PR or of the design, read centrally pinned instructions and record their
-reviews against the PR's current head; the operator then ratifies, and the
-`2am/ratification` status turns green. The review instructions are not stored
-in this repo, and a new push to the PR starts the reviews over.
+Ratification of a spec row or bound requires an EE review and a market
+review. A process record alone requires EE review. An unclear case needs
+both. Reviewers must be distinct from each other and from the PR and
+design authors. They follow centrally pinned instructions and record their
+reviews against the final head. A push restarts the reviews. Once every
+review that applies approves that head, the PR can merge without operator
+sign-off. The operator can veto for 24 hours after the merge.
 
 ## Repo layout
 
@@ -664,7 +686,7 @@ tools/               (pointer only: the generator is in src/)
 tests/               legality stress tests, optics, PDK fact checks, spec table guard, the Tiny Tapeout allowlist record
 layout/              PDK DRC ledger and measured area record
 optics/              the grating RCWA benchmark results (optics/grating_rcwa.json)
-spec/                target spec and decision records (proposed until ratified)
+spec/                target specification and five decision records
 WORK_LOG.md          merged PRs and closed issues, maintained by the Guide role
 WORK_PLAN.md         backlog snapshot from label state, maintained by the Guide role
 ```

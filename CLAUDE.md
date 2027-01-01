@@ -10,14 +10,14 @@ designed and verified by AI agents. The block is a **generator**
 (`src/gf180_chip_art`) plus the artwork it builds (`art/`): each artwork is
 a hard macro (GDS, LEF, blackbox Verilog, empty Liberty) a die can integrate.
 
-- **Default PDK**: gf180mcuD (5 metal layers, 11 kA top metal), the variant the
+- **Default PDK**: gf180mcuD (5 metal layers, 11 kÅ top metal), the variant the
   wafer.space shuttle uses. Rule values the generator relies on live in
   the process description `src/gf180_chip_art/processes/gf180mcuD.yaml`,
   each traced to the PDK deck file it comes from; `tests/test_pdk_facts.py`
   re-reads them from an installed PDK.
 - **IHP processes**: `sg13g2` and `sg13cmos5l` have their own descriptions,
   pinned PDK fact tests and per-macro DRC evidence. The rules for qualifying
-  a process are proposed in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md).
+  a process are recorded in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md).
 - **sky130A** has the same, read from the KLayout and magic files one
   open_pdks revision installs, and runs the whole magic-rules deck with its
   switches recorded: [DR-0004](spec/decision-records/DR-0004-sky130-process.md).
@@ -66,9 +66,14 @@ a hard macro (GDS, LEF, blackbox Verilog, empty Liberty) a die can integrate.
   whose classification is unclear gets both. The reviewers must be distinct,
   and neither may have authored the PR or the design. They follow
   centrally pinned instructions and record their reviews against that head.
-  Once the operator ratifies and `2am/ratification` turns green, merge that
-  head. If you push again, repeat the reviews that apply on the new head
-  before the operator ratifies it. Keep reviewer files out of this repo.
+  Once every review that applies approves the current head, merge it. The
+  operator does not sign off first (operator ruling of 2026-12-25;
+  `2AMLogic/loom#16708`) and can veto for 24 hours after the merge
+  (`.loom/docs/ratification-lane.md`, "The post-merge veto"). Loosening a
+  target after a measured failure still goes to the operator. The
+  `2am/ratification` status is retired, so do not wait for it. If you push
+  again, repeat the reviews that apply on the new head. Keep reviewer files
+  out of this repo.
 - **Scope discipline.** This block makes pictures in metal and nothing else:
   no vias, no connection to any net, no front-end layers until the roadmap
   item for them lands with its own DRC coverage. Floating metal only. The

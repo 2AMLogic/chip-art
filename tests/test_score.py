@@ -1,5 +1,6 @@
 """``chip-art score`` against simulated photographs of the four committed swatches."""
 
+import hashlib
 import json
 import struct
 import zlib
@@ -7,11 +8,12 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 from PIL import Image, PngImagePlugin, TiffImagePlugin
 
 from gf180_chip_art import optics, photosim, score
 from gf180_chip_art.cli import main
-from gf180_chip_art.patterns import Grating, Recipe
+from gf180_chip_art.patterns import Grating, Recipe, Solid
 from gf180_chip_art.swatch import swatch_grid, swatch_size
 
 BUILD = Path(__file__).resolve().parents[1] / "art" / "swatch" / "build"
@@ -297,6 +299,85 @@ def test_distinct_count_follows_the_rule(tmp_path, matched):
     samples = [(0, np.array([0.60, 0.35])), (1, np.array([0.57, 0.37])), (2, np.array([0.20, 0.60]))]
     assert len(score.count_distinct(samples, score.distinct_rule())) == 2
     assert len(score.count_distinct(samples, score.distinct_rule({"min_distance": 0.01}))) == 3
+
+
+def test_t6_uses_the_first_matching_colour_in_tile_index_order():
+    rule = score.distinct_rule()
+    assert rule == {"metric": "uv", "min_distance": 0.04, "min_tiles": 1}
+    # The middle xy lies within 0.04 in u'v' of both ends, nearer the right.
+    # With the ends first it joins the left group. As first tile it unites all three.
+    left, middle, right = (np.array([x, 0.30]) for x in (0.30, 0.35, 0.39))
+    assert score.count_distinct([(2, middle), (1, right), (0, left)], rule) == [
+        {"first_tile": 0, "tiles": 2}, {"first_tile": 1, "tiles": 1},
+    ]
+    assert score.count_distinct([(0, middle), (1, left), (2, right)], rule) == [
+        {"first_tile": 0, "tiles": 3},
+    ]
+
+
+def test_t6_count_replays_from_the_committed_record(tmp_path, matched):
+    """What a measurements/ record holds (the photograph, the capture file, the
+    result JSON and the swatch report it names) gives the same count again."""
+    photo, cap = matched[1], matched[3]
+    (tmp_path / "capture.yaml").write_text(yaml.safe_dump(json.loads(json.dumps(cap))))
+    record = json.loads(json.dumps(matched[4]))
+    assert record["photograph"]["sha256"] == hashlib.sha256(photo.read_bytes()).hexdigest()
+    assert record["swatch"]["report_sha256"] == hashlib.sha256(GF180.read_bytes()).hexdigest()
+    assert record["capture"]["encoding"] == cap["encoding"]
+    assert record["capture"]["white_reference"] == cap["white_reference"]
+    again = score.score(photo, GF180, record["corners_px"],
+                        score.load_mapping(tmp_path / "capture.yaml", "capture"))
+    assert again["distinct_colours"] == record["distinct_colours"]
+    assert record["distinct_colours"]["count"] > 1
+
+
+def test_t6_regions_come_from_the_swatch_not_the_picture(tmp_path):
+    """Six colour bands count as six or as one depending on how the picture is
+    cut up, so the cut may only come from the swatch's build report."""
+    bands = [(200, 40, 40), (200, 200, 40), (40, 200, 40), (40, 200, 200), (40, 40, 200), (200, 40, 200)]
+    img = np.repeat(np.repeat(np.array(bands, np.uint8)[None], 20, axis=1), 120, axis=0)
+    flat = score.homography([(0, 0), (120, 0), (120, 120), (0, 120)], [(0, 0), (120, 0), (120, 120), (0, 120)])
+
+    def count(rects):
+        samples = []
+        for i, rect in enumerate(rects):
+            rows, cols = score.sample_pixels(flat, rect, (120, 120))
+            samples.append((i, score.chromaticity(score._decode(img[rows, cols], "srgb").mean(axis=0))))
+        return len(score.count_distinct(samples, score.DEFAULT_RULE))
+
+    assert count([(x, 0, x + 20, 120) for x in range(0, 120, 20)]) == 6
+    assert count([(0, y, 120, y + 20) for y in range(0, 120, 20)]) == 1
+
+    Image.fromarray(img).save(tmp_path / "bands.png")
+    art = BUILD.parents[1]
+    artworks = [p for p in sorted(art.glob("*/build/*.json")) if p.stem not in CELLS]
+    assert art / "owl" / "build" / "gf180_chip_art__owl_140.json" in artworks
+    for report in artworks:
+        with pytest.raises(score.ScoreError, match="incompatible swatch report"):
+            score.score(tmp_path / "bands.png", report, [(0, 0), (120, 0), (120, 120), (0, 120)], {})
+
+
+def test_t7_leaves_out_only_the_gratings_hidden_under_solid_metal():
+    """spec/target-spec.md names tiles 115 to 117 as the only gratings T7 does
+    not cover. Every other grating must be one the model can be compared on."""
+    sw = score.load_swatch(GF180)
+    hidden = []
+    for i in sw.gratings():
+        layers = sw.recipes[i][1].layers()
+        drawn = [layers[name] for name in sw.process.top_down if name in layers]
+        grating = next(n for n, pat in enumerate(drawn) if isinstance(pat, Grating))
+        if any(isinstance(pat, Solid) for pat in drawn[:grating]):
+            hidden.append(i)
+    assert hidden == [115, 116, 117]
+    assert [sw.recipes[i][0] for i in hidden] == [
+        f"M1 grating {pitch} um over field / M3 tone" for pitch in (0.7, 1.0, 1.3)]
+
+    views = [optics.View(mode="oblique", elevation=elevation, azimuth=azimuth, na=0.05)
+             for elevation, azimuth in ((45, 45), (45, 0), (75, 90))]
+    covered = {i for i in sw.gratings() for view in views
+               if not score.predict(sw, i, view, 5600, sw.stack())["reasons"]}
+    assert sorted(covered) == [i for i in sw.gratings() if i not in hidden]
+    assert len(covered) == 84
 
 
 def test_wavelength_of_known_colours():

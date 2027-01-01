@@ -6,13 +6,15 @@
 name: sky130A
 dbu_um: 0.001
 grid_um: 0.005
+# The generator's restriction, not the deck's: mN_angle flags only outside
+# corners sharper than 45 degrees (DR-0004).
 legal_angles: [0, 45, 90, 135]
 # The deck's Al flow has no unslotted-width rule (its slotting checks sit in
 # the Cu flow it does not run), so slotting never triggers: the limit is set
 # beyond any macro rather than guessed from a rule.
 max_unslotted_um: 1000.0
-# m1.3ab / m2.3ab / m3.3cd / m4.5ab: a metal that survives a 1.5 um erosion on
-# every side holds a 3 x 3 um square, and needs the wide spacing around it.
+# m1.3ab / m2.3ab / m3.3cd / m4.5ab: a metal with something left after a 1.5 um
+# erosion on every side is wider than 3 um, and needs the wide spacing around it.
 wide_um: 3.0
 # Boundary layers written around every artwork cell: prBoundary (235/4) and
 # the fill-block purpose (/98) on li1 and every metal, which magic's fill
