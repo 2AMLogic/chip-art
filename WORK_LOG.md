@@ -12,6 +12,8 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ### 2026-12-31
 
+- **PR #97**: refactor: share the sRGB transfer functions across optics and swatch scoring
+- **Issue #93** (closed): Share the sRGB transfer functions across optics and swatch scoring
 - **PR #95**: feat: reserve Metal2 and Metal3 from dummy fill on the SG13CMOS5L owl
 - **Issue #94** (closed): Give the SG13CMOS5L owl a fill keep-out with the per-metal nofill layers
 

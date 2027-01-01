@@ -7,7 +7,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-31T12:45:04Z (snapshot; compare against live labels)_
+_Generated: 2027-01-01T15:09:29Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -24,7 +24,7 @@ _None._
 
 `loom:important`; taken before unlabelled work.
 
-_None._
+- **#101**: Derive live DRC comparison fields from runsets so sky130A switch changes fail CI
 
 ## Ready
 
@@ -42,13 +42,13 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-_None._
+- **#99**: Open the ratifying PR for the target spec and its decision records
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#100**: Ratify the gf180mcuD target specification and five decision records on merge
 
 ## Approved (Awaiting Merge)
 
@@ -60,11 +60,12 @@ _None._
 
 Issues carrying `loom:curated`.
 
-_None._
+- **#99**: Open the ratifying PR for the target spec and its decision records *(curated)*
 
 ## Proposed (Architect / Hermit)
 
-- **#93**: Share the sRGB transfer functions across optics and swatch scoring *(hermit)*
+- **#98**: Share the realized screen geometry of Posts and Halftone with their callers *(hermit)*
+- **#101**: Derive live DRC comparison fields from runsets so sky130A switch changes fail CI *(hermit)*
 
 ## Epics
 
@@ -76,13 +77,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 0 |
 | Very important | 0 |
-| Important | 0 |
+| Important | 1 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 0 |
+| In Progress (`loom:building`) | 1 |
 | Held, no other bucket | 1 |
-| PRs awaiting review | 0 |
+| PRs awaiting review | 1 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 0 |
-| Architect / Hermit proposals | 1 |
+| Curated | 1 |
+| Architect / Hermit proposals | 2 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
