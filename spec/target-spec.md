@@ -17,7 +17,7 @@ been photographed, and the model's predictions do not count as a result.
 ## Scope of the block
 
 The block makes pictures in metal and nothing else. The targets below describe
-floating-metal artwork on gf180mcuD (five metal layers, 11 kA top metal), shaped like a mark
+floating-metal artwork on gf180mcuD (five metal layers, 11 kÅ top metal), shaped like a mark
 and DRC-clean under the PDK's own KLayout runset, delivered as a hard macro.
 It has no via, no net and no front-end layer. An artwork's size is die area,
 which is the integrating die's decision, so defaults stay small.
@@ -144,9 +144,9 @@ usable pair for all 84 and every usable comparison within 15 nm.
 ran. [`drc-coverage.json`](drc-coverage.json) states those limits for each
 process. It lists the SHA-256 of every deck file, the number of rules in each
 report, the rules the deck names that no report lists, and the layers in the
-macros that no rule uses. `scripts/drc_coverage.py` derives it from the
-reports and the installed deck, and CI job `pdk-drc` fails if a fresh run
-differs.
+macros that the deck's source gives no rule or only enumerates.
+`scripts/drc_coverage.py` derives it from the reports and the installed deck,
+and CI job `pdk-drc` fails if a fresh run differs.
 
 The ledger `layout/pdk-drc.jsonl` records the GDS hash, PDK commit, KLayout
 version, deck path and counts. It holds no deck hash, so the deck hashes are
@@ -173,11 +173,23 @@ listed when any of its repeats is.
 | sky130A | `ct.3*`, `via.3*`, `via2.3*`, `via4.3*` | Seal-ring vias. The `seal` switch is off |
 | sky130A | `m1.x` to `m5.x` | Floating metal. The `floating_met` switch is off because artwork metal floats by design |
 
-**Layers no rule uses.** Every drawn metal has rules. On gf180mcuD the
-boundary and PMNDMY do too. The IHP decks have no rule for NoMetFiller
-(160/0). The sky130A deck has none for the boundary (235/4) or the six fill
-blocks (67/98 to 72/98). The repository's own tests compare those shapes with
-the macro's outline.
+**Boundary and fill layers.** Every drawn metal has rules. On gf180mcuD the
+boundary and PMNDMY do too. The other processes check less:
+
+- **SG13G2.** No rule that ran on these macros checks NoMetFiller (160/0).
+- **SG13CMOS5L.** One rule that ran checks NoMetFiller, and only for its grid:
+  `OffGrid.NoMetFiller` in the maximal deck.
+- **Both IHP processes.** When a layout has a seal ring, `Seal.l` checks every
+  layer in the deck's layer list, NoMetFiller included, for shapes outside it.
+  The macros have no seal ring, so that check falls to the integrating die.
+- **sky130A.** The deck leaves the boundary (235/4) and the six fill blocks
+  (67/98 to 72/98) unchecked.
+
+The repository's own tests compare those shapes with the macro's outline. The
+layer lists come from a scan of the deck source, which is a heuristic: it finds
+uses of a layer's variable and lookups by name, but does not follow the code.
+`tests/test_ihp_pdk_facts.py` runs the IHP decks to confirm the NoMetFiller
+cases.
 
 ## Row notes
 

@@ -40,7 +40,7 @@ def test_every_drawn_metal_has_rules(coverage):
     for name, row in RECORD.items():
         metals = {"{}/{}".format(*layer.gds) for layer in coverage.RUNSETS[name].geometry.layers.values()}
         assert metals <= set(row["layers_in_stream"])
-        assert not metals & set(row["layers_in_stream_without_rules"])
+        assert not metals & {*row["layers_in_stream_without_rules"], *row["layers_in_stream_only_enumerated"]}
 
 
 def test_missing_rules(coverage):
@@ -64,7 +64,42 @@ logger.info("nofill has #{nofill_count} polygons")
 extract.call(:top, 81, 0)
 m2_wildcard = "69/20"
 m2 = polygons(m2_wildcard)
+Marker = source.polygons("160/1")
+Marker.ongrid(5.nm).output('OffGrid.Marker', 'grid')
+Unused = source.polygons("160/2")
 m1.width(1).output('M1.a', 'width')
 top.width(1).output('MT.1', 'width')
 """)
-    assert coverage.used_layers(coverage.code(deck)) == {(8, 0), (81, 0), (69, 20)}
+    assert coverage.used_layers(coverage.code(deck)) == {(8, 0), (81, 0), (69, 20), (160, 1)}
+
+
+def test_a_layer_reached_by_name_lookup_is_enumerated(coverage):
+    """The IHP seal-ring rule looks up every layer variable by name, so a layer
+    nothing else uses still has a rule that can reach it."""
+    layers = """metal1_drw = get_polygons(8, 0)
+nometfiller_drw = get_polygons(160, 0)
+metal1_drw.width(1).output('M1.a', 'width')
+"""
+    lookup = """layers = names.filter_map { |name| context.local_variable_get(name.to_sym) }
+layers.each { |layer| layer.not(seal).output('Seal.l', 'outside') }
+"""
+    assert coverage.enumerated_layers(layers) == set()
+    assert coverage.enumerated_layers(layers + lookup) == {(8, 0), (160, 0)}
+    assert coverage.used_layers(layers + lookup) == {(8, 0)}
+
+
+def test_every_report_of_a_deck_lists_the_same_rules(coverage, tmp_path):
+    """A rule swapped for another in one macro's report keeps the count but fails."""
+    runset = coverage.RUNSETS["sky130A"]
+    macros = [tmp_path / "a.gds", tmp_path / "b.gds"]
+
+    def reports(*rules_per_macro):
+        for gds, rules in zip(macros, rules_per_macro):
+            listed = "".join(f"<category><name>{rule}</name></category>" for rule in rules)
+            gds.with_suffix(".drc.lyrdb").write_text(
+                f"<report-database><categories>{listed}</categories><items/></report-database>", encoding="utf-8")
+        return coverage.rules_by_deck(runset, macros, tmp_path)
+
+    assert reports(["m1.1", "m1.2"], ["m1.2", "m1.1"]) == {"sky130A_mr.drc": {"m1.1", "m1.2"}}
+    with pytest.raises(ValueError, match=r"b\.drc\.lyrdb: \['m1\.2', 'other-rule'\]"):
+        reports(["m1.1", "m1.2"], ["m1.1", "other-rule"])

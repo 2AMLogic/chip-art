@@ -38,15 +38,17 @@ file after its preprocessor substitutions.
 **D3. The deck is `sky130A_mr.drc`, run whole.** It is the magic-rules deck
 the MPW precheck applies and open_pdks installs as sky130A's own; the older
 `sky130A.lydrc` beside it fixes its front-end group off. Its rule groups are
-switches that default to off, so the runset passes and records every one:
-`feol`, `beol` and `offgrid` on; `floating_met` off, the deck's default,
-because artwork metal is floating by design and that switch would flag every
-shape of it; `seal` and `sram_exclude` off. The ledger row carries the
-switches, and a live run with other ones does not match it.
+switches, and the runset passes and records every one: `feol`, `beol` and
+`offgrid` on; `floating_met` off, the deck's default, because artwork metal is
+floating by design and that switch would flag every shape of it; `seal` and
+`sram_exclude` off. `seal` has to be passed: the other five default to off, but
+the deck runs its seal-ring rules when `seal` is omitted. The ledger row
+carries the switches, and a live run with other ones does not match it.
 
-**D4. No whole-die rule is eligible.** The deck reads datatypes 20, 44 and
-13 only and has no density or coverage rule, so nothing fires on the empty
-control and no artwork finding is excused. The runset's `die_rules` is empty:
+**D4. No whole-die rule is eligible.** The deck has no density or coverage
+rule. It leaves the only layers on the empty control, the boundary (235/4) and
+the fill blocks (67/98 to 72/98), unchecked. So nothing fires on the control
+and no artwork finding is excused. The runset's `die_rules` is empty:
 the control must be clean and every finding on the artwork counts.
 
 **D5. The fill exclusion is a list of layers.** sky130 has no single marker:

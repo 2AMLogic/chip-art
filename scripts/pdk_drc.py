@@ -86,11 +86,12 @@ IHP_MIN_DENSITY = {"AFil.g", "GFil.g", "M1.j", "M2.j", "M3.j", "M4.j", "TM1.c"}
 # sky130_klayout_pdk checkouts at the commits its reference file names (the
 # magic technology the fill blocks are read back by, and the d25 view and cross
 # section the optical facts come from). Every rule group runs.
-# The deck reads datatypes 20 (drawing), 44 (via) and 13 (res) only, so it has
-# no density or coverage rule, and the PR boundary (235/4) and the fill blocks
-# (/98) fire nothing: the empty control must be clean and no artwork finding is
-# excused. floating_met stays off, the deck's default: artwork metal is
-# floating by design, and that switch would flag every shape of it.
+# The deck has no density or coverage rule and leaves the control's own layers,
+# the PR boundary (235/4) and the fill blocks (67/98 to 72/98), unchecked: the
+# empty control must be clean and no artwork finding is excused. floating_met
+# stays off, the deck's default: artwork metal is floating by design, and that
+# switch would flag every shape of it. seal has no default, and the deck runs
+# the seal-ring rules unless it is given as false.
 SKY130_PRECHECK = Path("mpw_precheck")
 SKY130_SWITCHES = ("feol=true", "beol=true", "offgrid=true", "floating_met=false", "seal=false", "sram_exclude=false")
 SKY130 = Runset("sky130A", "A", SKY130_PRECHECK / "checks/tech-files/sky130A_mr.drc", frozenset(), "SKY130_PDK",

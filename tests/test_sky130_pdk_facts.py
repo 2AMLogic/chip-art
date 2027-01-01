@@ -110,6 +110,12 @@ def test_sky130_rules_are_the_decks(sky130):
     assert not re.search(r"density|coverage", deck, re.I)
     # Artwork metal is floating by design: the floating-metal switch is off unless asked for.
     assert re.search(r'if not defined\? \$floating_met\s*\n\s*\$floating_met = "false"', deck)
+    # DR-0004 D3: every other switch defaults to off too, but seal has no default, and the deck reads that as on.
+    defaults = dict(re.findall(r'^if not defined\? \$(\w+)\s*\n\s*\$\1 = "(\w+)"', deck, re.M))
+    assert defaults == dict.fromkeys(("feol", "beol", "offgrid", "floating_met", "sram_exclude"), "false")
+    assert re.search(r'^if \$seal == "0" \|\| \$seal == "false"\n\s*SEAL = false\nelse\n\s*SEAL = true', deck, re.M)
+    # D4: the deck leaves the control's layers, the boundary and the fill blocks, unchecked.
+    assert not re.search(r"\b(?:235\s*[,/]\s*4|6[7-9]\s*[,/]\s*98|7[0-2]\s*[,/]\s*98)\b", deck)
 
 
 def test_sky130_fill_blocks_and_outline_are_what_magic_reads_back(sky130):

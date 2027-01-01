@@ -7,12 +7,14 @@ an absent file or wrong revision there is a failure.
 import json
 import os
 import re
+import shutil
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
 import yaml
+from klayout import db
 
 from gf180_chip_art.process import Process
 
@@ -73,6 +75,48 @@ def test_ihp_rules_and_layer_map(stack):
             space = max(rules[f"{key}_{suffix}"] for suffix in ("b", "e", "f", "i"))
             expected = width, space, space, rules[f"{key}_d"]
         assert (lay.min_width, lay.min_space, lay.wide_space, lay.min_area) == pytest.approx(expected)
+
+
+def test_what_the_decks_check_on_nometfiller(stack, tmp_path, monkeypatch):
+    """The specification's DRC coverage section: Seal.l reaches NoMetFiller by
+    enumerating every layer, but only beside a seal ring. Without one, only
+    SG13CMOS5L checks it, for its grid."""
+    if shutil.which("klayout") is None:
+        pytest.skip("the klayout binary runs the pinned decks")
+    monkeypatch.syspath_prepend(str(REPO / "scripts"))
+    import drc_coverage
+    import pdk_drc
+
+    proc, pdk = stack
+    marker = proc.fill_exclusion[0]
+    runset = pdk_drc.RUNSETS[proc.name]
+    text = "\n".join(map(drc_coverage.code, drc_coverage.deck_sources(runset, pdk.parent)))
+    grid_rule = proc.name == "sg13cmos5l"
+    assert marker in drc_coverage.enumerated_layers(text)
+    assert (marker in drc_coverage.used_layers(text)) == grid_rule
+
+    def findings(deck_name, x, seal=False):
+        layout = db.Layout()
+        layout.dbu = proc.dbu_um
+        cell = layout.create_cell("marker")
+        cell.shapes(layout.layer(*marker)).insert(db.DBox(x, 1, x + 1, 2))
+        if seal:
+            cell.shapes(layout.layer(39, 4)).insert(db.DBox(0, 0, 20, 20))  # EdgeSeal.boundary
+        gds = tmp_path / "marker.gds"
+        layout.write(str(gds))
+        deck, report, switches = next(run for run in pdk_drc.deck_runs(runset, pdk.parent, gds.with_suffix(".lyrdb"))
+                                      if run[0].stem == deck_name)
+        counts, listed = pdk_drc.run_deck(deck, gds, report, switches)
+        return dict(counts), set(listed)
+
+    main, maximal = runset.deck.stem, f"{proc.name}_maximal"
+    for x, seal, expected in ((21, False, {}), (1, True, {}), (21, True, {"Seal.l": 1})):
+        counts, listed = findings(main, x, seal)
+        assert counts == expected
+        assert ("Seal.l" in listed) == seal
+    counts, listed = findings(maximal, 1.001)
+    assert set(counts) == ({"OffGrid.NoMetFiller"} if grid_rule else set())
+    assert ("OffGrid.NoMetFiller" in listed) == grid_rule
 
 
 def test_ihp_optical_stack_and_step_macro(stack):

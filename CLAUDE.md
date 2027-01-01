@@ -10,7 +10,7 @@ designed and verified by AI agents. The block is a **generator**
 (`src/gf180_chip_art`) plus the artwork it builds (`art/`): each artwork is
 a hard macro (GDS, LEF, blackbox Verilog, empty Liberty) a die can integrate.
 
-- **Default PDK**: gf180mcuD (5 metal layers, 11 kA top metal), the variant the
+- **Default PDK**: gf180mcuD (5 metal layers, 11 kÅ top metal), the variant the
   wafer.space shuttle uses. Rule values the generator relies on live in
   the process description `src/gf180_chip_art/processes/gf180mcuD.yaml`,
   each traced to the PDK deck file it comes from; `tests/test_pdk_facts.py`

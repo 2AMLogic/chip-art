@@ -57,7 +57,8 @@ density, maximum density, forbidden layers and slit checks. CI repeats the
 live counts with the [ledger](../../layout/pdk-drc.jsonl), bound to the GDS
 hash, deck suite, PDK commit and KLayout version. The
 [DRC coverage](../target-spec.md#drc-coverage) section gives the deck files'
-hashes, the rules in no report and the layers without a rule. The two
+hashes, the rules in no report and what the decks check on the boundary and
+fill-exclusion layers. The two
 [metal-step macros](../../art/metal_steps) exercise every routing metal,
 rebuild byte-for-byte and require zero legaliser removals on every drawn
 layer. This process record requires EE review.

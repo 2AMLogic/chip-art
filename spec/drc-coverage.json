@@ -115,7 +115,8 @@
       "81/0",
       "152/5"
     ],
-    "layers_in_stream_without_rules": []
+    "layers_in_stream_without_rules": [],
+    "layers_in_stream_only_enumerated": []
   },
   "sg13cmos5l": {
     "pdk_commit": "e73adb4045731ddec21634146d536380057f6a26",
@@ -194,9 +195,8 @@
       "160/0",
       "189/0"
     ],
-    "layers_in_stream_without_rules": [
-      "160/0"
-    ]
+    "layers_in_stream_without_rules": [],
+    "layers_in_stream_only_enumerated": []
   },
   "sg13g2": {
     "pdk_commit": "e73adb4045731ddec21634146d536380057f6a26",
@@ -282,7 +282,8 @@
       "160/0",
       "189/0"
     ],
-    "layers_in_stream_without_rules": [
+    "layers_in_stream_without_rules": [],
+    "layers_in_stream_only_enumerated": [
       "160/0"
     ]
   },
@@ -350,6 +351,7 @@
       "71/98",
       "72/98",
       "235/4"
-    ]
+    ],
+    "layers_in_stream_only_enumerated": []
   }
 }

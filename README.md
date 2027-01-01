@@ -75,8 +75,8 @@ and sky130A cell names. Each GDS filename matches its top cell.
 
 Every macro reserves its whole outline. The PR-boundary area ranges from
 0.00225 mm² for `sg13cmos5l_steps` to 0.249081 mm² for `sg13g2_swatch`, which
-is the largest because TopMetal2's 5 µm minimum space sets a 5 µm pixel and a
-45 µm tile ([the calibration swatch](#the-calibration-swatch)). The
+is the largest because the generator's 5 µm spacing floor for TopMetal2 sets a
+5 µm pixel and a 45 µm tile ([the calibration swatch](#the-calibration-swatch)). The
 [area record](layout/area.json) holds it for each macro, bound to the clean
 DRC record for the GDS's SHA-256. On `owl_166`, `deepai_166`,
 `wafer_space_171`, `wafer_space_v2_171` and `corner_swatch` the PMNDMY
@@ -318,8 +318,8 @@ blind spots are polarisation and pitch: cyan on gf180mcuD sends 11 times more
 to the camera under p than under s light, while eyes sends 2.6 times more
 under s; and the formula's zeros are not real. At exactly half duty it gives
 0 for the second order, where the solver gives 0.013 (s) and 0.003 (p) on
-SG13CMOS5L cyan, a geometry that stack's 0.6 µm spacing forbids. The duty
-sweep moves the first-order gf180mcuD cyan stroke from 0.004 to 0.103 under
+SG13CMOS5L cyan, a geometry the generator's 0.6 µm spacing floor for that
+stack rules out. The duty sweep moves the first-order gf180mcuD cyan stroke from 0.004 to 0.103 under
 s light as its line grows from 0.23 to 0.34 µm (the widest is one the 0.23 µm
 spacing rule forbids), and eyes from 0.196 down to 0.069 over the same range:
 a dependence on line width the formula does not have.
@@ -365,10 +365,10 @@ There is one per process, and each is built for its process's own rules:
 `gf180_chip_art__swatch` (296.8 × 248.8 µm), `sg13g2_swatch` (609 × 409 µm),
 `sg13cmos5l_swatch` (304.12 × 181.12 µm) and `sky130A_swatch`
 (296.8 × 176.8 µm). The catalogue is the same set of families on every
-process, with every pitch on a 0.1 µm lattice that starts where the layer's
-own rules let the pattern draw (1.3 µm for SG13G2's Metal1, whose 0.6 µm
-space leaves no finer grating; 0.3 µm for sky130A's met1 and met2), and with
-gratings only up to the longest pitch the swatch's views still show in colour
+process, with every pitch on a 0.1 µm lattice that starts where the
+generator's limits for the layer let the pattern draw (1.3 µm for SG13G2's
+Metal1, whose 0.6 µm spacing floor leaves no finer grating; 0.3 µm for
+sky130A's met1 and met2), and with gratings only up to the longest pitch the swatch's views still show in colour
 (2.7 µm: the third order at the edge of the visible band from 60° oblique
 light), so a coarse top metal contributes tones and halftones but no
 grating tiles. A halftone tile is named for the coverage it draws, which a

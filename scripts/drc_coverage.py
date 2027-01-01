@@ -7,14 +7,20 @@
 For each process this derives, from the reports scripts/pdk_drc.py left beside
 the committed GDS and from the installed deck (the same *_ROOT variables), the
 SHA-256 of every deck file, how many rules each report lists, the rules the
-deck's source names that no report lists, and the layers in the macros that no
-rule uses.
+deck's source names that no report lists, and the layers in the macros that the
+source gives no rule or only enumerates.
 
 A report lists a rule once the deck has run it to its output, findings or not.
 A rule missing from every report was either switched off or sits behind a
 condition the layout did not meet; the specification says which. A name the
 source builds from a variable, one rule per metal for example, counts as listed
 when any report has a name of that form.
+
+The layer fields are a heuristic: they come from a scan of the deck's source,
+which looks for uses of each layer's variable and does not follow the code. A
+deck can also look its variables up by name while it runs, as the IHP seal-ring
+rule does with every layer in layers_def.drc. A layer only such a lookup can
+reach is listed as enumerated, not as without rules.
 """
 
 import argparse
@@ -32,7 +38,8 @@ from pdk_drc import REPO_ROOT, RUNSETS, Runset, deck_runs, read_report, runset_f
 RECORD = Path("spec/drc-coverage.json")
 OUTPUT = re.compile(r"""\.output\(\s*(['"])(.*?)\1""", re.S)
 NUMBERS = re.compile(r"(?:(\w+)\s*=\s*\w+|:(\w+)\s*,\s*|\()\(?\s*(\d+)\s*,\s*(\d+)\s*\)")
-WILDCARD = re.compile(r'(\w+)\s*=\s*"(\d+)/(\d+)"')
+WILDCARD = re.compile(r'(\w+)\s*=\s*(?:source\.polygons\(\s*)?"(\d+)/(\d+)"')
+ENUMERATION = re.compile(r"\blocal_variable_get\b")
 
 
 def deck_sources(runset: Runset, pdk_root: Path) -> list[Path]:
@@ -62,16 +69,24 @@ def missing_rules(text: str, evaluated: set[str]) -> list[str]:
     return sorted({name for _, name in OUTPUT.findall(text) if not ran(name)})
 
 
+def named_layers(text: str) -> list[tuple[str, tuple[int, int]]]:
+    """Each name the deck reads a layer into, with the layer."""
+    names = [(a or b, (int(n), int(d))) for a, b, n, d in NUMBERS.findall(text)]
+    names += [(name, (int(n), int(d))) for name, n, d in WILDCARD.findall(text)]
+    return [(name, layer) for name, layer in names if name]
+
+
 def used_layers(text: str) -> set[tuple[int, int]]:
     """The layers the deck reads into a name that something other than a
     shape count goes on to use."""
-    used = set()
-    names = [(a or b, int(n), int(d)) for a, b, n, d in NUMBERS.findall(text)]
-    names += [(name, int(n), int(d)) for name, n, d in WILDCARD.findall(text)]
-    for name, number, datatype in names:
-        if name and re.search(rf"(?<![\w:]){name}\b(?!\s*=[^=]|\.count\b)", text):
-            used.add((number, datatype))
-    return used
+    return {layer for name, layer in named_layers(text)
+            if re.search(rf"(?<![\w:]){name}\b(?!\s*=[^=]|\.count\b)", text)}
+
+
+def enumerated_layers(text: str) -> set[tuple[int, int]]:
+    """The layers a rule may reach without naming them: every layer the deck
+    reads into a name, if it looks variables up by name while it runs."""
+    return {layer for _, layer in named_layers(text)} if ENUMERATION.search(text) else set()
 
 
 def stream_layers(gds: Path) -> set[tuple[int, int]]:
@@ -82,25 +97,32 @@ def stream_layers(gds: Path) -> set[tuple[int, int]]:
             if not top.begin_shapes_rec(index).at_end()}
 
 
-def coverage(runset: Runset, macros: list[Path], pdk_root: Path) -> dict:
-    sources = deck_sources(runset, pdk_root)
-    text = "\n".join(map(code, sources))
-    counts, evaluated = {}, set()
+def rules_by_deck(runset: Runset, macros: list[Path], pdk_root: Path) -> dict[str, set[str]]:
+    """The rules each deck's reports list, which must be the same for every macro."""
+    listed = {}
     for gds in macros:
         for deck, report, _ in deck_runs(runset, pdk_root, gds.with_suffix(".drc.lyrdb")):
             rules = set(read_report(report)[1])
-            if counts.setdefault(deck.name, len(rules)) != len(rules):
-                raise ValueError(f"{report}: evaluated {len(rules)} rules, other macros {counts[deck.name]}")
-            evaluated |= rules
+            if differ := listed.setdefault(deck.name, rules) ^ rules:
+                raise ValueError(f"{report}: {sorted(differ)} not listed for every macro")
+    return listed
+
+
+def coverage(runset: Runset, macros: list[Path], pdk_root: Path) -> dict:
+    sources = deck_sources(runset, pdk_root)
+    text = "\n".join(map(code, sources))
+    listed = rules_by_deck(runset, macros, pdk_root)
     layers = set().union(*map(stream_layers, macros))
+    unnamed = layers - used_layers(text)
     return {
         **ci_pins(REPO_ROOT, runset), **runset.deck_fields(),
         "macros": [gds.stem for gds in macros],
         "deck_sha256": {p.relative_to(pdk_root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},
-        "rules_evaluated": counts,
-        "rules_not_in_any_report": missing_rules(text, evaluated),
+        "rules_evaluated": {deck: len(rules) for deck, rules in listed.items()},
+        "rules_not_in_any_report": missing_rules(text, set().union(*listed.values())),
         "layers_in_stream": [f"{n}/{d}" for n, d in sorted(layers)],
-        "layers_in_stream_without_rules": [f"{n}/{d}" for n, d in sorted(layers - used_layers(text))],
+        "layers_in_stream_without_rules": [f"{n}/{d}" for n, d in sorted(unnamed - enumerated_layers(text))],
+        "layers_in_stream_only_enumerated": [f"{n}/{d}" for n, d in sorted(unnamed & enumerated_layers(text))],
     }
 
 

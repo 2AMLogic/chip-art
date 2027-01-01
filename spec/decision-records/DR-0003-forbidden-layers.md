@@ -66,10 +66,10 @@ design choice. Metal2 and Metal3 mirror the reference generator of the
 Tiny Tapeout project that first drew this mark on the stack, which leaves
 Metal1 and Metal4 to the design. The strokes are second-order gratings at
 40 % duty because the generator keeps every gap on the stack's ordinary
-metals at 0.60 µm or more. That is the generator's conservative choice: the
-deck asks for 0.60 µm only beside wide metal with a long parallel run
-(`M1.f`, `Mn.f`), and for 0.18 µm on Metal1 and 0.21 µm on Metal2 to Metal4
-otherwise (`M1.b`, `Mn.b`). At 40 % duty it makes the pitch at least 1 µm,
+metals at 0.60 µm or more. That is the generator's conservative choice: it
+applies the largest of the deck's spacing rules for these metals (`.b`, `.e`,
+`.f` and `.i`) to every gap, including gaps where the deck allows less. At
+40 % duty it makes the pitch at least 1 µm,
 which leaves no first-order pitch for cyan or orange at 60°; the
 glow is a third-order dot lattice so it stays dimmer than the strokes.
 
