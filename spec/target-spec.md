@@ -2,7 +2,8 @@
 
 Status: RATIFIED
 
-The merge of this PR ratifies this specification and DR-0001 through DR-0005.
+The merge of this PR ratifies this specification and DR-0001 through DR-0005
+(PR #100, for issue #99).
 The [ratification process](../README.md#target-specification) requires EE
 and market reviews and the operator's approval of the same head before merge.
 The values proposed in #20 are unchanged. Changing a target requires a
@@ -43,7 +44,7 @@ and sky130A. CI also checks those macros against their own layers and decks.
 | T4 | Layers used | Metal1–Metal5 drawn, 0/0 boundary, 152/5 PMNDMY; no vias, no nets | front-end layers with full DRC coverage | Each committed gf180mcuD macro's GDS carries drawn shapes only on Metal1 (34/0), Metal2 (36/0), Metal3 (42/0), Metal4 (46/0) and Metal5 (81/0), framed by the PR boundary (0/0) and PMNDMY (152/5), with nothing on a via or front-end layer. Its LEF declares an obstruction on every metal and no pin, its Verilog module has no ports and its Liberty cell is empty, so no net can connect to it. The stretch is scored the same way once poly, active and silicide block are drawn, each with a deck-equivalent check in `src/gf180_chip_art/legalize.py` and a clean run of T1. | Asserted by `tests/test_committed_macros.py`, run in CI job `test`, step "Unit tests". It reads every committed gf180mcuD GDS with the KLayout API and checks each drawn layer against the IDs above and each vertex against the 5 nm grid, and reads the views that `write_macro` in `src/gf180_chip_art/build.py` emits: the LEF must declare `CLASS BLOCK`, no pin and an obstruction on every metal that matches PMNDMY, the Verilog module must have no port and the Liberty cell must be empty. The layer list and IDs live in the gf180mcuD process description `src/gf180_chip_art/processes/gf180mcuD.yaml` (`layers`, `pr_boundary`, `fill_exclusion`). |
 | T5 | Owl macro area | 140 × 140 µm (corner) | 200 and 300 µm (core) | `size_um` reads 140 × 140 µm in `art/owl/build/gf180_chip_art__owl_140.json`. The stretch scores when it reads 200 × 200 µm in `gf180_chip_art__owl_200.json` and 300 × 300 µm in `gf180_chip_art__owl_300.json`. The `SIZE` line of each LEF says the same. | Asserted by `tests/test_committed_macros.py`, run in CI job `test`, step "Unit tests": the build JSONs, which `write_macro` in `src/gf180_chip_art/build.py` writes from `size_um` in `art/owl/owl.yaml`, must read those sizes, and so must the PR boundary box of each GDS, the `SIZE` line of each LEF and the README's macro table. The corner rationale is in the README's "The owl" section and in [DR-0001](decision-records/DR-0001-target-spec.md). |
 | T6 | Distinct colours under one oblique view, measured on silicon | — | ≥ 6 | Once the calibration-swatch record exists, count at least six distinct colours in one oblique photograph of the swatch or an artwork on silicon, using the [T6 grouping rule](#t6-counting-colours). | Awaiting the [silicon record](#silicon-rows) with the photograph, setup and colour count under `measurements/`. |
-| T7 | Predicted vs measured hue, swatch gratings | — | within 15 nm dominant wavelength | Every line-grating tile of the swatch must have usable measured and predicted dominant wavelengths for the same recipe and view, with an absolute difference of at most 15 nm. See the [T7 comparison](#t7-comparing-gratings). | Awaiting the [silicon record](#silicon-rows) with a comparison for each grating tile in the swatch key, using `score.wavelength` for both values. |
+| T7 | Predicted vs measured hue, swatch gratings | — | within 15 nm dominant wavelength | Every line-grating tile of the gf180mcuD swatch, except tiles 115, 116 and 117, whose gratings are hidden under solid Metal3, must have usable measured and predicted dominant wavelengths for the same recipe and view, with an absolute difference of at most 15 nm. See the [T7 comparison](#t7-comparing-gratings). | Awaiting the [silicon record](#silicon-rows) with a comparison for each of the 84 grating tiles T7 covers, using `score.wavelength` for both values. |
 
 ## Silicon rows
 
@@ -89,7 +90,17 @@ singletons. A colour can count here even if it has no dominant wavelength.
 
 ### T7 comparing gratings
 
-For each line-grating tile, including mixed recipes, use the
+T7 covers 84 of the 87 line-grating tiles in the gf180mcuD swatch. Exactly
+three are left out, by key index: 115, 116 and 117
+(`M1 grating 0.7 um`, `1.0 um` and `1.3 um over field / M3 tone`). Each of
+them draws its Metal1 grating under solid Metal3 that covers the whole tile.
+The metal is opaque, so no light from the grating reaches the camera and the
+model has no usable wavelength for it in any view. No other tile may be left
+out because it lacks a usable pair. `tests/test_score.py` checks that these
+three are the only hidden gratings and that the model gives each of the other
+84 a usable wavelength in at least one view.
+
+For each of the 84 tiles, use the
 [`chip-art score` method](../README.md#scoring-a-photograph) on both the
 photograph and the model prediction. Convert white-balanced linear sRGB
 to CIE 1931 xy and use `score.wavelength` from D65 on the 400–660 nm
@@ -101,9 +112,9 @@ misses the stretch, regardless of the average. If either side is unusable,
 keep the tile and its reasons with `within_15nm: null`. That view supplies
 no evidence of agreement for the tile. Additional recorded views may
 supply missing pairs, always matching the prediction to the photographed
-view. The result stays incomplete if any tile still lacks a usable pair
-and no comparison has failed. Meeting the stretch requires coverage of
-every tile and every usable comparison within 15 nm.
+view. The result stays incomplete if any of the 84 tiles still lacks a
+usable pair and no comparison has failed. Meeting the stretch requires a
+usable pair for all 84 and every usable comparison within 15 nm.
 
 ## Row notes
 

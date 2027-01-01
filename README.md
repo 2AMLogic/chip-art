@@ -449,8 +449,10 @@ white_reference: {rgb: [228, 225, 219]}            # or region: [x0, y0, x1, y1]
   or `model_no_light` (predicted luminance below 10⁻⁶).
 - **T7** compares each grating individually. Any error over 15 nm misses the
   stretch. A null comparison leaves that tile unverified in that view. To
-  meet T7, every tile needs a usable pair in at least one recorded view and
-  every usable pair must be within 15 nm.
+  meet T7, 84 of the 87 gf180mcuD gratings each need a usable pair in at least
+  one recorded view, and every usable pair must be within 15 nm. Only tiles
+  115, 116 and 117 (the mixed recipes) are left out: solid Metal3 hides their
+  Metal1 gratings, so no view can show them.
 - **T6** counts colours in one oblique view. Skip undersampled, clipped and
   too-dark tiles. In index order, each remaining tile joins the first group
   whose first tile is less than 0.04 away in CIE 1976 u′v′ (Euclidean distance).

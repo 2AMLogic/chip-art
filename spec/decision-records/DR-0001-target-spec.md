@@ -7,8 +7,9 @@ Date: 2026-12-19. Proposed in #20.
 ## Context
 
 This record covers the four design choices behind the gf180mcuD
-[target specification](../target-spec.md). It takes effect on merge with
-the specification. DR-0002 through DR-0005 describe the other processes.
+[target specification](../target-spec.md), and the reason for T6's colour
+threshold. It takes effect on merge with the specification. DR-0002 through
+DR-0005 describe the other processes.
 
 ## D1. An empty cell is the control, and nine whole-die rules are measured against it
 
@@ -80,7 +81,9 @@ its own DRC coverage; that is the stretch of row T4.
 **Decision.** Everything the generator writes has every vertex on the 5 nm
 grid and every edge at 0, 45, 90 or 135 degrees. Each pattern places its
 vertices on that grid. The legaliser checks angles with the deck's own
-primitives and reports any removals. An off-grid vertex fails the build.
+primitives and reports any removals. An off-grid vertex on a polygon's outer
+contour fails the build. On the committed macros,
+`tests/test_committed_macros.py` and the PDK deck check hole vertices too.
 
 **Rationale.** The PDK's deck flags an off-grid vertex (`OFFGRID`) and an edge
 at any other angle (`ACUTE`) on every drawn layer. Snapping at the source
@@ -94,7 +97,8 @@ and `snap_up()`. `src/gf180_chip_art/patterns.py` anchors every pattern to
 the global origin so it continues seamlessly across pixels. Diagonal gratings get
 square ends so no acute corner reaches the edge of a region. In
 `src/gf180_chip_art/legalize.py`, `violations()` flags edges at other angles,
-`offgrid()` counts off-grid vertices, and `legalize()` raises if any survive.
+`offgrid()` counts off-grid vertices on outer contours, not holes, and
+`legalize()` raises if any survive.
 `tests/test_legal.py` asserts both for every layer of each random mixture.
 
 **Consequences.** A grating can face only four ways. A line at another angle
@@ -132,6 +136,18 @@ than the 0.5 µm of the others, so the owl fits its square.
 freeze. The 166 × 122 µm variant with a bevelled corner is a later, tighter
 corner fit that row T5 neither requires nor scores. This is row T5.
 
+## The T6 colour threshold
+
+A T6 sample starts a new colour when it is at least 0.04 in CIE 1976 u′v′ from
+the first sample of every group so far. The 0.04 is a convention, adopted from
+the scorer's default (#84), not a limit measured on silicon. It is about ten times 0.004, a step often taken
+as just noticeable, so small reading errors should not add colours.
+
+The model predicts exactly six colours at elevation 60° for azimuths 0° and
+45° (5600 K, NA 0.05, tiles of luminance 0.001 or more). That leaves no margin
+over the stretch of six in those views. The count there is still six at a
+threshold of 0.06. These are predictions, not measurements.
+
 ## Not decided here
 
 - The target and stretch values. They are carried from the README's table
@@ -144,7 +160,7 @@ corner fit that row T5 neither requires nor scores. This is row T5.
 
 ## References
 
-- [`spec/target-spec.md`](../target-spec.md), rows T1, T4 and T5.
+- [`spec/target-spec.md`](../target-spec.md), rows T1, T4, T5 and T6.
 - README: "Status", "How it works" and "The owl".
 - `scripts/pdk_drc.py`, `scripts/check_drc_records.py` and
   `layout/pdk-drc.jsonl`.
