@@ -1,22 +1,19 @@
 # Roadmap
 
 chip-art turns an image into a DRC-clean hard macro of floating metal
-on gf180mcuD, choosing for every pixel among thin-film interference,
-halftones and diffraction gratings ([README](README.md)). It is driving
-toward two things: a ratified target specification whose seven rows
-([`spec/target-spec.md`](spec/target-spec.md), T1 to T7) are each scored by
-recorded evidence, and colours that are measured rather than predicted, which
-needs the calibration swatch photographed on silicon and committed under
-`measurements/`. Until a colour is measured that way, it is the optics
-model's prediction.
+on four processes, choosing for every pixel among thin-film interference,
+halftones and diffraction gratings ([README](README.md)). The
+[target specification](spec/target-spec.md) calls for recorded evidence
+for seven rows on gf180mcuD. Scoring the last two requires photographs of
+silicon under `measurements/`. Until then colours are model predictions.
 
 The block draws metal only today: no vias, no nets, no front-end layers.
 Front-end layers have their own prerequisites (see [Later](#later)), and
 whether to schedule them before silicon is an
 [open question](#open-direction-questions).
 
-Status as of 2026-12-22, `main` @ `74710d9`. This file orders the work. It
-is not evidence: the records are [`layout/pdk-drc.jsonl`](layout/pdk-drc.jsonl),
+This file orders the work. The evidence as of 2027-01-01 (`main` at
+`615aad7`) is in [`layout/pdk-drc.jsonl`](layout/pdk-drc.jsonl),
 [`layout/area.json`](layout/area.json), the build JSONs under `art/*/build/`
 and the CI workflow, and the targets are in [`spec/`](spec/README.md).
 `WORK_PLAN.md` is a generated snapshot of the tracker, not direction.
@@ -25,53 +22,42 @@ and the CI workflow, and the targets are in [`spec/`](spec/README.md).
 
 Done and evidenced on `main`:
 
-- **15 committed macros** in six artworks (owl, wafer.space, wafer.space v2,
-  DeepAI, calibration swatch, corner swatch), listed in the
+- **22 committed macros** (15 gf180mcuD, five IHP and two sky130A), listed in the
   [README's Status section](README.md#status).
 - **Design stage `layout-DRC-LVS-clean`** (#25). Every macro is clean under
-  the PDK's own KLayout runset for variant D against an empty-cell control,
+  its process's own KLayout runset against an empty-cell control,
   recorded per macro in [`layout/pdk-drc.jsonl`](layout/pdk-drc.jsonl) (#21)
   and repeated and cross-checked by CI (#24). The macros are floating metal
   with no nets, so LVS is inapplicable and no LVS comparison was performed.
-- **Measured area** 0.0196–0.09 mm² (PR-boundary area, smallest to largest
+- **Measured area** 0.00225–0.249081 mm² (PR-boundary area, smallest to largest
   macro), in [`layout/area.json`](layout/area.json), bound to the clean DRC
   record for each GDS (#40).
 - **Spec rows T1 to T5 are scored by CI**: T1 by the `pdk-drc` job, T3 by the
   rebuild-and-diff step, T2, T4 and T5 by `tests/test_committed_macros.py`
   (#35). The T5 stretch sizes (200 and 300 µm owl) are committed.
-- **The target spec and DR-0001 are written** (#20), with a guard that keeps
-  the README table and the spec table identical.
+- **The target spec and five decision records** are in
+  [`spec/`](spec/README.md). CI keeps the README and spec targets identical.
 
 Not done:
 
-- **The spec is not ratified.** [`spec/target-spec.md`](spec/target-spec.md)
-  and [DR-0001](spec/decision-records/DR-0001-target-spec.md) are both
-  `Status: proposed`; nothing in `spec/` is a ratified requirement yet
-  ([`spec/README.md`](spec/README.md)).
 - **Nothing has been seen on silicon.** `measurements/` does not exist, so
   T6 and T7 cannot be scored and bright-field colours especially are guesses
   ([README](README.md#status)).
 
 ## Now
 
-- **Keep CI honest on `main`.** The `pdk-drc` job failed on timed-out
-  KLayout downloads (#45). The download host answers again as of 2026-12-22;
-  a fix that bounds and retries the download is in review in #46.
-
-The tracker holds no other open work item. What follows is ordered from what
-the repository's own documents say comes after, and none of it has an issue
-yet.
+- **Ratification (#99).** The target specification and DR-0001 through
+  DR-0005 carry `Status: RATIFIED`, effective when the PR for #99 merges.
+  The [README](README.md#target-specification) and [`CLAUDE.md`](CLAUDE.md)
+  require independent EE and market reviews of the final head, operator
+  ratification and a green `2am/ratification` check before merge.
 
 ## Next
 
-- **Ratify the target spec.** The process is in the
-  [README](README.md#target-specification-draft--engineering-to-ratify) and
-  [`CLAUDE.md`](CLAUDE.md): a pull request sets the status, an EE reviewer and
-  a market reviewer record their reviews against its head, and the operator
-  ratifies. The two points listed under
-  [Open at proposal](spec/target-spec.md#open-at-proposal) (when two colours
-  count as distinct for T6; per tile or average for T7) are for the reviewers
-  to settle first.
+- **Score the silicon rows when photographs are available.** The
+  [specification](spec/target-spec.md#silicon-rows) defines how to count
+  distinct colours in one oblique view for T6 and compare dominant
+  wavelengths per grating tile for T7.
 
 ## Later
 
@@ -93,7 +79,6 @@ no design yet:
   (what was photographed, the photograph, the viewing setup, the score) is
   specified under [Silicon rows](spec/target-spec.md#silicon-rows). No agent
   can produce it.
-- **Ratification** waits on the operator, after the reviews above.
 
 ## Not planned
 
@@ -113,17 +98,14 @@ Ruled out by [`CLAUDE.md`](CLAUDE.md) and DR-0001:
 
 ## Open direction questions
 
-1. The spec PR (#27) merged with `Status: proposed`. Should a ratifying pull
-   request for `spec/target-spec.md` and DR-0001 be opened now, or does
-   ratification wait for something else first?
-2. Is there a die and a run on which the calibration swatch (`swatch` or
+1. Is there a die and a run on which the calibration swatch (`swatch` or
    `corner_swatch`) will be fabricated and photographed, and who commits the
    `measurements/` record? The repository names no run.
-3. Of the two "Later" items, front-end layers and staircase gratings at any
+2. Of the two "Later" items, front-end layers and staircase gratings at any
    angle, which comes first, and should either be started before silicon
    measurements exist to calibrate the optics model?
-4. The design-stage ladder has `extracted-verified` between the current rung
+3. The design-stage ladder has `extracted-verified` between the current rung
    and `silicon`. What, if anything, does that rung mean for a netless
    floating-metal macro, in the way #25 decided the LVS reading?
-5. Is more artwork (new marks or new sizes) wanted, or is the committed set
-   of 15 macros the intended set until silicon comes back?
+4. Is more artwork (new marks or new sizes) wanted, or is the committed set
+   of 22 macros the intended set until silicon comes back?

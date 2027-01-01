@@ -1,25 +1,19 @@
 # DR-0001: Decisions behind the target specification
 
-Status: proposed
+Status: RATIFIED
 
 Date: 2026-12-19. Proposed in #20.
 
 ## Context
 
-[`spec/target-spec.md`](../target-spec.md) states seven targets. Some of
-them rest on choices made earlier in the generator and in the CI runner, while
-the README's draft table was the only record of the targets, so the reasons
-were never written down. This record states four of those choices: what was
-decided, why, where it lives and what it costs, so the specification can be
-reviewed against them.
-
-Every decision here was already taken in the tree before this record was
-written. None is new and none is changed by it.
+This record covers the four design choices behind the gf180mcuD
+[target specification](../target-spec.md). It takes effect on merge with
+the specification. DR-0002 through DR-0005 describe the other processes.
 
 ## D1. An empty cell is the control, and nine whole-die rules are measured against it
 
-**Decision.** Every committed macro is judged by the PDK's own KLayout deck
-for variant D, run flat. The same deck also runs on a control: a cell with the
+**Decision.** Every committed gf180mcuD macro is judged by the PDK's own KLayout
+deck for variant D, run flat. The same deck also runs on a control with the
 macro's top cell name, database unit and boundary layers (PR boundary 0/0 and
 PMNDMY 152/5) and nothing drawn. For nine rules, `DCF.1a`, `DCF.1b`, `M1.4` to
 `M5.4`, `MT.3` and `PL.8`, only findings above the control's count are the
@@ -35,11 +29,12 @@ rules by name, keeps the control honest: a rule the empty cell trips for any
 other reason is no baseline and stops the run. No rule outside the nine is
 ever subtracted.
 
-**Where it lives.** `scripts/pdk_drc.py` holds `DECK`, `VARIANT`,
-`BOUNDARY_LAYERS` and `DIE_RULES`; `control_for()` builds the control and
-`verdict()` applies the rule. `tests/test_pdk_drc.py` pins the nine names and
-the arithmetic. The control replaced a list of rule names in commit `cb3677e`;
-pull request #14 narrowed the subtraction to these nine rules (issue #12).
+**Where it lives.** `scripts/pdk_drc.py` defines the `GF180` runset with
+`DECK`, `VARIANT` and `DIE_RULES`. `control_for()` copies the boundary layers
+identified by the process description and `verdict()` applies the rule.
+`tests/test_pdk_drc.py` pins the nine names and the arithmetic. The control
+replaced a list of rule names in commit `cb3677e`. Pull request #14 narrowed
+the subtraction to these nine rules (issue #12).
 Pull request #23 added the pinned verdict per macro in `layout/pdk-drc.jsonl`
 and its offline check, `scripts/check_drc_records.py` (issue #21).
 
@@ -63,9 +58,9 @@ density handling of their own, and their own DRC coverage, before anything may
 be drawn on them. Until that exists the block stays floating metal. With no
 net, the artwork cannot change what the die does.
 
-**Where it lives.** `src/gf180_chip_art/pdk.py` holds the layer list: `METALS`
-with each layer's GDS number, `LAYERS`, which is the metals and nothing else,
-and the two boundary layers `PR_BOUNDARY` and `PMNDMY`. `write_macro` in
+**Where it lives.** `src/gf180_chip_art/processes/gf180mcuD.yaml` lists the
+metals and their GDS pairs under `layers`. Its `pr_boundary` and
+`fill_exclusion` give the PR boundary and PMNDMY. `write_macro` in
 `src/gf180_chip_art/build.py` emits the geometry and the views: a LEF macro of
 class `BLOCK` with an obstruction on every metal and no pin, a Verilog
 blackbox module with no ports, and an empty Liberty cell. The committed files
@@ -84,18 +79,19 @@ its own DRC coverage; that is the stretch of row T4.
 
 **Decision.** Everything the generator writes has every vertex on the 5 nm
 grid and every edge at 0, 45, 90 or 135 degrees. Each pattern places its
-vertices on that grid. The legaliser then checks grid and angle with the
-deck's own primitives, removes anything left over and reports the count.
+vertices on that grid. The legaliser checks angles with the deck's own
+primitives and reports any removals. An off-grid vertex fails the build.
 
 **Rationale.** The PDK's deck flags an off-grid vertex (`OFFGRID`) and an edge
 at any other angle (`ACUTE`) on every drawn layer. Snapping at the source
 makes every pattern legal by construction, including where two patterns meet,
 and the final check is a net rather than part of the design.
 
-**Where it lives.** `src/gf180_chip_art/pdk.py` holds `DBU_UM`, `GRID_UM`,
-`GRID_DBU`, `LEGAL_ANGLES` and the two snapping functions `snap()` and
-`snap_up()`. `src/gf180_chip_art/patterns.py` anchors every pattern to the
-global origin so it continues seamlessly across pixels; diagonal gratings get
+**Where it lives.** `src/gf180_chip_art/processes/gf180mcuD.yaml` sets
+`dbu_um`, `grid_um` and `legal_angles`. `Process` in
+`src/gf180_chip_art/process.py` derives `grid_dbu` and provides `snap()`
+and `snap_up()`. `src/gf180_chip_art/patterns.py` anchors every pattern to
+the global origin so it continues seamlessly across pixels. Diagonal gratings get
 square ends so no acute corner reaches the edge of a region. In
 `src/gf180_chip_art/legalize.py`, `violations()` flags edges at other angles,
 `offgrid()` counts off-grid vertices, and `legalize()` raises if any survive.
@@ -140,10 +136,9 @@ corner fit that row T5 neither requires nor scores. This is row T5.
 
 - The target and stretch values. They are carried from the README's table
   unchanged.
-- Ratification. It follows the repository's own process on the pull request
-  that carries the specification.
-- The two silicon rows, T6 and T7. They stay unmeasurable until a
-  `measurements/` record exists, and the spec lists what they leave open.
+- The silicon measurements for T6 and T7. The
+  [scoring rules](../target-spec.md#silicon-rows) require a `measurements/`
+  record before either stretch can be assessed.
 - Front-end layers. They are the stretch of row T4 and need their own DRC
   coverage first.
 
@@ -153,4 +148,5 @@ corner fit that row T5 neither requires nor scores. This is row T5.
 - README: "Status", "How it works" and "The owl".
 - `scripts/pdk_drc.py`, `scripts/check_drc_records.py` and
   `layout/pdk-drc.jsonl`.
-- `src/gf180_chip_art/pdk.py`, `patterns.py`, `legalize.py` and `build.py`.
+- Under `src/gf180_chip_art/`, see `processes/gf180mcuD.yaml`, `process.py`,
+  `patterns.py`, `legalize.py` and `build.py`.

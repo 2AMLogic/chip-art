@@ -299,6 +299,20 @@ def test_distinct_count_follows_the_rule(tmp_path, matched):
     assert len(score.count_distinct(samples, score.distinct_rule({"min_distance": 0.01}))) == 3
 
 
+def test_t6_uses_the_first_matching_colour_in_tile_index_order():
+    rule = score.distinct_rule()
+    assert rule == {"metric": "uv", "min_distance": 0.04, "min_tiles": 1}
+    # The middle xy lies within 0.04 in u'v' of both ends, nearer the right.
+    # With the ends first it joins the left group. As first tile it unites all three.
+    left, middle, right = (np.array([x, 0.30]) for x in (0.30, 0.35, 0.39))
+    assert score.count_distinct([(2, middle), (1, right), (0, left)], rule) == [
+        {"first_tile": 0, "tiles": 2}, {"first_tile": 1, "tiles": 1},
+    ]
+    assert score.count_distinct([(0, middle), (1, left), (2, right)], rule) == [
+        {"first_tile": 0, "tiles": 3},
+    ]
+
+
 def test_wavelength_of_known_colours():
     nm, purity = score.wavelength(score.chromaticity([0, 1, 0]))
     assert 545 < nm < 553 and 0.5 < purity < 1

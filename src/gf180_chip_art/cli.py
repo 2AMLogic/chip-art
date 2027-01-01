@@ -101,7 +101,7 @@ def main(argv=None) -> int:
                     help="macro outline corners in the photo: top-left, top-right, bottom-right, "
                          "bottom-left of the design (pixels, x right, y down)")
     sc.add_argument("--capture", type=Path, required=True, help="capture metadata, YAML or JSON")
-    sc.add_argument("--distinct-rule", type=Path, help="YAML or JSON overriding the provisional counting rule")
+    sc.add_argument("--distinct-rule", type=Path, help="YAML or JSON overriding the T6 default for diagnostics")
     sc.add_argument("--distinct-metric", choices=("uv", "xy"))
     sc.add_argument("--distinct-distance", type=float)
     sc.add_argument("--distinct-min-tiles", type=int)

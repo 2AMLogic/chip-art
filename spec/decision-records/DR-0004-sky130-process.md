@@ -1,6 +1,6 @@
 # DR-0004: Qualifying artwork on SkyWater sky130A
 
-Status: proposed
+Status: RATIFIED
 
 Date: 2026-12-28. Proposed in #70, step 5 of the plan in #67. It follows
 [DR-0002](DR-0002-ihp-processes.md) for the first process outside IHP and
@@ -56,10 +56,10 @@ description names the alternate purpose on the regular layer numbers
 (`ALTLIBLOCK` 67/98, `ALTMET1BLOCK` to `ALTMET5BLOCK` 68/98 to 72/98), which
 the pinned technology file reads into the same types as the older
 `FILLOBS*` numbering. `Process.fill_exclusion` therefore holds one or more
-`[layer, datatype]` pairs and a macro writes each of them; the gf180mcuD and
-IHP descriptions name one, as before. This is the per-metal marker
-[DR-0003](DR-0003-forbidden-layers.md) D3 left as follow-up work; that
-record's owl is unchanged.
+`[layer, datatype]` pairs. A sky130A macro writes all six by default.
+The gf180mcuD and IHP descriptions each default to one marker. The
+SG13CMOS5L owl selects its own pair of markers under
+[DR-0005](DR-0005-owl-nofill.md).
 
 ## Process data and optical predictions
 
@@ -79,7 +79,7 @@ aluminium back-end flow it fixes, and re-read by the test:
 side, which holds a 3 × 3 µm square, and asks for the wider space around it.
 met5 has no such rule, so its wide space is its space. The database unit is
 0.001 µm (the KLayout technology), the grid 0.005 µm and the legal edge
-angles 0, 45 and 90 degrees (the deck's off-grid group). The Al flow has no
+angles 0, 45, 90 and 135 degrees (the deck's off-grid group). The Al flow has no
 unslotted-width rule; the description's limit is set at 1 mm, beyond any
 macro, and the test fails if a slotting rule leaves the Cu-flow blocks.
 
@@ -128,9 +128,7 @@ operator ratification.
 ## Consequences
 
 - `Process.fill_exclusion` is a tuple of pairs in every description. The
-  gf180mcuD and IHP macros write one marker as before, so their GDS, LEF,
-  Verilog and Liberty are byte-identical; the area record names the sky130
-  keep-out `fill_block` and lists its layers.
+  area record names the sky130 keep-out `fill_block` and lists its layers.
 - The legaliser's wide-metal test follows the deck's derivation, as the
   description's `wide_rule` says: the edges of the part of a polygon that
   survives a 1.5 µm erosion on every side need the wide space, so a solid

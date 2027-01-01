@@ -388,9 +388,10 @@ minimum area), and a test holds each to that.
 
 `chip-art score` reads a photograph of one of the four rectangular swatches and
 compares each line-grating tile, mixed recipes included, with the optics model
-for the same recipe and view. It is a per-tile diagnostic. It does not score or
-ratify T6 or T7: those need a silicon photograph and its viewing setup under
-`measurements/`, and the counting rules are still open.
+for the same recipe and view. The result is a per-tile diagnostic. To assess
+[T6 or T7](spec/target-spec.md#silicon-rows) on gf180mcuD, commit the silicon
+photograph, its viewing setup and the results under `measurements/`. A
+simulation cannot supply that evidence.
 
 ```sh
 chip-art score photo.png art/swatch/build/gf180_chip_art__swatch.json \
@@ -431,24 +432,33 @@ white_reference: {rgb: [228, 225, 219]}            # or region: [x0, y0, x1, y1]
   the same white balance. Its exposure may differ.
 - **Colour basis.** Image and model are both taken as linear sRGB with negative
   channels clipped, divided by the white reference (which puts white at D65),
-  and converted to CIE xy. The dominant wavelength is measured from D65, between
-  400 and 660 nm. Exposure drops out of the comparison.
+  and converted to CIE xy. For T7, `score.wavelength` finds the dominant
+  wavelength of each from D65 between 400 and 660 nm. Exposure drops out of
+  the comparison.
 - **Illuminants.** Only a Planckian source is modelled. LEDs and measured
   spectra are refused, as is a missing field or a clipped or dark white
   reference: no result is written.
-- **Unusable tiles** stay in the result with their reasons and a null
-  `within_15nm`: `undersampled` (under 25 pixels in the central 60% of the
-  tile), `clipped` (1% of samples at full scale), `too_dark` (brightest mean
-  linear channel under 0.02), `low_purity` (under 0.15), `non_spectral` (a
-  purple), `gamut_primary` (two channels under 3% of the third, so that a range
-  of wavelengths records identically), and the `model_` forms of the last three
-  plus `model_no_light`.
-- **Distinct colours** (oblique views only) are counted over every tile that is
-  not undersampled, clipped or too dark. The provisional rule takes tiles in
-  index order: one joins the first colour whose first tile is within 0.04 in
-  CIE 1976 u'v', else it starts a new colour. `--distinct-metric`,
-  `--distinct-distance`, `--distinct-min-tiles` or `--distinct-rule FILE`
-  change it, and the result records the rule used.
+- **Unusable gratings** keep their reasons and a null `within_15nm`. The
+  scorer samples the central 60% of the tile's width and height. It reports
+  `undersampled` for fewer than 25 pixels in that rectangle,
+  `clipped` if at least 1% of those pixels reach full
+  scale in any channel, or `too_dark` if the brightest mean linear channel
+  is below 0.02. Wavelengths are also unusable for `low_purity` (under 0.15),
+  `non_spectral` (a purple) or `gamut_primary` (two channels at most 3% of
+  the third). Predictions can report the `model_` forms of these last three
+  or `model_no_light` (predicted luminance below 10⁻⁶).
+- **T7** compares each grating individually. Any error over 15 nm misses the
+  stretch. A null comparison leaves that tile unverified in that view. To
+  meet T7, every tile needs a usable pair in at least one recorded view and
+  every usable pair must be within 15 nm.
+- **T6** counts colours in one oblique view. Skip undersampled, clipped and
+  too-dark tiles. In index order, each remaining tile joins the first group
+  whose first tile is less than 0.04 away in CIE 1976 u′v′ (Euclidean distance).
+  Otherwise it starts a new group. Count even singletons. The result records
+  the rule used. The legacy JSON field `distinct_colours.provisional` is
+  true when the rule matches the default. Only that default applies to T6. Use
+  `--distinct-metric`, `--distinct-distance`, `--distinct-min-tiles` or
+  `--distinct-rule FILE` to explore other rules.
 
 ### What simulated photographs show
 
@@ -620,7 +630,7 @@ result. Where the agents hit friction with the open-source tooling — most ofte
 filed as a public issue against the tool itself, so the fix benefits everyone
 using gf180mcu, not just this repo.
 
-## Target specification (DRAFT — engineering to ratify)
+## Target specification
 
 These seven rows apply to gf180mcuD. IHP process qualification is recorded
 in [DR-0002](spec/decision-records/DR-0002-ihp-processes.md), forbidden
@@ -644,15 +654,17 @@ Tapeout owl's fill keep-out.
 This table is a summary. [`spec/target-spec.md`](spec/target-spec.md) carries
 the same rows with a test condition and an evidence source for each, and
 [`spec/decision-records/DR-0001-target-spec.md`](spec/decision-records/DR-0001-target-spec.md)
-records the decisions behind them. All three records are `Status: proposed`
-(two drafted in issue #20), and `tests/test_target_spec.py` fails if the two tables diverge.
+records the decisions behind them. `tests/test_target_spec.py` fails if the
+two tables diverge. The specification and [all five decision records](spec/README.md)
+carry `Status: RATIFIED`, effective on merge of the PR for issue #99.
+The two silicon stretches still await measurements.
 
-The pull request that carries `spec/` takes this target spec through review.
-A separate EE reviewer and a separate market reviewer, neither the author of
-the PR or of the design, read centrally pinned instructions and record their
-reviews against the PR's current head; the operator then ratifies, and the
-`2am/ratification` status turns green. The review instructions are not stored
-in this repo, and a new push to the PR starts the reviews over.
+Ratification of a spec row or bound requires an EE review and a market
+review. A process record alone requires EE review. An unclear case needs
+both. Reviewers must be distinct from each other and from the PR and
+design authors. They follow centrally pinned instructions and record their
+reviews against the final head. A push restarts the reviews. The operator
+then ratifies that head and `2am/ratification` must turn green before merge.
 
 ## Repo layout
 
@@ -664,7 +676,7 @@ tools/               (pointer only: the generator is in src/)
 tests/               legality stress tests, optics, PDK fact checks, spec table guard, the Tiny Tapeout allowlist record
 layout/              PDK DRC ledger and measured area record
 optics/              the grating RCWA benchmark results (optics/grating_rcwa.json)
-spec/                target spec and decision records (proposed until ratified)
+spec/                target specification and five decision records
 WORK_LOG.md          merged PRs and closed issues, maintained by the Guide role
 WORK_PLAN.md         backlog snapshot from label state, maintained by the Guide role
 ```

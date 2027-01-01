@@ -1,14 +1,14 @@
 # DR-0002 — Qualifying artwork on an additional process
 
-Status: proposed
+Status: RATIFIED
 
 ## Decision
 
 The generator may ship floating-metal artwork for SG13G2 and SG13CMOS5L.
 Each process has its own description, DRC runset and evidence for the exact
-macro a die can integrate. The seven target rows and bounds in DR-0001
-continue to apply to gf180mcuD. The blocks on all three processes have no
-pins, nets, vias or front-end layers.
+macro a die can integrate. The seven rows of the
+[target specification](../target-spec.md) apply to gf180mcuD.
+The blocks on all three processes have no pins, nets, vias or front-end layers.
 
 ## Process data and optical predictions
 

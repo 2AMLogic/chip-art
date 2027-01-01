@@ -6,10 +6,11 @@ the photograph and a capture description, and writes one entry per
 line-grating tile: the dominant wavelength read from the image, the one the
 optics model predicts for the same recipe and view, and their difference.
 
-**It is a per-tile diagnostic, not a ratification of T7.** A photograph scores
-nothing until it and its viewing setup are committed under ``measurements/``
-and the spec's counting rules are settled. A simulated photograph scores
-nothing at all.
+This per-tile diagnostic supplies data for the gf180mcuD silicon rows.
+T6 uses the default colour count for one oblique view. T7 needs a usable
+pair for every grating and every usable pair within 15 nm. A null comparison
+leaves that tile unverified in this view. Both rows require the silicon
+photograph and its setup under ``measurements/``. Simulations cannot qualify.
 
 The colour basis, the same for the image and the model:
 
@@ -61,7 +62,7 @@ MIN_PURITY = 0.15  # excitation purity below this: too neutral to have a hue
 PRIMARY_LEVEL = 0.03  # two channels below this share of the third: stuck on a gamut primary
 MODEL_DARK_Y = 1e-6  # predicted luminance below this: the model expects no light
 
-# The provisional distinct-colour rule (T6 does not yet define one).
+# T6 uses DEFAULT_RULE. Other settings are for diagnostic comparisons.
 DISTINCT_RULES = {"uv": 0.04, "xy": 0.05}  # metric -> default minimum distance
 DEFAULT_RULE = {"metric": "uv", "min_distance": DISTINCT_RULES["uv"], "min_tiles": 1}
 
@@ -503,6 +504,7 @@ def score(photo: str | Path, report: str | Path, corners, capture: dict,
         distinct = {"count": len(groups), "usable_samples": len(colours), "colours": groups}
     else:
         distinct = {"count": None, "reason": "the count is defined for one oblique view only"}
+    # Keep the legacy JSON key "provisional" for callers that identify the default rule.
     distinct.update(rule=rule, provisional=rule == DEFAULT_RULE,
                     method="leader clustering in tile-index order over every tile that is "
                            "not undersampled, clipped or too dark")
