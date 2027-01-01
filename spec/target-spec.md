@@ -140,33 +140,112 @@ usable pair for all 84 and every usable comparison within 15 nm.
 
 ## DRC coverage
 
-"Clean" in T1 and in DR-0002 to DR-0005 means clean under the rules the deck
-ran. [`drc-coverage.json`](drc-coverage.json) states those limits. For each
-process it gives:
+"Clean" in T1 and in DR-0001 through DR-0005 means zero artwork violations
+after the stated control adjustments and no unexpected control findings.
+[`drc-coverage.json`](drc-coverage.json) records the limits of that result
+for all 22 macros.
 
-- the SHA-256 of every deck file, and the arguments each deck is run with;
-- by name, the rules every macro's report lists, for each deck;
-- the rules a deck lists only on a finding, and the rules that did not run,
-  with the reason;
-- for each macro, its GDS hash, its verdict after the control adjustment, the
-  layers it has, those the deck's source gives no rule or only enumerates,
-  and the number and digest of the rules each of its reports lists.
+- For each process, `deck_scope` gives the manual revision, sections
+  covered in part by each deck and known gaps relevant to the artwork.
+- For each deck, the record gives the file hashes, arguments, rules common
+  to all its reports, rules listed only on a finding and reasons for skips.
+- For each macro, it gives the GDS hash, adjusted verdict, layers present,
+  layers with no rule or only enumerated by the deck, and the number and
+  digest of the rules each report lists.
 
-`scripts/drc_coverage.py` derives the record from the reports and the installed
-decks, and CI job `pdk-drc` fails if a fresh run differs. Rules are recorded by
-their actual names, so a rule lost for one metal is a difference even if every
-report loses it.
+`scripts/drc_coverage.py` combines the reports and installed decks with the
+[manual comparisons](drc-scope.yaml). Each section lists examples, with
+coverage limited to the rules recorded below it in the process entry.
+A source scan alone cannot find a rule missing from the code. CI job
+`pdk-drc` checks that every deck has a mapping, every example appears in
+every report of that deck and the record matches a fresh run. A change to
+the PDK commit, deck files or arguments requires reviewing the mapping
+again, even when regenerating the record.
 
 The ledger `layout/pdk-drc.jsonl` records the GDS hash, PDK commit, KLayout
 version, deck path and counts. The coverage record repeats the GDS hash and
 verdict and adds the deck hashes, under the same PDK commit.
 
-**Scope.** These are the PDK publishers' own decks, not copies made here.
-Their coverage of the foundry's design manual is the publishers' to state.
-`sky130A_mr.drc` has no antenna, density or coverage rules. Its `mN_angle` rules
-flag outside corners sharper than 45°, not edge directions. On sky130A the
-generator alone holds edges to 0, 45, 90 and 135 degrees
-([DR-0004](decision-records/DR-0004-sky130-process.md)).
+### gf180mcuD manual scope
+
+All 15 macros passed `gf180mcu.drc`, variant D, after the T1 adjustment.
+The deck checks parts of the
+[GF180MCU Design Manual](https://github.com/google/gf180mcu-pdk/tree/de3240d7529a6970437ac3344820aaae7839f215/docs/physical_verification/design_manual)
+in §§3–4 and 7 for layers, grid, angles and layout rules,
+including ordinary metals, vias and MetalTop (§§7.13–7.15). It also checks
+parts of §§8–13 (antenna, circuit under pad, devices, SRAM, guard ring and
+dummy fill) and §14.6.3 (slots).
+
+- **Fill.** The deck checks PMNDMY size (`DE.2`), dummy-metal spacing
+  (`DM.2b`, 0.98 µm) and separation from PMNDMY (`DM.8`).
+  [Appendix B](https://github.com/google/gf180mcu-pdk/blob/de3240d7529a6970437ac3344820aaae7839f215/docs/physical_verification/design_manual/tables_clear/70_not_coded_rules_187.csv)
+  lists the need for an exclusion (`DE.1`), the 1.2 µm layout spacing
+  (`DM.2a`), avoiding repeated patterns on adjacent layers (`DM.9`) and
+  same-layer offsets (`DM.10`) as uncoded. The
+  [pinned dummy-metal code](https://github.com/fossi-foundation/globalfoundries-pdk-libs-gf180mcu_fd_pv/blob/2ff7c8a254e783931ca9a8631da9e53a389aa943/klayout/drc/rule_decks/dummy_metal.rb)
+  also omits `DM.1` and `DM.4`–`DM.7`. Review §13.3 on the filled die.
+- **Slots.** [§14.6.3](https://github.com/google/gf180mcu-pdk/blob/de3240d7529a6970437ac3344820aaae7839f215/docs/physical_verification/design_manual/tables_clear/68_ESD8_Metal_Slotting_183.csv)
+  calls for staggering multiple slots across a line (`MSLOT.6`, listed as
+  14.7.3.6 in Appendix B). The [slot deck](https://github.com/fossi-foundation/globalfoundries-pdk-libs-gf180mcu_fd_pv/blob/2ff7c8a254e783931ca9a8631da9e53a389aa943/klayout/drc/rule_decks/mslot.rb)
+  omits that check and the `MSLOT.10` restriction on marks over holes.
+  It tests only the minimum spacing in `MSLOT.4`.
+  Its slot geometry checks use mark layers. The generator's `slot()`
+  cuts a regular grid directly into metal. All 15 build reports show zero
+  cuts. A future slotted design needs a separate review of these limits.
+- **Placement.** The [§12.4 guard-ring rules](https://github.com/google/gf180mcu-pdk/blob/de3240d7529a6970437ac3344820aaae7839f215/docs/physical_verification/design_manual/tables_clear/50_GUARD_RING_MK_134.csv)
+  include `GR.2` spacing, which runs, and `GR.5` solder-bump die-edge
+  spacing, which the deck omits. [§14.6.2](https://github.com/google/gf180mcu-pdk/blob/de3240d7529a6970437ac3344820aaae7839f215/docs/physical_verification/design_manual/drm_14_6_2.rst)
+  gives 300 µm metal clearance from the die corner and 45° turns away
+  within 400 µm. The deck does not test those guidelines. T5 measures
+  size only. Check the actual die corner and the run's placement conditions
+  before using the corner-cell space.
+
+### IHP manual scope
+
+All five IHP macros passed after the global minimum-density comparisons
+in [DR-0002](decision-records/DR-0002-ihp-processes.md). Section numbers
+come from the [SG13G2 Layout Rules](https://github.com/IHP-GmbH/IHP-Open-PDK/blob/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13g2/libs.doc/doc/SG13G2_os_layout_rules.pdf)
+(rev. 0.4) and [SG13CMOS5L Layout Rules](https://github.com/IHP-GmbH/IHP-Open-PDK/blob/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.doc/doc/SG13CMOS5L_os_layout_rules.pdf)
+(rev. 0.1). For example, both main decks include `5_16_metal1.drc`, but
+Metal1 is §5.14 in the CMOS5L manual.
+
+| Deck | Checks relevant to the artwork | SG13G2 sections | SG13CMOS5L sections |
+|---|---|---|---|
+| Main | Layer table, grid, forbidden layers, metal width and spacing, filler, pads, seal and slit exceptions | 2–3, 5.16–5.18, 5.22–5.23, 5.25–5.26, 6.9–6.10, 7.3 | 2–3, 5.14–5.16, 5.20–5.21, 6.4–6.5, 7.3 |
+| Maximal | Metal area and enclosure, filler dimensions, seal geometry and slit dimensions | 5, 6.10, 7.3 | 3.1 (also checks grid), 5, 6.5, 7.3 |
+| Density | Active, poly, metal, filler windows and slit density | 5.6, 5.9, 5.16–5.18, 5.22, 5.25, 7.3 | 5.4, 5.7, 5.14–5.16, 5.20, 7.3 |
+| Antenna | Gate-related ratios, with no gates in these macros | 7.1 | 7.1 |
+
+The filler sections (§5.18 note 2 on G2, §5.16 note 2 on CMOS5L) put fill
+generation before tapeout. The decks measure what is drawn. They cannot
+establish that the die's filler will honour a marker, meet density after
+placement or clear the seal. Both manuals exempt NoMetFiller from §3.1
+grid and angle checks, although the CMOS5L maximal deck checks its grid.
+Neither macro suite exercises `Seal.l` without a ring. The G2 manual covers
+backside etch in §9. CMOS5L also reports LBE rules but has no equivalent
+chapter in this revision.
+
+### sky130A manual scope
+
+Both macros passed without any control subtraction. The [deck header](https://github.com/fossi-foundation/mpw_precheck/blob/86b7362dacd931bf1fd957c84501bfbe7955fa7c/checks/tech-files/sky130A_mr.drc#L1-L3)
+cites Layers and Periphery in the [SKY130 Process Design Rules](https://github.com/google/skywater-pdk/tree/7198cf647113f56041e02abf3eb623692820c5e1/docs/rules).
+It uses selected layer definitions and checks front-end geometry, local
+interconnect, Al metals, vias and grid. The separate antenna, WLCSP and
+high-voltage methodology chapters are outside this qualification.
+
+The [Periphery rules](https://github.com/google/skywater-pdk/blob/7198cf647113f56041e02abf3eb623692820c5e1/docs/rules/periphery-rules.rst)
+include `x.22` on floating interconnects. Its [`RC` flag](https://github.com/google/skywater-pdk/blob/7198cf647113f56041e02abf3eb623692820c5e1/docs/rules/periphery/periphery.csv)
+means required at IP level and recommended at chip level. With
+`floating_met=false` these passes establish neither compliance with that
+rule nor an exemption. The integrator must resolve it for the intended
+run. The deck also omits the
+`m2.3c` floating-metal spacing recommendation, pattern density (including
+`m1.pd.1` through `m4.pd.1`) and checks on the boundary and fill blocks.
+Cu slotting does not run in the Al flow. The `mN_angle` rules flag outside
+corners sharper than 45°. The generator enforces the 45° steps in `x.3a`
+on metal edges ([DR-0004](decision-records/DR-0004-sky130-process.md)).
+
+### Interpreting the reports
 
 **Rules listed only on a finding.** The decks evaluate these on every macro but
 name them in a report only when they fail, so their absence is a pass and not a

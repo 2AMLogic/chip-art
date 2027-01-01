@@ -1,5 +1,50 @@
 {
   "gf180mcuD": {
+    "deck_scope": {
+      "manual": "https://github.com/google/gf180mcu-pdk/tree/de3240d7529a6970437ac3344820aaae7839f215/docs/physical_verification/design_manual",
+      "reviewed_sha256": "ecb8c878ce17c084ada684c0346192eb87d55271b658346299bcb9346bb07f57",
+      "sections": {
+        "gf180mcu.drc": {
+          "3–4, 7.1 layer geometry": [
+            "border_OFFGRID", "pmndmy_ACUTE", "metal1_OFFGRID"
+          ],
+          "7.2–7.12, 7.17 front end, contacts and Mcell": [
+            "DN.1", "MC.1"
+          ],
+          "7.13–7.15 ordinary metal, vias and 11 kÅ top metal": [
+            "M1.1", "M4.2b", "V1.1", "MT.1", "MT.4"
+          ],
+          "8 antenna": [
+            "ANT.1"
+          ],
+          "9.3 circuit under pad": [
+            "CUP.2"
+          ],
+          "10 devices and 10.8 dummy exclusion": [
+            "PRES.1", "MIMTM.1", "DE.2"
+          ],
+          "11 SRAM": [
+            "S.M1.1_LV"
+          ],
+          "12.4 guard ring": [
+            "GR.2"
+          ],
+          "13.1–13.3 dummy fill": [
+            "DCF.1a", "DPF.1", "DM1.2b", "DM1.3", "DM1.8"
+          ],
+          "14.6.3 slotting": [
+            "MSLOT1.1", "MSLOT1.4", "MSLOT5.5"
+          ]
+        }
+      },
+      "exclusions": {
+        "Appendix B (drm_16.rst)": "DE.1 necessity of dummy exclusion, DM.2a layout spacing, DM.9 interlayer replication, DM.10 offsets and MSLOT.6 stagger (listed as 14.7.3.6).",
+        "12.4 guard ring": "No GR.5 solder-bump die-edge spacing, GR.9 via staggering or GR.10 contact row checks.",
+        "13.3 dummy metal": "No DM.1 size or DM.4–DM.7 adjacent-layer checks. Die fill generation and placement remain outside the macro run.",
+        "14.6 stress relief": "No 14.6.2 die-corner clearance or turns. MSLOT.4 checks minimum spacing only. No MSLOT.10 slot-mark check on holes.",
+        "Other limits": "No general DFM, tapeout, scribe placement or reliability sign-off (5–6, 12, 14). Variant options are in rules_not_run."
+      }
+    },
     "pdk_commit": "90e033ba34bd5ee3091c8ea0d61c04c5f038fd74",
     "klayout_version": "0.30.14",
     "deck": "gf180mcuD/libs.tech/klayout/tech/drc/gf180mcu.drc",
@@ -428,6 +473,57 @@
     }
   },
   "sg13cmos5l": {
+    "deck_scope": {
+      "manual": "https://github.com/IHP-GmbH/IHP-Open-PDK/blob/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13cmos5l/libs.doc/doc/SG13CMOS5L_os_layout_rules.pdf",
+      "edition": "Rev. 0.1 (2025-12-08)",
+      "reviewed_sha256": "bd960cfe7d3f39c7a7d12fc760811f6310c73c18cad026ab1d25043e21e25662",
+      "sections": {
+        "ihp-sg13cmos5l.drc": {
+          "2–3 layers, grid and prohibitions": [
+            "prboundary_drw_Offgrid", "metal2_nofill_Acute", "CMOS5L.FORB.Metal5"
+          ],
+          "5 front end, contacts, vias and passivation": [
+            "Gat.a", "Cnt.a", "V1.a", "Pas.a"
+          ],
+          "5.14–5.16, 5.20–5.21 metals and filler": [
+            "M1.a", "M4.b", "M2Fil.c", "TM1.a", "TM1Fil.c"
+          ],
+          "6.4–6.5 pads and seal": [
+            "Pad.i", "Seal.b_metal2"
+          ],
+          "7.2–7.4 latch-up, slits and pins, 8.1 digital boundary": [
+            "LU.b", "Slt.e1_M1", "Pin.a", "Cnt.c.digibnd"
+          ]
+        },
+        "antenna.drc": {
+          "7.1 antenna ratios": [
+            "Ant.a", "Ant.b_Metal4", "Ant.b_TopMetal1"
+          ]
+        },
+        "density.drc": {
+          "5.4, 5.7, 5.14–5.16, 5.20 active, poly and metal density plus 7.3 slit density": [
+            "Slt.i_M1", "Slt.i_TM1"
+          ]
+        },
+        "sg13cmos5l_maximal.drc": {
+          "3.1 grid and 5 physical layers including metal area, enclosure and filler": [
+            "OffGrid.Metal2_nofill", "M2.d", "M2.c", "M2Fil.b", "TM1Fil.a"
+          ],
+          "6 devices, pads and seal": [
+            "Rsil.a", "Pad.a1", "Seal.a_Metal2"
+          ],
+          "7.2–7.3 latch-up and slits, 8.1 digital boundary": [
+            "LU.a", "Slt.c.M2", "NW.c1.dig"
+          ]
+        }
+      },
+      "exclusions": {
+        "2–3 markers": "NoMetFiller has only the maximal grid check here. Metal2/3 nofill get acute-angle and grid checks. Neither proves fill suppression.",
+        "5.16 note 2 and 5.21": "No verification that the die generated filler or honoured the exclusions.",
+        "6.5 seal": "No ring in these macros, so no Seal.l containment check or proof of clearance after placement.",
+        "Beyond the manual": "No TopMetal2 in this stack. LBE checks have no corresponding chapter in this edition."
+      }
+    },
     "pdk_commit": "e73adb4045731ddec21634146d536380057f6a26",
     "klayout_version": "0.30.14",
     "deck": "ihp-sg13cmos5l/libs.tech/klayout/tech/drc/ihp-sg13cmos5l.drc",
@@ -700,6 +796,57 @@
     }
   },
   "sg13g2": {
+    "deck_scope": {
+      "manual": "https://github.com/IHP-GmbH/IHP-Open-PDK/blob/e73adb4045731ddec21634146d536380057f6a26/ihp-sg13g2/libs.doc/doc/SG13G2_os_layout_rules.pdf",
+      "edition": "Rev. 0.4 (2024-12-19)",
+      "reviewed_sha256": "cda6b4ce1fe189962f8ada30cb2b40d95239ebb0e4a6d6037f68091cf7a7913a",
+      "sections": {
+        "ihp-sg13g2.drc": {
+          "2–3 layers, grid and prohibitions": [
+            "prboundary_drw_Offgrid", "metal1_drw_Angle45", "forbidden.nodrc"
+          ],
+          "5 front end, contacts, vias and passivation": [
+            "Gat.a", "Cnt.a", "V1.a", "Pas.a"
+          ],
+          "5.16–5.18, 5.22–5.23, 5.25–5.26 metals and filler": [
+            "M1.a", "M5.b", "M2Fil.c", "TM1.a", "TM2.bR", "TM2Fil.c"
+          ],
+          "6.1, 6.7, 6.9–6.11 devices, pads and seal": [
+            "npn13G2.bR", "Sdiod.b", "Pad.i", "Seal.b_metal2", "MIM.c"
+          ],
+          "7.2–7.4 latch-up, slits and pins, 8.1 digital boundary, 9 backside etch": [
+            "LU.b", "Slt.e1_M1", "Pin.a", "Cnt.c.digibnd", "LBE.a"
+          ]
+        },
+        "antenna.drc": {
+          "7.1 antenna ratios": [
+            "Ant.a", "Ant.b_Metal5", "Ant.b_TopMetal2"
+          ]
+        },
+        "density.drc": {
+          "5.6, 5.9, 5.16–5.18, 5.22, 5.25 density, 7.3 slit density and 9 backside etch density": [
+            "Slt.i_M1", "Slt.i_TM2"
+          ]
+        },
+        "sg13g2_maximal.drc": {
+          "5 physical layers including metal area, enclosure and filler": [
+            "M2.d", "M2.c", "M2Fil.b", "TM2Fil.a"
+          ],
+          "6 devices, pads and seal": [
+            "Rsil.a", "Pad.a1", "Seal.a_Metal2", "MIM.a"
+          ],
+          "7.2–7.3 latch-up and slits, 8.1 digital boundary, 9 backside etch": [
+            "LU.a", "Slt.c.M2", "NW.c1.dig", "LBE.b2"
+          ]
+        }
+      },
+      "exclusions": {
+        "2–3 markers": "No rule run on these macros checks NoMetFiller. The layer table alone does not verify marker use.",
+        "5.18 note 2, 5.23 and 5.26": "No verification that the die generated filler or honoured the exclusions.",
+        "6.10 seal": "No ring in these macros, so no Seal.l containment check or proof of clearance after placement.",
+        "6.12 inductors": "No qualification inside IND, where slit and some density and spacing checks have exceptions."
+      }
+    },
     "pdk_commit": "e73adb4045731ddec21634146d536380057f6a26",
     "klayout_version": "0.30.14",
     "deck": "ihp-sg13g2/libs.tech/klayout/tech/drc/ihp-sg13g2.drc",
@@ -991,6 +1138,27 @@
     }
   },
   "sky130A": {
+    "deck_scope": {
+      "manual": "https://github.com/google/skywater-pdk/tree/7198cf647113f56041e02abf3eb623692820c5e1/docs/rules",
+      "reviewed_sha256": "9b32d10dcbbe91189e58e1d46efe0fe45515ccc3e6ecc15869c5dbe1a379b886",
+      "sections": {
+        "sky130A_mr.drc": {
+          "Layers and Periphery, front end and local interconnect": [
+            "dnwell.1", "difftap.1", "li.1"
+          ],
+          "Layers and Periphery, Al metals, vias, grid and corners": [
+            "m1.1", "via.1a", "m4.5ab", "m5.4", "m5_OFFGRID", "m5_angle"
+          ]
+        }
+      },
+      "exclusions": {
+        "Periphery x.3a": "The deck checks acute corners. The generator enforces edge directions in 45° steps.",
+        "Periphery x.22": "Floating metal is intentional. With floating_met=false the run does not establish compliance or an exemption.",
+        "Periphery metal": "No density or coverage checks (including m1.pd.1 through m4.pd.1), m2.3c floating spacing or Cu slotting.",
+        "Layers": "No checks on prBoundary 235/4 or fill blocks 67/98 through 72/98.",
+        "Other chapters": "No antenna, WLCSP or dedicated high-voltage chapter qualification. Seal via rules are disabled."
+      }
+    },
     "pdk_commit": "86b7362dacd931bf1fd957c84501bfbe7955fa7c",
     "klayout_version": "0.30.14",
     "deck": "mpw_precheck/checks/tech-files/sky130A_mr.drc",

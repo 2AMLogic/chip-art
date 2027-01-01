@@ -56,9 +56,9 @@ density, maximum density, forbidden layers and slit checks. CI repeats the
 [pinned PDK fact checks](../../tests/test_ihp_pdk_facts.py) and compares
 live counts with the [ledger](../../layout/pdk-drc.jsonl), bound to the GDS
 hash, deck suite, PDK commit and KLayout version. The
-[DRC coverage](../target-spec.md#drc-coverage) section gives the deck files'
-hashes, the rules listed only on a finding, the rules that did not run and what
-the decks check on the boundary and fill-exclusion layers. The two
+[IHP manual scope](../target-spec.md#ihp-manual-scope) maps each deck to
+each process's layout rules. Fill generation and seal containment still
+need checking on the assembled die. The two
 [metal-step macros](../../art/metal_steps) exercise every routing metal,
 rebuild byte-for-byte and require zero legaliser removals on every drawn
 layer. This process record requires EE review.

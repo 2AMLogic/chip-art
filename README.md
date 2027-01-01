@@ -109,8 +109,10 @@ floating-metal switch off because artwork metal floats by design), with
 nothing on its control and no eligible whole-die rule: the deck has no
 density or coverage rule. The switches are in
 [DR-0004](spec/decision-records/DR-0004-sky130-process.md) and in the DRC
-ledger. The cells are floating metal with no nets, so LVS has nothing to
-compare and is inapplicable: no LVS comparison was performed.
+ledger. The [DRC coverage](spec/target-spec.md#drc-coverage) section maps each
+deck to its design manual and lists gaps, including gf180mcuD slot staggering
+and sky130A floating-interconnect rule `x.22`. The cells are floating metal
+with no nets, so LVS has nothing to compare. No LVS comparison was performed.
 
 **What is not here yet, on purpose:**
 
@@ -199,9 +201,9 @@ licence: see [`art/owl/NOTICE`](art/owl/NOTICE).
 It comes in four sizes. **140 µm** is sized for a die corner: the PDK's
 corner cell (`gf180mcu_fd_io__cor`) leaves a 144.7 µm square free on its
 tightest layer. The template's own 143.25 µm logo uses the same space. Check
-the placed macro with the die's own DRC
-([DR-0001](spec/decision-records/DR-0001-target-spec.md), D4). The
-**166 × 122 µm** variant has a bevelled corner.
+the placed macro with the die's own DRC and review the
+[manual's 300 µm die-corner clearance](spec/target-spec.md#gf180mcud-manual-scope)
+separately. The **166 × 122 µm** variant has a bevelled corner.
 **200 and 300 µm** are for the core, if area remains.
 
 ### The owl on Tiny Tapeout's SG13CMOS5L layers

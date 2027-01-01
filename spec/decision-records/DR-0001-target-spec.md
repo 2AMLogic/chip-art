@@ -42,9 +42,9 @@ and its offline check, `scripts/check_drc_records.py` (issue #21).
 **Consequences.** A macro passes alone only if its empty outline is itself
 clean apart from the nine rules. A finding on any other rule is always the
 artwork's to fix, and the fix is a change to the generator, never to the list
-of rules. What the deck ran, and what it has no rule for, is stated under
-[DRC coverage](../target-spec.md#drc-coverage). Whole-die density is not this
-block's to meet, and this record does not claim it is met on a die. This is the test condition of row T1.
+of rules. T1 is bounded by the [gf180mcuD manual scope](../target-spec.md#gf180mcud-manual-scope).
+For example, the deck omits slot staggering and some dummy-metal layout
+rules. The integrating die must check its own fill and whole-die density.
 
 ## D2. Floating metal only: no vias, no nets, no front-end layers
 
@@ -133,9 +133,8 @@ its outline (0/0) in a square at its outer corner. At the PDK commit CI pins
 four metals, and at least 144.73 µm on every other layer. The template's
 own logo, at 143.25 µm, fits the same square. A 140 µm owl placed at the
 cell's origin clears the cell's metal by 4.89 µm, and by less if it is moved
-inwards, so it can sit there without using core area. An artwork's size is die
-area, and the integrating die decides how much to spend, so the default stays
-small and a committed macro is not grown without a reason.
+inwards. The integrating die decides how much area to spend, so the
+default stays small and a committed macro is not grown without a reason.
 
 **Where it lives.** The README's "The owl" section and the variant comments in
 `art/owl/owl.yaml` state the rationale and the sizes. The committed
@@ -148,7 +147,10 @@ measures the corner cell, and CI runs it on the pinned PDK.
 
 **Consequences.** The measurement covers the corner cell alone. It does not show
 that the owl fits a particular die, which may place a seal ring, a marker or
-fill there. The integrating die must check the placed macro with its own DRC.
+fill there. Check the placed macro with the die's own DRC and review
+[§14.6.2 corner guidance](../target-spec.md#gf180mcud-manual-scope)
+separately. A placement at the die corner would fall inside the manual's
+300 µm clearance.
 The 200 and 300 µm sizes spend core area, so they are used only if area remains at the
 freeze. The 166 × 122 µm variant with a bevelled corner is a later, tighter
 corner fit that row T5 neither requires nor scores. This is row T5.

@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 RECORD = json.loads((ROOT / "spec" / "drc-coverage.json").read_text(encoding="utf-8"))
@@ -47,6 +48,73 @@ def test_record_covers_every_macro_at_the_ci_pins(coverage):
 def test_record_is_written_as_the_script_writes_it(coverage):
     text = (ROOT / "spec" / "drc-coverage.json").read_text(encoding="utf-8")
     assert coverage.render(RECORD) == text
+
+
+def test_every_deck_has_a_reviewed_manual_scope(coverage):
+    scopes = yaml.safe_load((ROOT / coverage.SCOPE).read_text(encoding="utf-8"))
+    spec = (ROOT / "spec/target-spec.md").read_text(encoding="utf-8")
+    assert scopes.keys() == RECORD.keys()
+    for name, row in RECORD.items():
+        scope = row["deck_scope"]
+        assert scope == scopes[name]
+        assert scope["manual"] in spec
+        coverage.check_scope(name, scope, row)
+
+
+def test_check_rejects_a_record_without_the_manual_comparison(coverage, tmp_path, monkeypatch, capsys):
+    # Replay all the otherwise matching observations without an installed PDK.
+    observations = {name: {k: v for k, v in row.items() if k != "deck_scope"} for name, row in RECORD.items()}
+    for runset in coverage.RUNSETS.values():
+        monkeypatch.setenv(runset.pdk_env + "_ROOT", str(tmp_path))
+    monkeypatch.setattr(coverage, "coverage", lambda runset, *_: observations[runset.name])
+    monkeypatch.setattr(sys, "argv", ["drc_coverage.py", "--check"])
+    assert coverage.main() == 0
+    record = tmp_path / "drc-coverage.json"
+    record.write_text(json.dumps({**RECORD, "sky130A": observations["sky130A"]}), encoding="utf-8")
+    monkeypatch.setattr(coverage, "RECORD", record)
+    assert coverage.main() == 1
+    assert "sky130A: deck_scope: committed None" in capsys.readouterr().err
+
+
+def test_scope_expires_when_a_rule_file_or_argument_changes_even_with_identical_reports(coverage):
+    row = RECORD["gf180mcuD"]
+    files = dict(row["deck_sha256"])
+    slots = next(path for path in files if path.endswith("/mslot.rb"))
+    files[slots] = "0" * 64
+    for change in ({"deck_sha256": files}, {"deck_arguments": ["variant=A"]}, {"pdk_commit": "0" * 40}):
+        with pytest.raises(ValueError, match="review the scope"):
+            coverage.check_scope("gf180mcuD", row["deck_scope"], {**row, **change})
+
+
+def test_missing_or_unpinned_disclosure_is_refused(coverage):
+    row = RECORD["sg13g2"]
+    scope = row["deck_scope"]
+    sections = dict(scope["sections"])
+    del sections["antenna.drc"]
+    for key, value in (("sections", sections), ("exclusions", {}),
+                       ("manual", scope["manual"].replace(row["pdk_commit"], "main"))):
+        with pytest.raises(ValueError, match="sg13g2"):
+            coverage.check_scope("sg13g2", {**scope, key: value}, row)
+
+
+def test_section_examples_must_come_from_the_named_deck(coverage):
+    row = RECORD["sg13cmos5l"]
+    scope = row["deck_scope"]
+    assert "M2.d" in row["rules"]["sg13cmos5l_maximal.drc"]
+    sections = {**scope["sections"], "density.drc": {"5.15 metal area": ["M2.d"]}}
+    with pytest.raises(ValueError, match=r"density.drc: 5.15 metal area"):
+        coverage.check_scope("sg13cmos5l", {**scope, "sections": sections}, row)
+
+
+def test_gf180_slot_stagger_and_dummy_fill_are_disclosed_outside_the_deck():
+    row = RECORD["gf180mcuD"]
+    gaps = " ".join(row["deck_scope"]["exclusions"].values())
+    for rule in ("MSLOT.6", "DM.2a", "DM.9", "DM.10"):
+        assert rule in gaps
+    # A slotted macro needs a fresh assessment of MSLOT.6 even if DRC passes.
+    for path in row["macros"]:
+        report = json.loads((ROOT / path).with_suffix(".json").read_text(encoding="utf-8"))
+        assert all(layer["slot_cuts"] == 0 for layer in report["layers"]), path
 
 
 def test_every_drawn_metal_has_rules(coverage):

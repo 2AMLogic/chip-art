@@ -7,6 +7,8 @@
 This reads the reports scripts/pdk_drc.py left beside the committed GDS and the
 installed decks (the same *_ROOT variables). For each process the record holds:
 
+- ``deck_scope`` gives the reviewed manual revision, sections and exclusions
+  from spec/drc-scope.yaml. A deck scan alone cannot find an uncoded rule.
 - the SHA-256 of every deck file, and the arguments every deck is given;
 - ``rules``: by name, the rules every macro's report of that deck lists;
 - ``rules_only_on_a_finding``: rules the deck evaluates but lists only when
@@ -43,11 +45,13 @@ import textwrap
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import yaml
 from check_drc_records import LEDGER, ci_pins, load_ledger
 from klayout import db
 from pdk_drc import REPO_ROOT, RUNSETS, Runset, deck_runs, read_report, runset_for
 
 RECORD = Path("spec/drc-coverage.json")
+SCOPE = Path("spec/drc-scope.yaml")
 OUTPUT = re.compile(r"""\.output\(\s*(['"])(.*?)\1""", re.S)
 NUMBERS = re.compile(r"(?:(\w+)\s*=\s*\w+|:(\w+)\s*,\s*|\()\(?\s*(\d+)\s*,\s*(\d+)\s*\)")
 WILDCARD = re.compile(r'(\w+)\s*=\s*(?:source\.polygons\(\s*)?"(\d+)/(\d+)"')
@@ -188,6 +192,32 @@ def layer_names(layers: set[tuple[int, int]]) -> list[str]:
     return [f"{n}/{d}" for n, d in sorted(layers)]
 
 
+def check_scope(process: str, scope: dict, row: dict) -> None:
+    """Bind the manual comparison to the reviewed deck inputs, even when
+    regenerating the record. Only unconditional report names serve as examples."""
+    where = f"{SCOPE}: {process}"
+    manual = scope.get("manual") if isinstance(scope, dict) else None
+    if not isinstance(manual, str) or not re.fullmatch(r"https://github.com/[^/]+/[^/]+/(blob|tree)/[0-9a-f]{40}/.+", manual):
+        raise ValueError(f"{where}: expected a manual link pinned to a full commit")
+    inputs = {key: row[key] for key in ("pdk_commit", "deck_sha256", "deck_arguments")}
+    digest = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
+    if scope.get("reviewed_sha256") != digest:
+        raise ValueError(f"{where}: review the scope against the changed deck inputs (SHA-256 {digest})")
+
+    exclusions = scope.get("exclusions")
+    if not isinstance(exclusions, dict) or not exclusions or not all(exclusions.values()):
+        raise ValueError(f"{where}: missing manual exclusions")
+    sections = scope.get("sections")
+    if not isinstance(sections, dict) or sections.keys() != row["rules"].keys():
+        raise ValueError(f"{where}: expected sections for exactly {sorted(row['rules'])}")
+    for deck, chapters in sections.items():
+        if not isinstance(chapters, dict) or not chapters or not all(chapters):
+            raise ValueError(f"{where}: no manual sections for {deck}")
+        for chapter, examples in chapters.items():
+            if not isinstance(examples, list) or not examples or any(r not in row["rules"][deck] for r in examples):
+                raise ValueError(f"{where}: {deck}: {chapter}: expected examples from every report, got {examples}")
+
+
 def coverage(runset: Runset, macros: list[Path], pdk_root: Path, ledger: dict) -> dict:
     sources = deck_sources(runset, pdk_root)
     text = "\n".join(map(code, sources))
@@ -253,11 +283,22 @@ def main() -> int:
     ledger = load_ledger(REPO_ROOT / LEDGER)
     if ledger is None:
         return 1
+    scopes = yaml.safe_load((REPO_ROOT / SCOPE).read_text(encoding="utf-8"))
+    if not isinstance(scopes, dict) or scopes.keys() != RUNSETS.keys():
+        print(f"{SCOPE}: expected manual comparisons for exactly {sorted(RUNSETS)}", file=sys.stderr)
+        return 1
     macros = sorted(REPO_ROOT.glob("art/*/build/*.gds"))
     found = {}
     for name, runset in sorted(RUNSETS.items()):
         root = Path(os.environ[runset.pdk_env + "_ROOT"]).expanduser().resolve()
-        found[name] = coverage(runset, [gds for gds in macros if runset_for(gds) == runset], root, ledger)
+        row = coverage(runset, [gds for gds in macros if runset_for(gds) == runset], root, ledger)
+        scope = scopes[name]
+        try:
+            check_scope(name, scope, row)
+        except ValueError as exc:
+            print(exc, file=sys.stderr)
+            return 1
+        found[name] = {"deck_scope": scope, **row}
     if not args.check:
         print(render(found), end="")
         return 0

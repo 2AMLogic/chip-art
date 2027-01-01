@@ -23,9 +23,12 @@ the [ratification process](../README.md#target-specification).
 The original target specification and DR-0001 were drafted in issue #20. The README's
 table summarises `target-spec.md`, and `tests/test_target_spec.py` fails when the two diverge.
 
-[`drc-coverage.json`](drc-coverage.json) states what the PDK DRC runs cover,
-for each macro and deck.
-`scripts/drc_coverage.py` derives it and CI checks it.
+[`drc-coverage.json`](drc-coverage.json) states what the PDK DRC runs cover
+for each macro and deck. [`drc-scope.yaml`](drc-scope.yaml) is the reviewed
+comparison with the pinned manuals. On a deck change, compare the new rules
+and omissions with the manual before updating `reviewed_sha256` to the digest
+reported by `scripts/drc_coverage.py`. Run the script after the macro DRC
+runs to regenerate the record. CI repeats the comparison with `--check`.
 
 Ratification fixes the scoring rules. The [silicon rows](target-spec.md#silicon-rows)
 still need photographs and viewing setups under `measurements/`.

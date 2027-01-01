@@ -121,10 +121,11 @@ the preview is labelled a prediction because no photograph exists.
 - `sg13cmos5l_owl` passes the SG13CMOS5L main, antenna, density and maximal
   decks against its empty control, with zero legaliser removals, and is in
   `layout/pdk-drc.jsonl` and `layout/area.json`. The
-  [DRC coverage](../target-spec.md#drc-coverage) section states what those
-  decks ran. The union of the two
-  keep-outs measures 19,600 µm². CI reruns the decks and rebuilds the macro
-  byte for byte.
+  [IHP manual scope](../target-spec.md#ihp-manual-scope) limits that
+  verdict. The CMOS5L decks check grid and acute angles on both nofill
+  layers. DR-0005 records how the filler uses them. The union of the two
+  keep-outs measures 19,600 µm². CI reruns the decks and rebuilds the
+  macro byte for byte.
 - Every preview entry in every build JSON now carries `prediction: true`
   and `covering_metal`; the committed gf180mcuD JSONs gained these keys and
   the `process` key on rebuild. Previews and JSON reports are not compared

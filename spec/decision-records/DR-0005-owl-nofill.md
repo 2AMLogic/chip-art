@@ -36,6 +36,9 @@ density and maximal decks report zero artwork-caused violations for the
 rebuilt GDS. The measured keep-out is the union of the two markers,
 19,600 µm². Both records identify the GDS by SHA-256.
 [DRC ledger](../../layout/pdk-drc.jsonl), [area record](../../layout/area.json)
-and [DRC coverage](../target-spec.md#drc-coverage).
+and [IHP manual scope](../target-spec.md#ihp-manual-scope). The macro
+run checks marker geometry. The die must still generate fill under CMOS5L
+§5.16 note 2 and verify that the resulting Metal2 and Metal3 fill respects
+both exclusions.
 
 This process record requires EE review.

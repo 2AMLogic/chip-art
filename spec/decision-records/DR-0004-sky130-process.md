@@ -44,6 +44,9 @@ floating by design and that switch would flag every shape of it; `seal` and
 `sram_exclude` off. `seal` has to be passed: the other five default to off, but
 the deck runs its seal-ring rules when `seal` is omitted. The ledger row
 carries the switches, and a live run with other ones does not match it.
+Under the [sky130A manual scope](../target-spec.md#sky130a-manual-scope),
+this leaves Periphery rule `x.22` unresolved. An integrator needs to
+establish that the intended run accepts these floating shapes.
 
 **D4. No whole-die rule is eligible.** The deck has no density or coverage
 rule. It leaves the only layers on the empty control, the boundary (235/4) and
@@ -86,8 +89,8 @@ met5 has no such rule, so its wide space is its space. The database unit is
 limit is set at 1 mm, beyond any macro, and the test fails if a slotting rule
 leaves the Cu-flow blocks.
 
-The four edge directions, 0, 45, 90 and 135 degrees, are the generator's
-restriction and not the deck's. The deck's `mN_angle` rules are described as
+The generator enforces the four edge directions, 0, 45, 90 and 135 degrees,
+consistent with Periphery rule `x.3a`. The deck's `mN_angle` rules are described as
 "non 45 degree angle", but they flag only outside corners sharper than 45°. A
 square turned by 36.87° has no edge in the four directions and passes the whole
 deck. A clean report therefore says nothing about edge directions. The
@@ -118,9 +121,10 @@ and every artwork finding counts. CI repeats the
 [pinned sky130 fact checks](../../tests/test_sky130_pdk_facts.py) and compares
 live counts with the [ledger](../../layout/pdk-drc.jsonl), bound to the GDS
 hash, deck path, switches, deck commit and KLayout version. The
-[DRC coverage](../target-spec.md#drc-coverage) section gives the deck's hash,
-the rules these switches leave out and the layers it has no rule for. The
-[metal-step macro](../../art/metal_steps) `sky130A_steps` places one isolated
+[coverage record](../drc-coverage.json) gives the deck's hash, the manual
+sections it covers, the rules these switches leave out and the layers it
+has no rule for. The [metal-step macro](../../art/metal_steps)
+`sky130A_steps` places one isolated
 bar on every metal, rebuilds byte-for-byte and requires zero legaliser
 removals on every drawn layer. This process record requires EE review.
 
