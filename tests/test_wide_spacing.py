@@ -226,3 +226,11 @@ def test_a_short_parallel_run_is_where_the_ihp_deck_stays_silent_and_the_floor_h
     assert not [rule for rule in counts if rule.startswith("M")], dict(counts)
     for name in DECK_RULES[process]:
         assert _flagged(proc.layer(name), fixtures(proc.layer(name))[("plain", "below")]), name
+
+
+@pytest.mark.parametrize("name", ["met1", "met2", "met3", "met4"])
+def test_sky130_metal_is_wide_only_above_3_um(name):
+    """DR-0004: a 3.000 um square erodes to nothing, the next grid step does not."""
+    lay = Process.load("sky130A").layer(name)
+    assert wide_edges(db.Region(db.Box(0, 0, 3000, 3000)), lay).is_empty()
+    assert wide_edges(db.Region(db.Box(0, 0, 3005, 3005)), lay).count() == 4

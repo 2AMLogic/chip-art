@@ -23,5 +23,8 @@ the [ratification process](../README.md#target-specification).
 The original target specification and DR-0001 were drafted in issue #20. The README's
 table summarises `target-spec.md`, and `tests/test_target_spec.py` fails when the two diverge.
 
+[`drc-coverage.json`](drc-coverage.json) states what each PDK DRC run covers.
+`scripts/drc_coverage.py` derives it and CI checks it.
+
 Ratification fixes the scoring rules. The [silicon rows](target-spec.md#silicon-rows)
 still need photographs and viewing setups under `measurements/`.

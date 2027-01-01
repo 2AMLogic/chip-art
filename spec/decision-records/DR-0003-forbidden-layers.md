@@ -65,8 +65,12 @@ no layer name for it, only the role.
 design choice. Metal2 and Metal3 mirror the reference generator of the
 Tiny Tapeout project that first drew this mark on the stack, which leaves
 Metal1 and Metal4 to the design. The strokes are second-order gratings at
-40 % duty because every ordinary metal of the stack needs 0.6 µm between
-shapes, which leaves no first-order pitch for cyan or orange at 60°; the
+40 % duty because the generator keeps every gap on the stack's ordinary
+metals at 0.60 µm or more. That is the generator's conservative choice: the
+deck asks for 0.60 µm only beside wide metal with a long parallel run
+(`M1.f`, `Mn.f`), and for 0.18 µm on Metal1 and 0.21 µm on Metal2 to Metal4
+otherwise (`M1.b`, `Mn.b`). At 40 % duty it makes the pitch at least 1 µm,
+which leaves no first-order pitch for cyan or orange at 60°; the
 glow is a third-order dot lattice so it stays dimmer than the strokes.
 
 **D3.** The allowlist accepts both markers (10/23 and 30/23). The pinned
@@ -108,7 +112,9 @@ the preview is labelled a prediction because no photograph exists.
   pinned `.lyp`.
 - `sg13cmos5l_owl` passes the SG13CMOS5L main, antenna, density and maximal
   decks against its empty control, with zero legaliser removals, and is in
-  `layout/pdk-drc.jsonl` and `layout/area.json`. The union of the two
+  `layout/pdk-drc.jsonl` and `layout/area.json`. The
+  [DRC coverage](../target-spec.md#drc-coverage) section states what those
+  decks ran. The union of the two
   keep-outs measures 19,600 µm². CI reruns the decks and rebuilds the macro
   byte for byte.
 - Every preview entry in every build JSON now carries `prediction: true`

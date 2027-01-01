@@ -42,8 +42,9 @@ and its offline check, `scripts/check_drc_records.py` (issue #21).
 **Consequences.** A macro passes alone only if its empty outline is itself
 clean apart from the nine rules. A finding on any other rule is always the
 artwork's to fix, and the fix is a change to the generator, never to the list
-of rules. Whole-die density is not this block's to meet, and this record does
-not claim it is met on a die. This is the test condition of row T1.
+of rules. What the deck ran, and what it has no rule for, is stated under
+[DRC coverage](../target-spec.md#drc-coverage). Whole-die density is not this
+block's to meet, and this record does not claim it is met on a die. This is the test condition of row T1.
 
 ## D2. Floating metal only: no vias, no nets, no front-end layers
 
@@ -56,8 +57,13 @@ wafer.space template's own logo does.
 a picture. Front-end layers (poly, active, silicide block) would add colours
 the back end cannot make, but floating poly and active need implant, well and
 density handling of their own, and their own DRC coverage, before anything may
-be drawn on them. Until that exists the block stays floating metal. With no
-net, the artwork cannot change what the die does.
+be drawn on them. Until that exists the block stays floating metal. With no via,
+pin or port, the artwork has no galvanic connection to any net of the die.
+
+That is all the layout shows. A floating plate still couples capacitively to
+the metal around it. Near two nets it adds C₁C₂/(C₁+C₂) between them, and it
+adds load to a single net. The LEF obstructions keep routing off the artwork's
+metals inside the keep-out, but not away from its edges.
 
 **Where it lives.** `src/gf180_chip_art/processes/gf180mcuD.yaml` lists the
 metals and their GDS pairs under `layers`. Its `pr_boundary` and
@@ -72,8 +78,10 @@ obstructions, and the flow's dummy fill stays out by PMNDMY. In the five
 macros built with a keep-out staircase (the four bevelled-corner variants and
 the triangular `corner_swatch`), PMNDMY and the obstructions are that
 staircase of boxes instead of one box over the whole macro. There is nothing
-to simulate and no net for LVS to compare, so the PDK deck is the whole of the
-layout verification. A front-end colour waits on a roadmap item that brings
+to simulate and no net for LVS to compare, so the PDK deck is the whole of this
+block's layout verification. The integrating die checks parasitic coupling
+with its own extraction, which matters most for sensitive nets beside or under
+the artwork. A front-end colour waits on a roadmap item that brings
 its own DRC coverage; that is the stretch of row T4.
 
 ## D3. Every vertex on the 5 nm grid, edges only at 0, 45, 90 and 135 degrees
@@ -112,17 +120,20 @@ and the layer minimum), the generator rounds `w / (2√2)` up to the 5 nm
 grid to get the offset along each axis, `h`. The perpendicular width is
 `2√2 × h`.
 
-## D4. The 140 µm owl fits a die corner
+## D4. The default owl is 140 µm, sized for a die corner
 
 **Decision.** The default owl macro is 140 × 140 µm. Sizes of 200 × 200 µm and
 300 × 300 µm are built for the core and are a stretch, not the default.
 
-**Rationale.** The PDK's corner cell, `gf180mcu_fd_io__cor`, leaves a square
-of about 144 µm free at the die corner on every drawn layer, which is why the
-template's own logo is 143.25 µm. At 140 µm the owl fits that square and costs
-no core area. An artwork's size is die area, and the integrating die decides
-how much to spend, so the default stays small and a committed macro is not
-grown without a reason.
+**Rationale.** The PDK's corner cell, `gf180mcu_fd_io__cor`, draws nothing but
+its outline (0/0) in a square at its outer corner. At the PDK commit CI pins
+(`90e033ba`) the square is 144.89 µm on Metal1, at least 150 µm on the other
+four metals, and 144.73 µm on the tightest layer, Pplus (31/0). The template's
+own logo, at 143.25 µm, fits the same square. A 140 µm owl placed at the
+cell's origin clears the cell's metal by 4.89 µm, and by less if it is moved
+inwards, so it can sit there without using core area. An artwork's size is die
+area, and the integrating die decides how much to spend, so the default stays
+small and a committed macro is not grown without a reason.
 
 **Where it lives.** The README's "The owl" section and the variant comments in
 `art/owl/owl.yaml` state the rationale and the sizes. The committed
@@ -130,9 +141,13 @@ grown without a reason.
 `gf180_chip_art__owl_200.json` and `gf180_chip_art__owl_300.json` is what
 `write_macro` wrote from them; the 140 µm variant uses a 0.4 µm pixel, finer
 than the 0.5 µm of the others, so the owl fits its square.
+`test_corner_cell_leaves_room_for_the_140_um_owl` in `tests/test_pdk_facts.py`
+measures the corner cell, and CI runs it on the pinned PDK.
 
-**Consequences.** A die corner takes the owl as a drop-in macro. The 200 and
-300 µm sizes spend core area, so they are used only if area remains at the
+**Consequences.** The measurement covers the corner cell alone. It does not show
+that the owl fits a particular die, which may place a seal ring, a marker or
+fill there. The integrating die must check the placed macro with its own DRC.
+The 200 and 300 µm sizes spend core area, so they are used only if area remains at the
 freeze. The 166 × 122 µm variant with a bevelled corner is a later, tighter
 corner fit that row T5 neither requires nor scores. This is row T5.
 

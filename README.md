@@ -195,19 +195,21 @@ These are model predictions, auto-exposed for the oblique views (the gain is
 in the build JSON). The owl is **not** under this repository's Apache
 licence: see [`art/owl/NOTICE`](art/owl/NOTICE).
 
-It comes in four sizes. **140 µm** fits a die corner: the PDK's corner
-cell (`gf180mcu_fd_io__cor`) leaves a square of about 144 µm free at the die
-corner on every drawn layer, which is why the template's own logo is
-143.25 µm. The **166 × 122 µm** variant has a bevelled corner.
+It comes in four sizes. **140 µm** is sized for a die corner: the PDK's
+corner cell (`gf180mcu_fd_io__cor`) leaves a 144.7 µm square free on its
+tightest layer. The template's own 143.25 µm logo uses the same space. Check
+the placed macro with the die's own DRC
+([DR-0001](spec/decision-records/DR-0001-target-spec.md), D4). The
+**166 × 122 µm** variant has a bevelled corner.
 **200 and 300 µm** are for the core, if area remains.
 
 ### The owl on Tiny Tapeout's SG13CMOS5L layers
 
 [`art/owl/sg13cmos5l.yaml`](art/owl/sg13cmos5l.yaml) builds the same mark
 for IHP SG13CMOS5L as `sg13cmos5l_owl`, 140 × 140 µm. Its Metal2 strokes
-are second-order gratings at 40 % duty because the stack's 0.6 µm spacing
-leaves no first-order room for cyan or orange. Metal3 supplies the third-order
-glow. The LEF obstructs only Metal2 and Metal3, leaving Metal1 and Metal4
+are second-order gratings at 40 % duty because the generator's conservative
+0.60 µm spacing leaves no first-order room for cyan or orange. Metal3 supplies
+the third-order glow. The LEF obstructs only Metal2 and Metal3, leaving Metal1 and Metal4
 available for the integrating design's cell rails and power straps.
 
 **The whole footprint is reserved from dummy fill on Metal2 and Metal3.**
@@ -257,7 +259,8 @@ it surrounds. The spec then gives every part its own strategy:
 |---|---|---|
 | ![](art/wafer_space/build/gf180_chip_art__wafer_space_200.preview-0.png) | ![](art/wafer_space/build/gf180_chip_art__wafer_space_200.preview-1.png) | ![](art/wafer_space/build/gf180_chip_art__wafer_space_200.preview-2.png) |
 
-The 140 µm version is a drop-in for the template's 143.25 µm logo corner.
+The 140 µm version is sized for the corner that holds the template's 143.25 µm
+logo.
 The wafer.space name and logo are wafer.space's marks: see
 [`art/wafer_space/NOTICE`](art/wafer_space/NOTICE).
 
@@ -453,8 +456,9 @@ white_reference: {rgb: [228, 225, 219]}            # or region: [x0, y0, x1, y1]
   one recorded view, and every usable pair must be within 15 nm. Only tiles
   115, 116 and 117 (the mixed recipes) are left out: solid Metal3 hides their
   Metal1 gratings, so no view can show them.
-- **T6** counts colours in one oblique view. Skip undersampled, clipped and
-  too-dark tiles. In index order, each remaining tile joins the first group
+- **T6** counts colours in one oblique view of the gf180mcuD swatch. An artwork
+  has no tile key to fix its sample regions, so it cannot score T6. Skip
+  undersampled, clipped and too-dark tiles. In index order, each remaining tile joins the first group
   whose first tile is less than 0.04 away in CIE 1976 u′v′ (Euclidean distance).
   Otherwise it starts a new group. Count even singletons. The result records
   the rule used. The legacy JSON field `distinct_colours.provisional` is

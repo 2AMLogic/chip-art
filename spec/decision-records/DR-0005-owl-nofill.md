@@ -35,6 +35,7 @@ The empty control carries the boundary and both markers. The main, antenna,
 density and maximal decks report zero artwork-caused violations for the
 rebuilt GDS. The measured keep-out is the union of the two markers,
 19,600 µm². Both records identify the GDS by SHA-256.
-[DRC ledger](../../layout/pdk-drc.jsonl) and [area record](../../layout/area.json).
+[DRC ledger](../../layout/pdk-drc.jsonl), [area record](../../layout/area.json)
+and [DRC coverage](../target-spec.md#drc-coverage).
 
 This process record requires EE review.

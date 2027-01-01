@@ -7,8 +7,9 @@ line-grating tile: the dominant wavelength read from the image, the one the
 optics model predicts for the same recipe and view, and their difference.
 
 This per-tile diagnostic supplies data for the gf180mcuD silicon rows.
-T6 uses the default colour count for one oblique view. T7 needs a usable
-pair for every grating except tiles 115, 116 and 117, which solid Metal3
+T6 uses the default colour count for one oblique view of the swatch. An
+artwork has no tile key to fix its samples, so it cannot score T6. T7 needs a
+usable pair for every grating except tiles 115, 116 and 117, which solid Metal3
 hides, and every usable pair within 15 nm. A null comparison leaves that
 tile unverified in this view. Both rows require the silicon
 photograph and its setup under ``measurements/``. Simulations cannot qualify.

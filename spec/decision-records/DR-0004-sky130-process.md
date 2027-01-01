@@ -72,11 +72,12 @@ aluminium back-end flow it fixes, and re-read by the test:
 | Drawing layer | 68/20 | 69/20 | 70/20 | 71/20 | 72/20 | deck wildcards, d25 view |
 | Minimum width (µm) | 0.14 | 0.14 | 0.30 | 0.30 | 1.60 | `mN.1` |
 | Minimum space (µm) | 0.14 | 0.14 | 0.30 | 0.30 | 1.60 | `mN.2` |
-| Space around a 3 µm metal (µm) | 0.28 | 0.28 | 0.40 | 0.40 | — | `m1.3ab`, `m2.3ab`, `m3.3cd`, `m4.5ab` |
+| Space around metal wider than 3 µm (µm) | 0.28 | 0.28 | 0.40 | 0.40 | — | `m1.3ab`, `m2.3ab`, `m3.3cd`, `m4.5ab` |
 | Minimum area (µm²) | 0.083 | 0.0676 | 0.24 | 0.24 | 4.0 | `m1.6`, `m2.6`, `m3.6`, `m4.4a`, `m5.4` |
 
-"Wide" is 3 µm: the deck takes a metal that survives a 1.5 µm erosion on every
-side, which holds a 3 × 3 µm square, and asks for the wider space around it.
+"Wide" means wider than 3 µm: the deck erodes each metal by 1.5 µm on every
+side and asks for the wider space around whatever is left. A 3.000 µm square
+erodes to nothing and is not wide. A 3.005 µm square, one grid step larger, is.
 met5 has no such rule, so its wide space is its space. The database unit is
 0.001 µm (the KLayout technology), the grid 0.005 µm and the legal edge
 angles 0, 45, 90 and 135 degrees (the deck's off-grid group). The Al flow has no
@@ -107,6 +108,8 @@ and every artwork finding counts. CI repeats the
 [pinned sky130 fact checks](../../tests/test_sky130_pdk_facts.py) and compares
 live counts with the [ledger](../../layout/pdk-drc.jsonl), bound to the GDS
 hash, deck path, switches, deck commit and KLayout version. The
+[DRC coverage](../target-spec.md#drc-coverage) section gives the deck's hash,
+the rules these switches leave out and the layers it has no rule for. The
 [metal-step macro](../../art/metal_steps) `sky130A_steps` places one isolated
 bar on every metal, rebuilds byte-for-byte and requires zero legaliser
 removals on every drawn layer. This process record requires EE review.
