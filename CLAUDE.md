@@ -66,9 +66,14 @@ a hard macro (GDS, LEF, blackbox Verilog, empty Liberty) a die can integrate.
   whose classification is unclear gets both. The reviewers must be distinct,
   and neither may have authored the PR or the design. They follow
   centrally pinned instructions and record their reviews against that head.
-  Once the operator ratifies and `2am/ratification` turns green, merge that
-  head. If you push again, repeat the reviews that apply on the new head
-  before the operator ratifies it. Keep reviewer files out of this repo.
+  Once every review that applies approves the current head, merge it. The
+  operator does not sign off first (operator ruling of 2026-12-25;
+  `2AMLogic/loom#16708`) and can veto for 24 hours after the merge
+  (`.loom/docs/ratification-lane.md`, "The post-merge veto"). Loosening a
+  target after a measured failure still goes to the operator. The
+  `2am/ratification` status is retired, so do not wait for it. If you push
+  again, repeat the reviews that apply on the new head. Keep reviewer files
+  out of this repo.
 - **Scope discipline.** This block makes pictures in metal and nothing else:
   no vias, no connection to any net, no front-end layers until the roadmap
   item for them lands with its own DRC coverage. Floating metal only. The

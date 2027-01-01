@@ -665,8 +665,9 @@ Ratification of a spec row or bound requires an EE review and a market
 review. A process record alone requires EE review. An unclear case needs
 both. Reviewers must be distinct from each other and from the PR and
 design authors. They follow centrally pinned instructions and record their
-reviews against the final head. A push restarts the reviews. The operator
-then ratifies that head and `2am/ratification` must turn green before merge.
+reviews against the final head. A push restarts the reviews. Once every
+review that applies approves that head, the PR can merge without operator
+sign-off. The operator can veto for 24 hours after the merge.
 
 ## Repo layout
 

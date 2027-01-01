@@ -118,7 +118,7 @@ the preview is labelled a prediction because no photograph exists.
 - The allowlist is recorded, not extended. If Tiny Tapeout changes it, the
   record is re-vendored with the new commit; a macro is never made to pass
   by editing the list.
-- This process record requires EE review and operator ratification.
+- This process record requires EE review.
 
 ## References
 

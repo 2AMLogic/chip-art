@@ -109,8 +109,7 @@ live counts with the [ledger](../../layout/pdk-drc.jsonl), bound to the GDS
 hash, deck path, switches, deck commit and KLayout version. The
 [metal-step macro](../../art/metal_steps) `sky130A_steps` places one isolated
 bar on every metal, rebuilds byte-for-byte and requires zero legaliser
-removals on every drawn layer. This process record requires EE review and
-operator ratification.
+removals on every drawn layer. This process record requires EE review.
 
 ## Where it lives
 

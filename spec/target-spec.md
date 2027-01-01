@@ -5,7 +5,8 @@ Status: RATIFIED
 The merge of this PR ratifies this specification and DR-0001 through DR-0005
 (PR #100, for issue #99).
 The [ratification process](../README.md#target-specification) requires EE
-and market reviews and the operator's approval of the same head before merge.
+and market reviews to approve the same head before merge. The operator can
+veto for 24 hours afterwards.
 The values proposed in #20 are unchanged. Changing a target requires a
 decision record.
 

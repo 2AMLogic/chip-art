@@ -37,4 +37,4 @@ rebuilt GDS. The measured keep-out is the union of the two markers,
 19,600 µm². Both records identify the GDS by SHA-256.
 [DRC ledger](../../layout/pdk-drc.jsonl) and [area record](../../layout/area.json).
 
-This process record requires EE review and operator ratification.
+This process record requires EE review.

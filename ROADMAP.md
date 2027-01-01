@@ -49,8 +49,8 @@ Not done:
 - **Ratification (#99).** The target specification and DR-0001 through
   DR-0005 carry `Status: RATIFIED`, effective when the PR for #99 merges.
   The [README](README.md#target-specification) and [`CLAUDE.md`](CLAUDE.md)
-  require independent EE and market reviews of the final head, operator
-  ratification and a green `2am/ratification` check before merge.
+  require independent EE and market reviews to approve the final head before
+  merge. The operator can veto for 24 hours afterwards.
 
 ## Next
 

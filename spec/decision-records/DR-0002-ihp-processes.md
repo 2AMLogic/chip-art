@@ -58,4 +58,4 @@ live counts with the [ledger](../../layout/pdk-drc.jsonl), bound to the GDS
 hash, deck suite, PDK commit and KLayout version. The two
 [metal-step macros](../../art/metal_steps) exercise every routing metal,
 rebuild byte-for-byte and require zero legaliser removals on every drawn
-layer. This process record requires EE review and operator ratification.
+layer. This process record requires EE review.

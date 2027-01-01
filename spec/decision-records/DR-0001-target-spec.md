@@ -148,6 +148,12 @@ The model predicts exactly six colours at elevation 60° for azimuths 0° and
 over the stretch of six in those views. The count there is still six at a
 threshold of 0.06. These are predictions, not measurements.
 
+## The T7 wavelength bound
+
+The 15 nm stretch is also a convention, carried from the README's table. It is
+not derived from a measured difference between the model and silicon. The
+scorer's simulated photographs bound its reading error only.
+
 ## Not decided here
 
 - The target and stretch values. They are carried from the README's table
