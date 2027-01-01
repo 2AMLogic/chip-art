@@ -61,9 +61,11 @@ be drawn on them. Until that exists the block stays floating metal. With no via,
 pin or port, the artwork has no galvanic connection to any net of the die.
 
 That is all the layout shows. A floating plate still couples capacitively to
-the metal around it. Near two nets it adds C₁C₂/(C₁+C₂) between them, and it
-adds load to a single net. The LEF obstructions keep routing off the artwork's
-metals inside the keep-out, but not away from its edges.
+the metal around it. Near two nets it adds at most C₁C₂/(C₁+C₂) between them.
+That is the value if it couples to nothing else, and coupling to the substrate
+or other metal lowers it. It also adds load to a single net. The LEF
+obstructions keep routing off the artwork's metals inside the keep-out, but not
+away from its edges.
 
 **Where it lives.** `src/gf180_chip_art/processes/gf180mcuD.yaml` lists the
 metals and their GDS pairs under `layers`. Its `pr_boundary` and
@@ -127,8 +129,8 @@ grid to get the offset along each axis, `h`. The perpendicular width is
 
 **Rationale.** The PDK's corner cell, `gf180mcu_fd_io__cor`, draws nothing but
 its outline (0/0) in a square at its outer corner. At the PDK commit CI pins
-(`90e033ba`) the square is 144.89 µm on Metal1, at least 150 µm on the other
-four metals, and 144.73 µm on the tightest layer, Pplus (31/0). The template's
+(`90e033ba`) the square is 144.89 µm on Metal1, at least 144.90 µm on the other
+four metals, and at least 144.73 µm on every other layer. The template's
 own logo, at 143.25 µm, fits the same square. A 140 µm owl placed at the
 cell's origin clears the cell's metal by 4.89 µm, and by less if it is moved
 inwards, so it can sit there without using core area. An artwork's size is die

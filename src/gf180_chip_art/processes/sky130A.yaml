@@ -6,6 +6,8 @@
 name: sky130A
 dbu_um: 0.001
 grid_um: 0.005
+# The generator's restriction, not the deck's: mN_angle flags only outside
+# corners sharper than 45 degrees (DR-0004).
 legal_angles: [0, 45, 90, 135]
 # The deck's Al flow has no unslotted-width rule (its slotting checks sit in
 # the Cu flow it does not run), so slotting never triggers: the limit is set

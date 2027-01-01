@@ -11,12 +11,15 @@ them; locally the test skips without them.
 import json
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
+from klayout import db
 
+from gf180_chip_art.legalize import violations
 from gf180_chip_art.process import Process
 
 REPO = Path(__file__).resolve().parents[1]
@@ -64,11 +67,11 @@ def test_sky130_rules_layer_map_and_grid(sky130):
     deck = (root / "mpw_precheck/checks/tech-files/sky130A_mr.drc").read_text()
     tech = root / "sky130_klayout_pdk/tech/sky130"
     assert re.search(r"AL = true # do not change\nCU = false # do not change\n.*\nbackend_flow = AL\n", deck)
-    # Database unit: the KLayout technology; grid and angles: the deck's off-grid group.
+    # Database unit: the KLayout technology; grid: the deck's off-grid group.
     assert proc.dbu_um == float(re.search(r"<dbu>([\d.]+)</dbu>", (tech / "sky130.lyt").read_text())[1])
     for n in range(1, 6):
         assert proc.grid_um == float(re.search(rf"^\s*m{n}\.ongrid\(([\d.]+)\)", deck, re.M)[1])
-        assert f"m{n}.with_angle(0..45)" in deck  # 0, 45 and 90 degree edges pass; nothing else does
+    # The generator's restriction, not the deck's: see the angle tests below.
     assert proc.legal_angles == (0, 45, 90, 135)
     for n, name in enumerate(METALS, 1):
         layer, datatype = map(int, re.search(rf'^m{n}_wildcard = "(\d+)/(\d+)"$', deck, re.M).groups())
@@ -78,6 +81,56 @@ def test_sky130_rules_layer_map_and_grid(sky130):
     assert list(proc.layers) == list(METALS)
     boundary = re.search(r"prBoundary\.boundary - (\d+)/(\d+)", (tech / "sky130.lyp").read_text())
     assert proc.pr_boundary == (int(boundary[1]), int(boundary[2]))
+
+
+# DR-0004: outlines in um, and whether the deck's mN_angle rules flag them.
+CORNERS = {
+    "turned_square": ([(6, 2), (10, 5), (7, 9), (3, 6)], False),  # 90 degree corners, edges at 36.87 and 126.87
+    "corner_31": ([(1, 1), (11, 1), (11, 7)], True),
+    "corner_45": ([(1, 1), (11, 1), (11, 11)], False),
+    "notch_24": ([(0, 0), (40, 0), (40, 40), (18, 40), (14, 21), (10, 40), (0, 40)], False),  # sharp, but not an outside corner
+}
+
+
+def _outline(name: str) -> db.Region:
+    return db.Region(db.DPolygon([db.DPoint(x, y) for x, y in CORNERS[name][0]]).to_itype(0.001))
+
+
+def test_the_generator_refuses_edges_off_the_four_directions():
+    """The turned square breaks no other rule, so the edge check alone flags it."""
+    proc = Process.load("sky130A")
+    square = _outline("turned_square")
+    upright = db.Region(db.Box(0, 0, 5000, 5000))
+    assert square.area() == upright.area()
+    for name in METALS:
+        assert violations(upright, proc.layer(name)).is_empty(), name
+        assert violations(square, proc.layer(name)).count() == 1, name
+
+
+@pytest.mark.parametrize("name", CORNERS)
+def test_the_deck_checks_corners_and_not_edge_directions(sky130, name, tmp_path, monkeypatch):
+    """The deck's "non 45 degree angle" rules flag outside corners sharper than
+    45 degrees. The turned square passes the whole deck."""
+    if shutil.which("klayout") is None:
+        pytest.skip("the klayout binary runs the pinned deck")
+    monkeypatch.syspath_prepend(str(REPO / "scripts"))
+    import pdk_drc
+
+    proc, root = sky130
+    layout = db.Layout()
+    layout.dbu = proc.dbu_um
+    cell = layout.create_cell(name)
+    for metal in METALS:
+        cell.shapes(layout.layer(*proc.layers[metal].gds)).insert(_outline(name))
+    gds = tmp_path / f"{name}.gds"
+    layout.write(str(gds))
+    (deck, report, switches), = pdk_drc.deck_runs(pdk_drc.SKY130, root, gds.with_suffix(".lyrdb"))
+    counts, listed = pdk_drc.run_deck(deck, gds, report, switches)
+    rules = {f"m{n}_angle" for n in range(1, 6)}
+    assert rules <= set(listed)
+    assert rules & set(counts) == (rules if CORNERS[name][1] else set())
+    if name == "turned_square":
+        assert not counts
 
 
 def test_sky130_rules_are_the_decks(sky130):

@@ -18,7 +18,8 @@ installed decks (the same *_ROOT variables). For each process the record holds:
   number of rules its report lists, the SHA-256 of their sorted names, and any
   that not every macro's report lists.
 
-Reports of one deck may differ only in rules listed on a finding.
+Reports of one deck may differ only in rules listed on a finding, and each must
+name its macro's top cell.
 
 A name the source builds from a variable, one rule per metal for example, is
 kept as written there. ``rules`` has the actual names, so losing the rule of one
@@ -39,6 +40,7 @@ import os
 import re
 import sys
 import textwrap
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from check_drc_records import LEDGER, ci_pins, load_ledger
@@ -57,7 +59,7 @@ MEASURED = re.compile(r"\b(?:if|elsif)\b.*\b(?:\w*(?:ratio|count|area)|dbu)\b[^&
 SEAL_RING = (r"Seal\.l", "runs only when a seal ring is drawn")
 NOT_RUN = {
     "gf180mcuD": (
-        (r"MT30\..*", "for a 30 kA top metal; variant D has 11 kA"),
+        (r"MT30\..*", "for a 30 kÅ top metal; variant D has 11 kÅ"),
         (r"MIM\..*|ANT\.16_iii_.*_MIMA", "for MIM option A; variant D uses option B"),
         (r"ANT\.16_i+_ANT\.(7|13)|ANT\.16_iii_ANT\.(14_MT|15_V5)_.*",
          "for a sixth metal and its via; variant D has five metals"),
@@ -163,6 +165,8 @@ def rules_by_deck(runset: Runset, macros: list[Path], pdk_root: Path, on_a_findi
     decks = {}
     for gds in macros:
         for deck, report, _ in deck_runs(runset, pdk_root, gds.with_suffix(".drc.lyrdb")):
+            if (cell := ET.parse(report).getroot().findtext("top-cell")) != gds.stem:
+                raise ValueError(f"{report}: for top cell {cell}, not {gds.stem}")
             reports = decks.setdefault(deck.name, {})
             reports[gds] = set(read_report(report)[1])
             differ = reports[gds] ^ next(iter(reports.values()))
@@ -226,7 +230,7 @@ def render(record: dict) -> str:
                               break_long_words=False, break_on_hyphens=False)
         return f"[\n{names}\n{match[3]}]"
 
-    return re.sub(r'\[\n( +)("[^\[\]]*")\n( *)\]', wrap, json.dumps(record, indent=2)) + "\n"
+    return re.sub(r'\[\n( +)("[^\[\]]*")\n( *)\]', wrap, json.dumps(record, indent=2, ensure_ascii=False)) + "\n"
 
 
 def differences(committed, live, where: str) -> list[str]:

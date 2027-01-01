@@ -68,9 +68,9 @@ no design yet:
   They add colours the back end cannot make, and need implant, well and
   density handling and their own DRC coverage before anything is drawn on
   them (DR-0001 D2).
-- **Gratings at any angle**, by staircase approximation. The PDK allows only
-  0, 45, 90 and 135 degree edges, so a grating faces only four ways today
-  (DR-0001 D3).
+- **Gratings at any angle**, by staircase approximation. The gf180mcuD
+  deck allows only 0, 45, 90 and 135 degree edges and the generator keeps to
+  them on every process, so a grating faces only four ways today (DR-0001 D3).
 
 ## Blocked and waiting
 

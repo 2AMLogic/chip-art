@@ -163,7 +163,10 @@ verdict and adds the deck hashes, under the same PDK commit.
 
 **Scope.** These are the PDK publishers' own decks, not copies made here.
 Their coverage of the foundry's design manual is the publishers' to state.
-`sky130A_mr.drc` has no antenna, density or coverage rules.
+`sky130A_mr.drc` has no antenna, density or coverage rules. Its `mN_angle` rules
+flag outside corners sharper than 45°, not edge directions. On sky130A the
+generator alone holds edges to 0, 45, 90 and 135 degrees
+([DR-0004](decision-records/DR-0004-sky130-process.md)).
 
 **Rules listed only on a finding.** The decks evaluate these on every macro but
 name them in a report only when they fail, so their absence is a pass and not a

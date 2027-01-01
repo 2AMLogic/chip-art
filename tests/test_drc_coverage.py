@@ -167,7 +167,7 @@ def reports(coverage, tmp_path):
         for gds, rules in zip(macros, rules_per_macro):
             listed = "".join(f"<category><name>{rule}</name></category>" for rule in rules)
             for _, report, _ in coverage.deck_runs(runset, tmp_path, gds.with_suffix(".drc.lyrdb")):
-                report.write_text(f"<report-database><categories>{listed}</categories><items/></report-database>",
+                report.write_text(f"<report-database><top-cell>{gds.stem}</top-cell><categories>{listed}</categories><items/></report-database>",
                                   encoding="utf-8")
         return coverage.rules_by_deck(runset, macros, tmp_path, on_a_finding)
 
@@ -180,6 +180,16 @@ def test_reports_of_a_deck_differ_only_in_finding_only_rules(coverage, reports):
     assert coverage.in_every_report(same) == ["m1.1", "m1.2"]
     with pytest.raises(ValueError, match=r"1\.drc\.lyrdb: \['m1\.2', 'other-rule'\]"):
         reports("sky130A", ["m1.1", "m1.2"], ["m1.1", "other-rule"])
+
+
+def test_a_report_of_another_macro_is_refused(coverage, reports, tmp_path):
+    """A report copied over another macro's lists the same rules, so only the
+    cell it names gives it away."""
+    reports("sky130A", ["m1.1"], ["m1.1"])
+    macros = [tmp_path / "0.gds", tmp_path / "1.gds"]
+    (tmp_path / "1.drc.lyrdb").write_bytes((tmp_path / "0.drc.lyrdb").read_bytes())
+    with pytest.raises(ValueError, match=r"1\.drc\.lyrdb: for top cell 0, not 1"):
+        coverage.rules_by_deck(coverage.RUNSETS["sky130A"], macros, tmp_path)
 
 
 def test_a_layout_that_meets_a_density_limit_is_accepted(coverage, reports):

@@ -124,9 +124,10 @@ compare and is inapplicable: no LVS comparison was performed.
 - **Front-end layers** (poly, active, silicide block) would add colours the
   back end cannot make. They need implant, well and density handling and
   their own DRC coverage first.
-- **Gratings at any angle.** The PDK allows only 0, 45, 90 and 135 degree
-  edges, so a grating can face only four ways. Staircase approximations of
-  other angles are a roadmap item.
+- **Gratings at any angle.** The gf180mcuD deck allows only 0, 45, 90 and 135
+  degree edges and the generator keeps to them on every process, so a grating
+  can face only four ways. Staircase approximations of other angles are a
+  roadmap item.
 
 ## How it works
 

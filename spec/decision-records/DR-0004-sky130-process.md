@@ -81,10 +81,18 @@ aluminium back-end flow it fixes, and re-read by the test:
 side and asks for the wider space around whatever is left. A 3.000 µm square
 erodes to nothing and is not wide. A 3.005 µm square, one grid step larger, is.
 met5 has no such rule, so its wide space is its space. The database unit is
-0.001 µm (the KLayout technology), the grid 0.005 µm and the legal edge
-angles 0, 45, 90 and 135 degrees (the deck's off-grid group). The Al flow has no
-unslotted-width rule; the description's limit is set at 1 mm, beyond any
-macro, and the test fails if a slotting rule leaves the Cu-flow blocks.
+0.001 µm (the KLayout technology) and the grid 0.005 µm (the deck's
+`mN_OFFGRID` rules). The Al flow has no unslotted-width rule; the description's
+limit is set at 1 mm, beyond any macro, and the test fails if a slotting rule
+leaves the Cu-flow blocks.
+
+The four edge directions, 0, 45, 90 and 135 degrees, are the generator's
+restriction and not the deck's. The deck's `mN_angle` rules are described as
+"non 45 degree angle", but they flag only outside corners sharper than 45°. A
+square turned by 36.87° has no edge in the four directions and passes the whole
+deck. A clean report therefore says nothing about edge directions. The
+generator checks every edge itself (`violations()` in
+`src/gf180_chip_art/legalize.py`) and flags that square on all five metals.
 
 The outline is `prBoundary.boundary` (235/4). The fill exclusion is D5's
 six fill-block layers.
@@ -125,7 +133,8 @@ removals on every drawn layer. This process record requires EE review.
 - `scripts/check_drc_records.py` compares a record's `switches` with the live
   run.
 - `tests/test_sky130_pdk_facts.py` re-reads every value from the pinned
-  checkouts; `tests/test_pdk_drc.py` covers the runset's switches, the
+  checkouts and runs the deck on the turned square and on sharp corners;
+  `tests/test_pdk_drc.py` covers the runset's switches, the
   control and the commit the ledger binds to.
 - `art/metal_steps/sky130A.yaml` builds `sky130A_steps`.
 
