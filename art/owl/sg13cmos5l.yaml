@@ -6,8 +6,10 @@
 # * every ordinary metal here needs 0.6 um between shapes, so no first-order
 #   line reaches cyan or orange at 60 degrees. Each stroke is a Metal2
 #   grating in the second order at 40 % duty (at 50 % the even orders vanish);
-# * the glow is a Metal3 dot lattice in the third order, so it stays dimmer
-#   than the stroke it surrounds.
+# * the glow is a third-order dot lattice on Metal3. For light from 60 degrees
+#   along +x (NA 0.05, 5600 K), the model predicts that the cyan and orange
+#   glows are dimmer than their matching strokes at four of the five halftone
+#   levels and about twice as bright at 80 %.
 #
 # What the build forbids, and why:
 # * TopMetal1.drawing (126/0) and NoMetFiller (160/0) are not on the Tiny
